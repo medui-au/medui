@@ -3,6 +3,16 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.64.1 — public pre-release (December 2026)
+
+**Upgrade from 0.64.0**: `./upgrade.sh`.
+
+- **Documents in date order**: the summary page's Scans and Letters panels, the scans viewer's
+  list and the AI data block of the last 10 scanned documents are ordered by the document's date,
+  newest first, instead of its Best Practice id. A record imported from another practice gives
+  its old documents new, higher ids, so they appeared above newer ones, and the AI block could
+  hold them instead of the newest documents. Investigations were already in date order.
+
 ## 0.64.0 — public pre-release (December 2026)
 
 **Upgrade from 0.63.0**: `./upgrade.sh`; its seed step adds the new workflow, prompts and admin
