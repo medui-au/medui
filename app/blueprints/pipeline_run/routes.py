@@ -332,7 +332,9 @@ def designer_edit(pipeline_id: int):
             if mid:
                 inference_model_ids.append(int(mid))
 
+    from app.services.patient_json_service import BLOCK_LABELS
     return render_template('pipeline_run/pipeline_editor.html',
+                           block_names=list(BLOCK_LABELS),   # every block Data Assembly can fetch
                            pipeline=pipeline,
                            steps=steps,
                            user_prompts=user_prompts,

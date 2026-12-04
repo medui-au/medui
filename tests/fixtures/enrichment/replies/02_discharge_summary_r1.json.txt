@@ -1,0 +1,121 @@
+{
+  "no_clinical_content": false,
+  "document_type": "discharge summary",
+  "author_role": "General Medicine",
+  "summary": "Admitted 03/11/2026, discharged 07/11/2026.\nPrincipal diagnosis: Community-acquired pneumonia, right lower lobe.\nSecondary: Acute kidney injury (resolved), COPD known.\nTreated with IV ceftriaxone and oral azithromycin, then amoxicillin-clavulanate.\nCreatinine peaked at 142 umol/L, 88 umol/L at discharge.\nNo pulmonary embolism on CTPA.",
+  "clinical_score": 5,
+  "administrative": false,
+  "medication_changes": [
+    {
+      "drug": "ceftriaxone",
+      "change": "started",
+      "setting": "in_hospital",
+      "date_stated": "",
+      "detail": "IV 1 g daily",
+      "evidence": "Treated with IV ceftriaxone 1 g daily"
+    },
+    {
+      "drug": "azithromycin",
+      "change": "started",
+      "setting": "in_hospital",
+      "date_stated": "",
+      "detail": "oral 500 mg for 3 days",
+      "evidence": "oral azithromycin 500 mg for 3 days"
+    },
+    {
+      "drug": "amoxicillin-clavulanate",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "875/125 mg twice daily to complete 7 days",
+      "evidence": "oral amoxicillin-clavulanate 875/125 mg twice daily"
+    },
+    {
+      "drug": "metformin",
+      "change": "withheld",
+      "setting": "in_hospital",
+      "date_stated": "",
+      "detail": "during admission",
+      "evidence": "metformin withheld during admission"
+    },
+    {
+      "drug": "metformin",
+      "change": "restarted",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "at discharge",
+      "evidence": "restarted at discharge"
+    },
+    {
+      "drug": "Ramipril",
+      "change": "stopped",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "5 mg ceased because of the kidney injury",
+      "evidence": "Ramipril 5 mg ceased because of the kidney injury"
+    }
+  ],
+  "diagnoses_stated": [
+    {
+      "term": "Community-acquired pneumonia, right lower lobe",
+      "new": null,
+      "date_stated": "",
+      "evidence": "Principal diagnosis: Community-acquired pneumonia, right lower lobe"
+    },
+    {
+      "term": "Acute kidney injury",
+      "new": null,
+      "date_stated": "",
+      "evidence": "Secondary: Acute kidney injury (resolved)"
+    },
+    {
+      "term": "COPD",
+      "new": false,
+      "date_stated": "",
+      "evidence": "COPD, known"
+    }
+  ],
+  "problems": [
+    {
+      "term": "Acute kidney injury",
+      "status": "resolved",
+      "date_stated": "",
+      "evidence": "Acute kidney injury (resolved)"
+    }
+  ],
+  "procedures_stated": [
+    {
+      "term": "CXR",
+      "when": "done",
+      "evidence": "CXR right lower lobe consolidation"
+    },
+    {
+      "term": "CTPA",
+      "when": "done",
+      "evidence": "No pulmonary embolism on CTPA"
+    },
+    {
+      "term": "Repeat chest X-ray",
+      "when": "booked",
+      "evidence": "Repeat chest X-ray in 6 weeks"
+    }
+  ],
+  "follow_up_stated": [
+    {
+      "what": "GP review with repeat UEC",
+      "when": "in 1 week",
+      "evidence": "GP review in 1 week with repeat UEC"
+    },
+    {
+      "what": "Repeat chest X-ray",
+      "when": "in 6 weeks",
+      "evidence": "Repeat chest X-ray in 6 weeks"
+    }
+  ],
+  "negatives_stated": [
+    {
+      "term": "pulmonary embolism",
+      "evidence": "No pulmonary embolism on CTPA"
+    }
+  ]
+}

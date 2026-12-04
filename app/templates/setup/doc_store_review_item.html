@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% block title %}Review {{ v.label.position }} of {{ v.size }} — {{ app_name }}{% endblock %}
+
+{% block head %}
+<style>
+.ri-wrap  { max-width:1500px; margin:0 auto; padding:0.75rem 1.25rem; }
+.ri-top   { display:flex; gap:1rem; align-items:baseline; flex-wrap:wrap; margin-bottom:0.5rem; font-size:var(--text-sm); }
+.ri-top h1 { font-size:1.05rem; margin:0; }
+.ri-muted { color:var(--text-muted); }
+.ri-cols  { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem; }
+@media (max-width: 900px) { .ri-cols { grid-template-columns:1fr; } }
+.ri-text  { white-space:pre-wrap; font-family:var(--font-mono, monospace); font-size:0.78rem; line-height:1.4;
+            border:1px solid var(--border-color); border-radius:6px; padding:0.6rem; max-height:calc(100vh - 9rem);
+            overflow:auto; position:sticky; top:4.5rem; background:var(--bg-subtle, rgba(0,0,0,0.03)); }
+.ri-text mark { background:#fde68a; color:inherit; padding:0; }
+.ri-box   { border:1px solid var(--border-color); border-radius:6px; padding:0.6rem 0.75rem; margin-bottom:0.75rem; }
+.ri-h2    { font-size:0.85rem; font-weight:600; margin:0 0 0.4rem 0; }
+.ri-summary { white-space:pre-wrap; font-size:var(--text-sm); margin:0 0 0.5rem 0; }
+.ri-item  { border-top:1px solid var(--border-color); padding:0.4rem 0; font-size:var(--text-sm); }
+.ri-item:first-of-type { border-top:none; }
+.ri-title { font-weight:600; }
+.ri-field { color:var(--text-muted); margin-right:0.6rem; }
+.ri-ev    { display:block; font-style:italic; color:var(--text-muted); cursor:pointer; margin:0.15rem 0; }
+.ri-ev:hover { color:var(--accent-primary); }
+.ri-ev.ri-nf { text-decoration:line-through; }
+.ri-marks { display:flex; gap:0.75rem; flex-wrap:wrap; }
+.ri-marks label { font-size:var(--text-sm); white-space:nowrap; }
+.ri-meta  { font-size:var(--text-sm); }
+.ri-need  { outline:2px solid var(--danger, #b91c1c); outline-offset:2px; border-radius:4px; }
+.ri-msg   { color:var(--danger, #b91c1c); font-size:var(--text-sm); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ri-wrap">
+  <div class="ri-top">
+    <h1>Review {{ v.label.position }} of {{ v.size }}</h1>
+    <span class="ri-muted">{{ v.label.sample }} · {{ v.doc.source }} · {{ v.doc.format or '' }}{% if v.doc.pages %}, {{ v.doc.pages }} page{{ 's' if v.doc.pages != 1 }}{% endif %} · {{ v.doc.chars or 0 }} characters · result {{ v.result.status|replace('_', ' ') }}</span>
+    <a href="{{ url_for('setup.doc_review_index', sample=v.label.sample) }}">All in this sample</a>
+  </div>
+
+  {% if v.bp_error %}
+  <div class="alert alert-warning">Best Practice could not be reached, so this document can't be checked or shown now. Try again later.</div>
+  {% elif v.label.skipped %}
+  <div class="alert alert-secondary">Skipped: {{ v.label.skipped }}. Best Practice no longer offers this document (or its text is gone), so it isn't shown or counted.</div>
+  {% else %}
+  <div class="ri-cols">
+    <div>
+      <div class="ri-meta" style="margin-bottom:0.4rem;"><strong>{{ v.meta.title or 'Untitled' }}</strong>
+        <span class="ri-muted">{{ v.meta.date }}{% if v.meta.sender %} · {{ v.meta.sender }}{% endif %}</span></div>
+      <div class="ri-text" id="ri-text">{{ v.text }}</div>
+      <p class="ri-muted" style="font-size:0.72rem; margin-top:0.3rem;">Click an item's quoted words to find them in the text.</p>
+    </div>
+
+    <form method="post" id="ri-form" action="{{ url_for('setup.doc_review_save', label_id=v.label.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="ri-box">
+        <div class="ri-h2">Summary</div>
+        <div class="ri-meta ri-muted" style="margin-bottom:0.3rem;">
+          {% if v.data.document_type %}{{ v.data.document_type }}{% endif %}{% if v.data.author_role %} from {{ v.data.author_role }}{% endif %}
+          {% if v.data.clinical_score %} · clinical content score {{ v.data.clinical_score }}{% endif %}{% if v.data.administrative %} · administrative{% endif %}
+        </div>
+        {% if v.result.status == 'no_content' %}
+        <p class="ri-summary ri-muted">The model found no clinical content in this document.</p>
+        <div class="ri-marks">
+          <label><input type="radio" name="summary_verdict" value="right" {% if v.label.summary_verdict == 'right' %}checked{% endif %}> Right: nothing clinical</label>
+          <label><input type="radio" name="summary_verdict" value="wrong" {% if v.label.summary_verdict == 'wrong' %}checked{% endif %}> Wrong: it has clinical content</label>
+        </div>
+        {% else %}
+        <p class="ri-summary">{% if v.data.summary %}{{ v.data.summary }}{% else %}<span class="ri-muted">(no summary{% if v.result.status == 'withheld' %}: withheld because its figures weren't found in the text{% endif %})</span>{% endif %}</p>
+        <div class="ri-marks">
+          {% for val, lab in [('right', 'Right'), ('minor', 'Minor errors'), ('wrong', 'Wrong'), ('invented', 'Invented content')] %}
+          <label><input type="radio" name="summary_verdict" value="{{ val }}" {% if v.label.summary_verdict == val %}checked{% endif %}> {{ lab }}</label>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      {% for l in v.lists %}
+      <div class="ri-box">
+        <div class="ri-h2">{{ l.label }} ({{ l['items']|length }})</div>
+        {% for it in l['items'] %}
+        <div class="ri-item">
+          <span class="ri-title">{{ it.title }}</span>
+          {% for k, val in it.fields %}<span class="ri-field">{{ k }}: {{ val }}</span>{% endfor %}
+          {% if it.evidence %}<span class="ri-ev" data-q="{{ it.evidence }}">“{{ it.evidence }}”</span>{% endif %}
+          <div class="ri-marks">
+            {% for val, lab in [('right', 'Right'), ('wrong', 'Wrong detail'), ('invented', 'Not in the document')] %}
+            <label><input type="radio" name="mark:{{ it.key }}" value="{{ val }}" {% if it.mark == val %}checked{% endif %}> {{ lab }}</label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      {% if v.result.status != 'no_content' %}<p class="ri-muted" style="font-size:var(--text-sm);">No items were kept for this document.</p>{% endif %}
+      {% endfor %}
+
+      <div class="ri-box">
+        <label style="font-size:var(--text-sm);"><strong>Items missed</strong>: how many medication changes, diagnoses,
+          problems, procedures, follow-up or negatives the document states that aren't listed here
+          <input type="number" name="missed" min="0" max="99" value="{{ v.label.missed if v.label.missed is not none else '' }}" style="width:5rem; margin-left:0.4rem;"></label>
+      </div>
+
+      <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+        <button class="btn btn-success btn-sm" type="submit" name="all_good" value="1"
+                title="Marks the summary and every item you haven't marked as right, and none missed (unless you entered a number), then goes to the next">All good</button>
+        <button class="btn btn-primary btn-sm" type="submit" id="ri-next">Save and next</button>
+        <button class="btn btn-outline-secondary btn-sm" type="submit" name="stay" value="1">Save</button>
+        <span class="ri-msg" id="ri-msg"></span>
+        <span class="ri-muted" style="font-size:0.75rem;">{% if v.label.reviewed_at %}Reviewed.{% else %}<strong>All good</strong> marks whatever you haven't marked as right. Mark only what's wrong or missed.{% endif %}</span>
+      </div>
+      {% if v.checks %}
+      <p class="ri-muted" style="font-size:0.72rem; margin-top:0.6rem;">Removed by the checks before storing:
+        {{ v.checks.dropped_quote or 0 }} with words not found in the text, {{ v.checks.dropped_in_hospital or 0 }} in-hospital only,
+        {{ v.checks.dropped_duplicate or 0 }} duplicates.</p>
+      {% endif %}
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const box = document.getElementById('ri-text');
+  if (!box) return;
+  const original = box.textContent;
+  // Lower-cased text with spacing collapsed, and where each character came from.
+  let flat = '', from = [];
+  for (let i = 0; i < original.length; i++) {
+    const c = original[i];
+    if (/\s/.test(c)) { if (flat.length && flat[flat.length - 1] !== ' ') { flat += ' '; from.push(i); } }
+    else { flat += c.toLowerCase(); from.push(i); }
+  }
+  function find(q) {
+    const parts = q.toLowerCase().replace(/\s+/g, ' ').split(/\s*(?:\.\.\.|…)\s*/).filter(Boolean);
+    let at = 0, start = -1, end = -1;
+    for (const p of parts) {
+      const k = flat.indexOf(p.trim(), at);
+      if (k < 0) return null;
+      if (start < 0) start = k;
+      end = k + p.trim().length; at = end;
+    }
+    return start < 0 ? null : [from[start], from[end - 1] + 1];
+  }
+  // Save and next: say what isn't marked yet and go to it, instead of saving a half-done document.
+  const form = document.getElementById('ri-form');
+  if (form) form.addEventListener('submit', function (e) {
+    if (!e.submitter || e.submitter.id !== 'ri-next') return;
+    document.querySelectorAll('.ri-need').forEach(function (el) { el.classList.remove('ri-need'); });
+    const groups = {};
+    form.querySelectorAll('input[type=radio]').forEach(function (r) { (groups[r.name] = groups[r.name] || []).push(r); });
+    const need = [];
+    Object.values(groups).forEach(function (rs) {
+      if (!rs.some(function (r) { return r.checked; })) need.push(rs[0].closest('.ri-marks'));
+    });
+    const missed = form.querySelector('input[name=missed]');
+    if (missed && missed.value.trim() === '') need.push(missed);
+    if (!need.length) return;
+    e.preventDefault();
+    need.forEach(function (el) { el.classList.add('ri-need'); });
+    document.getElementById('ri-msg').textContent = need.length + ' still to mark (outlined in red).';
+    need[0].scrollIntoView({block: 'center'});
+  });
+
+  document.querySelectorAll('.ri-ev').forEach(function (el) {
+    el.addEventListener('click', function () {
+      const hit = find(el.dataset.q || '');
+      box.textContent = original;
+      if (!hit) { el.classList.add('ri-nf'); el.title = 'Not found in the text'; return; }
+      const range = document.createRange();
+      range.setStart(box.firstChild, hit[0]);
+      range.setEnd(box.firstChild, hit[1]);
+      const mark = document.createElement('mark');
+      range.surroundContents(mark);
+      mark.scrollIntoView({block: 'center'});
+    });
+  });
+})();
+</script>
+{% endblock %}

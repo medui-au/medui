@@ -153,12 +153,28 @@
                Messaging
                <span class="setup-dot dot-{{ tab_statuses.messaging }}"></span>
             </a>
+            <a class="setup-tab {% if active_tab == 'document_store' %}active{% endif %}"
+               hx-get="{{ url_for('setup.tab_document_store') }}"
+               hx-target="#setup-content" hx-push-url="false"
+               hx-on:click="setActiveTab(this)" href="#">
+               Document store
+               <span class="setup-dot dot-{{ tab_statuses.document_store }}"></span>
+            </a>
             <a class="setup-tab {% if active_tab == 'maintenance' %}active{% endif %}"
                hx-get="{{ url_for('setup.tab_maintenance') }}"
                hx-target="#setup-content" hx-push-url="false"
                hx-on:click="setActiveTab(this)" href="#">
                Maintenance
                <span class="setup-dot dot-{{ tab_statuses.maintenance }}"></span>
+            </a>
+
+            <hr class="setup-divider">
+            <div class="setup-group-label">Monitor</div>
+            <a class="setup-tab {% if active_tab == 'app_monitor' %}active{% endif %}"
+               hx-get="{{ url_for('setup.tab_app_monitor') }}"
+               hx-target="#setup-content" hx-push-url="false"
+               hx-on:click="setActiveTab(this)" href="#">
+               App Monitor
             </a>
 
             <hr class="setup-divider">

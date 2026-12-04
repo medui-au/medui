@@ -443,6 +443,32 @@ def set_model_request_params(model_id: int, text: str | None) -> AIModel:
     return m
 
 
+CONTEXT_LENGTH_RANGE = (1_024, 10_000_000)
+
+
+def set_model_context_length(model_id: int, text: str | None) -> AIModel:
+    """Save the context a model actually runs with, in tokens, or clear it (blank). For a local
+    model this must match the server (Ollama's OLLAMA_CONTEXT_LENGTH or the model's num_ctx):
+    MedUI can't set it, only size what it sends by it. Raises ValueError if invalid."""
+    m = db.session.get(AIModel, model_id)
+    if not m:
+        raise ValueError(f'Model {model_id} not found')
+    raw = (text or '').strip().replace(',', '').replace('_', '').replace(' ', '')
+    if not raw:
+        m.context_length = None
+    else:
+        try:
+            value = int(raw)
+        except ValueError:
+            raise ValueError('Context length must be a whole number of tokens') from None
+        lo, hi = CONTEXT_LENGTH_RANGE
+        if not lo <= value <= hi:
+            raise ValueError(f'Context length must be between {lo:,} and {hi:,} tokens')
+        m.context_length = value
+    db.session.commit()
+    return m
+
+
 def set_model_speaker_turns(model_id: int, version: str | None) -> AIModel:
     """Switch Deepgram speaker separation on ('latest', 'v2', 'v1') or off for an ASR model
     (ADR-151); raises ValueError for another value or a model that can't use it."""

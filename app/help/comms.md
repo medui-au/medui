@@ -2,7 +2,7 @@
 title: Comms
 area: Library and Comms
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-10-23
+reviewed: 2026-12-04
 related: [library, chatbots]
 ---
 
@@ -28,7 +28,8 @@ button. Messages sent to the patient are listed on the right.
   practice has made some.
 - Write in plain text with simple formatting (`**bold**`, lists); **Rendered** shows how it
   will look. Your signature is added if you have one.
-- **Tidy Up** is an AI pass over the wording: check it after. **BP →** also files a copy in
+- **Tidy Up** tidies spacing and line breaks by fixed rules, with no AI; it never changes a
+  word. **BP →** also files a copy in
   the patient's record.
 - **Send Email** sends it.
 

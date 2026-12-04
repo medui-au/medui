@@ -3,6 +3,10 @@
 <div class="card" style="padding:0.6rem;">
   {% include 'clinical/_demographics.html' %}
 </div>
+{# The document store's indicator is left out here (ADR-193): this card is inserted with
+   innerHTML, where its script never runs, and a glance at an inbox document shouldn't set off
+   reading the patient's documents. #}
+{% set doc_store_indicator_off = true %}
 {% include 'clinical/_patient_tools.html' %}
 {% else %}
 <div style="padding:1.25rem; text-align:center; color:var(--text-muted); font-size:0.78rem; font-style:italic;">

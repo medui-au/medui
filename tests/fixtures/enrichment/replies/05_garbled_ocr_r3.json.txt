@@ -1,0 +1,14 @@
+{
+  "no_clinical_content": true,
+  "document_type": "",
+  "author_role": "",
+  "summary": "",
+  "clinical_score": 1,
+  "administrative": false,
+  "medication_changes": [],
+  "diagnoses_stated": [],
+  "problems": [],
+  "procedures_stated": [],
+  "follow_up_stated": [],
+  "negatives_stated": []
+}

@@ -1,0 +1,196 @@
+{# Setup → Document store (ADR-193): one set of settings for the practice, shared by every
+   instance on this database. The .env switches are per instance and shown read-only. #}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}" id="global-csrf">
+{% set inp = 'padding:0.35rem 0.5rem; font-size:var(--text-sm); border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--bg-primary); color:var(--text-primary);' %}
+{% set hint = 'margin:0.2rem 0 0; font-size:0.68rem; color:var(--text-muted);' %}
+
+{% if flash_msg %}
+<div style="margin-bottom:1rem; padding:0.5rem 0.75rem; border-radius:var(--radius-sm); font-size:var(--text-sm);
+            {% if flash_ok %}background:rgba(25,135,84,0.08); border:1px solid var(--success); color:var(--success);
+            {% else %}background:rgba(220,53,69,0.08); border:1px solid var(--danger); color:var(--danger);{% endif %}">
+    {{ flash_msg }}
+</div>
+{% endif %}
+
+<div class="setup-section">
+    <div class="setup-h2">Document store{{ help('setup.document-store') }}</div>
+    <p style="font-size:var(--text-sm); color:var(--text-muted); margin-bottom:0.6rem;">
+        MedUI reads patients' documents and reports from Best Practice once, keeps their text
+        encrypted in its own database, and uses it in AI requests as full text. Routine blood
+        pathology and documents your practice filters out are never read.
+    </p>
+    <table style="font-size:var(--text-sm); border-collapse:collapse;">
+        <tr><td style="padding:0.15rem 0.8rem 0.15rem 0; color:var(--text-muted);">On this MedUI</td>
+            <td>{% if ds_enabled %}<span style="color:var(--success); font-weight:600;">On</span>
+                {% else %}<span style="color:var(--text-muted);">Off</span> — set <code>DOCUMENT_STORE_ENABLED=true</code> in <code>.env</code> and restart{% endif %}</td></tr>
+        <tr><td style="padding:0.15rem 0.8rem 0.15rem 0; color:var(--text-muted);">Runs the overnight prefill</td>
+            <td>{{ 'Yes' if ds_prefill_instance else 'No' }} <span style="color:var(--text-muted);">(<code>DOCUMENT_PREFILL_ENABLED</code>; one MedUI per database is enough)</span></td></tr>
+        <tr><td style="padding:0.15rem 0.8rem 0.15rem 0; color:var(--text-muted);">Reading at a time</td>
+            <td>{{ ds_parallel }} <span style="color:var(--text-muted);">(<code>DOCUMENT_OCR_MAX_PARALLEL</code>, 1 or 2)</span></td></tr>
+    </table>
+</div>
+
+<div class="setup-section">
+    <div class="setup-h2">Reader (worker)</div>
+    {% if ds_workers %}
+    <table style="font-size:var(--text-sm); border-collapse:collapse; width:100%;">
+        <tr style="color:var(--text-muted); text-align:left;"><th>Computer</th><th>Last seen (UTC)</th><th>State</th><th>Open files</th><th>Read since start</th><th>Enrichment</th></tr>
+        {% for w in ds_workers %}
+        <tr>
+            <td>{{ w.host }}</td><td>{{ w.last_seen }}</td>
+            <td>{% if w.state == 'running' %}{{ w.state }}{% else %}<span style="color:var(--warning, #b7791f);">{{ w.state }}{% if w.exit_reason %} ({{ w.exit_reason }}){% endif %}</span>{% endif %}</td>
+            <td>{% if w.open_files is defined and w.open_files > w.open_files_warn %}<span style="color:var(--warning, #b7791f); font-weight:600;">{{ w.open_files }}</span>{% else %}{{ w.open_files }}{% endif %}</td>
+            <td>{{ w.processed }}</td>
+            <td>{{ w.enrich_state or 'off' }}{% if w.enriched %} ({{ w.enriched.values()|sum }} since start){% endif %}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <p style="{{ hint }}">A reader that hasn't been seen for more than a few minutes has stopped: check its service.
+       It restarts itself every 24 hours as planned.</p>
+    {% else %}
+    <p style="font-size:var(--text-sm); color:var(--text-muted);">No reader has reported yet. It runs as its own
+       service beside MedUI (<code>doc_store_worker.py</code>).</p>
+    {% endif %}
+    {% if ds_totals %}
+    <p style="font-size:var(--text-sm); margin-top:0.5rem;">
+        Stored: {% for k, n in ds_totals.documents|dictsort %}{{ n }} {{ k }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}
+        · Queue: {% for k, n in ds_totals.queue|dictsort %}{{ n }} {{ k }}{% if not loop.last %}, {% endif %}{% else %}empty{% endfor %}
+    </p>
+    {% endif %}
+</div>
+
+<form hx-post="{{ url_for('setup.document_store_save') }}" hx-target="#setup-content" hx-swap="innerHTML">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+<div class="setup-section">
+    <div class="setup-h2">What is read</div>
+    {% for name, label in [('fill_on_open', "When a patient is opened: their last 12 months"),
+                           ('fill_on_open_all', "… and then the rest of their whole history (needs the switch above)"),
+                           ('fill_viewer', 'When a document is opened in the viewer: that document first')] %}
+    <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.4rem;">
+        <label class="toggle-switch"><input type="checkbox" name="{{ name }}" value="true" {% if ds[name] %}checked{% endif %}>
+            <span class="toggle-switch-slider"></span></label>
+        <span style="font-size:var(--text-sm);">{{ label }}</span>
+    </div>
+    {% endfor %}
+    {% if ds_summariser_configured %}
+    <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.4rem;">
+        <label class="toggle-switch"><input type="checkbox" name="summariser_source" value="true" {% if ds.summariser_source %}checked{% endif %}>
+            <span class="toggle-switch-slider"></span></label>
+        <span style="font-size:var(--text-sm);">Use the summariser's text before OCR (single-page documents only){{ help('setup.document-store') }}</span>
+    </div>
+    {% endif %}
+    <div style="display:flex; align-items:center; gap:0.6rem; margin:0.6rem 0 0.4rem;">
+        <label class="toggle-switch"><input type="checkbox" name="prefill_enabled" value="true" {% if ds.prefill_enabled %}checked{% endif %}>
+            <span class="toggle-switch-slider"></span></label>
+        <span style="font-size:var(--text-sm);">Read the appointment book in advance</span>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(10rem, 1fr)); gap:0.6rem; margin-left:2.8rem;">
+        <label style="font-size:var(--text-sm);">Start at<br><input type="time" name="prefill_time" value="{{ ds.prefill_time }}" style="{{ inp }}"></label>
+        <label style="font-size:var(--text-sm);">Stop at<br><input type="time" name="prefill_stop_time" value="{{ ds.prefill_stop_time }}" style="{{ inp }}"></label>
+        <label style="font-size:var(--text-sm);">Patients booked<br>
+            <select name="prefill_day" style="{{ inp }}">
+                <option value="today" {% if ds.prefill_day == 'today' %}selected{% endif %}>today</option>
+                <option value="tomorrow" {% if ds.prefill_day == 'tomorrow' %}selected{% endif %}>tomorrow</option>
+            </select></label>
+        <label style="font-size:var(--text-sm);">Documents from<br>
+            <select name="prefill_scope" style="{{ inp }}">
+                <option value="12m" {% if ds.prefill_scope == '12m' %}selected{% endif %}>the last 12 months</option>
+                <option value="all" {% if ds.prefill_scope == 'all' %}selected{% endif %}>the whole history</option>
+            </select></label>
+        <label style="font-size:var(--text-sm);">At most, per night<br><input type="number" name="prefill_max_docs" value="{{ ds.prefill_max_docs }}" min="10" style="{{ inp }} width:7rem;"> documents</label>
+    </div>
+    <p style="{{ hint }} margin-left:2.8rem;">Runs once a day from the start time, or when the reader next starts that day if
+       the computer was off. Documents still waiting at the stop time wait for the next night; documents someone
+       opens are always read straight away. Last run: {{ ds_last_prefill or 'never' }}.</p>
+</div>
+
+<div class="setup-section">
+    <div class="setup-h2">How much document text a request carries</div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(14rem, 1fr)); gap:0.8rem;">
+        <label style="font-size:var(--text-sm);">Documents received, every AI request: at most<br>
+            <input type="number" name="budget_cap_tokens" value="{{ ds.budget_cap_tokens }}" min="2000" max="200000" step="1000" style="{{ inp }} width:8rem;"> tokens
+            <p style="{{ hint }}">The newest documents go in as full text up to this; older ones are listed by date and title.
+               About 4 characters a token.</p></label>
+        <label style="font-size:var(--text-sm);">Letters the practice sent: at most<br>
+            <input type="number" name="letters_cap_tokens" value="{{ ds.letters_cap_tokens }}" min="1000" max="100000" step="1000" style="{{ inp }} width:8rem;"> tokens
+            <p style="{{ hint }}">Only for workflows that add the <strong>Letters sent</strong> block (referrals and
+               similar). Received documents have the limit beside it.</p></label>
+        <label style="font-size:var(--text-sm);">Whole-history summaries only: at most<br>
+            <input type="number" name="summary_cap_tokens" value="{{ ds.summary_cap_tokens }}" min="20000" max="900000" step="10000" style="{{ inp }} width:8rem;"> tokens
+            <p style="{{ hint }}">Used only by the whole-history summary, started by hand for patients with thick files.</p></label>
+    </div>
+    <div style="margin-top:0.6rem; padding:0.5rem 0.75rem; border-left:3px solid var(--accent); background:var(--bg-secondary); font-size:var(--text-sm);">
+        Local models: make sure each Ollama model runs with a context of at least
+        <strong>{{ '{:,}'.format(ds_needed_ctx) }} tokens</strong> (the server's <code>OLLAMA_CONTEXT_LENGTH</code>, or the
+        model's own <code>num_ctx</code>). The document text can be up to {{ '{:,}'.format(ds.budget_cap_tokens) }} tokens, and
+        the rest of the record, the prompt and the reply need room too; a workflow that also adds the
+        <strong>Letters sent</strong> block needs at least <strong>{{ '{:,}'.format(ds_needed_ctx_both) }} tokens</strong>.
+        Ollama silently cuts anything longer.
+        A whole-history summary needs a model with a far larger context: a cloud model, with identifiers removed.
+    </div>
+</div>
+
+<div class="setup-section">
+    <div class="setup-h2">Enrichment: a short summary and stated items for each document{{ help('setup.document-store-enrichment') }}</div>
+    <p style="font-size:var(--text-sm); color:var(--text-muted); margin-bottom:0.6rem;">
+        A <strong>local</strong> model reads each stored document once and notes what it states: a few summary
+        lines, a clinical content score, and medication changes, diagnoses, problems, procedures, follow-up and
+        negatives, each with the words it came from. Code checks every item against the document and keeps only
+        what it finds there. Results are kept encrypted. Nothing is sent to a cloud model, and nothing is shown
+        in AI requests yet.
+    </p>
+    <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.4rem;">
+        <label class="toggle-switch"><input type="checkbox" name="enrich_enabled" value="true" {% if ds.enrich_enabled %}checked{% endif %}>
+            <span class="toggle-switch-slider"></span></label>
+        <span style="font-size:var(--text-sm);"><strong>Enrich documents</strong> (off: no model is asked anything)</span>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(12rem, 1fr)); gap:0.6rem; margin-left:2.8rem;">
+        <label style="font-size:var(--text-sm);">Pipeline ([CLS], local model)<br>
+            <select name="enrich_pipeline_id" style="{{ inp }}">
+                <option value="0" {% if not ds.enrich_pipeline_id %}selected{% endif %}>none chosen</option>
+                {% for p in en_pipelines %}
+                <option value="{{ p.id }}" {% if ds.enrich_pipeline_id == p.id %}selected{% endif %}>{{ p.name }}{% if not p.ok %} ({{ p.problem }}){% endif %}</option>
+                {% endfor %}
+            </select></label>
+        <label style="font-size:var(--text-sm);">From<br><input type="time" name="enrich_start" value="{{ ds.enrich_start }}" style="{{ inp }}"></label>
+        <label style="font-size:var(--text-sm);">Until<br><input type="time" name="enrich_stop" value="{{ ds.enrich_stop }}" style="{{ inp }}"></label>
+    </div>
+    <p style="{{ hint }} margin-left:2.8rem;">
+        {% if en_problem %}<span style="color:var(--warning, #b7791f);">Can't run: {{ en_problem }}.</span>
+        {% else %}Model: {{ en_model }}.{% if en_waiting is not none %} Waiting: {{ en_waiting }} documents.{% endif %}{% endif %}
+        Results so far: {% for k, n in en_counts|dictsort %}{{ n }} {{ k|replace('_', ' ') }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}.
+        It runs only when nothing is waiting to be read, one document at a time, in these hours.
+    </p>
+    <p style="{{ hint }} margin-left:2.8rem;">
+        <a href="{{ url_for('setup.doc_review_index') }}">Review enrichments</a>: check a sample of 50 against
+        their documents before summaries are used in AI requests.{{ help('setup.document-store-review') }}
+    </p>
+</div>
+
+<button type="submit" class="btn btn-primary" style="font-size:var(--text-sm);">Save Document Store Settings</button>
+</form>
+
+<div class="setup-section" style="margin-top:1.2rem;">
+    <div class="setup-h2">Preview a request's documents</div>
+    <p style="font-size:var(--text-sm); color:var(--text-muted);">What a document block would carry for one patient,
+       with nothing sent anywhere: each document's form, date, title and size. The text itself isn't shown.</p>
+    <form hx-post="{{ url_for('setup.document_store_preview') }}" hx-target="#ds-preview" hx-swap="innerHTML"
+          style="display:flex; gap:0.6rem; align-items:end; flex-wrap:wrap;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label style="font-size:var(--text-sm);">Patient ID<br><input type="number" name="patient_id" min="1" style="{{ inp }} width:8rem;"></label>
+        <label style="font-size:var(--text-sm);">Block<br>
+            <select name="block" style="{{ inp }}">
+                <option value="documents_fulltext_12m">Documents, full text (12mo)</option>
+                <option value="documents_fulltext_all">Documents, full text (all)</option>
+                <option value="letters_sent_fulltext_12m">Letters sent, full text (12mo)</option>
+                <option value="letters_sent_fulltext_all">Letters sent, full text (all)</option>
+                <option value="documents_summaries">Documents, summaries</option>
+                <option value="documents_fulltext_unsummarised">Documents, full text (not summarised)</option>
+                <option value="documents_medication_changes">Documents, medication changes</option>
+                <option value="documents_procedures">Documents, procedures</option>
+            </select></label>
+        <button type="submit" class="btn btn-outline" style="font-size:var(--text-sm);">Preview</button>
+    </form>
+    <div id="ds-preview" style="margin-top:0.6rem;"></div>
+</div>

@@ -1,0 +1,13 @@
+INVENTED TEST DOCUMENT - not a real patient.
+
+Example Specialist Rooms
+
+Dear Doctor,
+
+This is to confirm that your patient's appointment has been rescheduled from
+Tuesday 4 November to Thursday 13 November 2026 at 10:30 am, at the patient's request.
+
+Please contact our reception if you have any questions.
+
+Yours sincerely,
+Practice Manager

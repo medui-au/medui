@@ -1,0 +1,14 @@
+{
+  "no_clinical_content": true,
+  "document_type": "letter",
+  "author_role": "Practice Manager",
+  "summary": "Appointment rescheduled from Tuesday 4 November to Thursday 13 November 2026 at 10:30 am.",
+  "clinical_score": 1,
+  "administrative": true,
+  "medication_changes": [],
+  "diagnoses_stated": [],
+  "problems": [],
+  "procedures_stated": [],
+  "follow_up_stated": [],
+  "negatives_stated": []
+}

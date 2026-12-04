@@ -127,20 +127,6 @@
                    color:var(--text-muted); }
 .rollup-error    .rollup-chip-dot { background:var(--text-muted); }
 
-/* ── Tidy gutter (right of output area) ── */
-.aip-tidy-gutter  { width:128px; flex-shrink:0; border-left:1px solid var(--border-color);
-                    padding:0.7rem 0.6rem; display:none; flex-direction:column; gap:0.55rem;
-                    overflow-y:auto; font-size:0.68rem; color:var(--text-muted); }
-.aip-tidy-lbl     { font-size:0.6rem; text-transform:uppercase; letter-spacing:0.05em;
-                    color:var(--text-muted); margin-bottom:0.15rem; }
-.aip-tidy-count   { font-family:var(--font-mono,monospace); display:flex; flex-direction:column; gap:0.1rem; }
-.aip-tidy-count strong { color:var(--text-primary); font-size:0.75rem; }
-.aip-tidy-delta-ok  { color:var(--success); font-weight:700; }
-.aip-tidy-delta-bad { color:var(--danger);  font-weight:700; }
-.aip-tidy-divider { border:none; border-top:1px solid var(--border-color); margin:0; }
-.aip-tidy-sse-log { display:flex; flex-direction:column; gap:0.18rem; }
-.aip-tidy-sse-ln  { line-height:1.35; word-break:break-word; }
-
 /* ── Editable output placeholder ── */
 .aip-out-display:empty:not(:focus)::before {
     content: attr(data-placeholder);
@@ -295,7 +281,7 @@
                 <button type="button" class="aip-btn" onclick="printOutput()" title="Print">Print</button>
                 <button type="button" class="aip-btn" onclick="copyOutput()" title="Copy to clipboard">Copy</button>
                 <span id="aip-copy-tick" style="display:none; color:var(--success); font-size:0.82rem; font-weight:700;">✓</span>
-                <button type="button" id="aip-tidy-btn" class="aip-btn" onclick="tidyOutput()" title="AI text cleanup via [TEXT_CLEAN] pipeline">Tidy Up</button>
+                <button type="button" id="aip-tidy-btn" class="aip-btn" onclick="tidyOutput()" title="Tidy spacing and line breaks (no AI)">Tidy Up</button>
                 <span style="width:1px; background:var(--border-color); align-self:stretch; margin:0 0.1rem;"></span>
                 <button type="button" class="aip-btn" onclick="exportPit(this)" title="Send to Best Practice PIT">BP →</button>
                 <span id="aip-pit-tick" style="display:none; color:var(--success); font-size:0.82rem; font-weight:700;">✓</span>
@@ -311,23 +297,6 @@
             <div id="aip-output" class="aip-out-display" contenteditable="true" spellcheck="false"
                  data-placeholder="Output will appear here after running a pipeline."></div>
 
-        </div>
-
-        {# ── Tidy gutter — shown when Tidy Up runs ── #}
-        <div id="aip-tidy-gutter" class="aip-tidy-gutter">
-            <div>
-                <div class="aip-tidy-lbl">Chars</div>
-                <div class="aip-tidy-count">
-                    <div>Before: <strong id="aip-tidy-before">—</strong></div>
-                    <div id="aip-tidy-after-row" style="display:none;">After: <strong id="aip-tidy-after">—</strong></div>
-                    <div id="aip-tidy-delta-row" style="display:none;"><span id="aip-tidy-delta"></span></div>
-                </div>
-            </div>
-            <hr class="aip-tidy-divider">
-            <div>
-                <div class="aip-tidy-lbl">Pipeline</div>
-                <div id="aip-tidy-sse-log" class="aip-tidy-sse-log"></div>
-            </div>
         </div>
 
     </div>
@@ -380,11 +349,9 @@ const EMAIL_URL          = `/clinical/patient/${PATIENT_ID}/ai/send-email`;
 const PIPELINE_MODELS        = {{ pipeline_models | tojson }};
 const AUTO_RUN               = {{ auto_run | tojson }};
 const DOC_LOAD               = {{ doc_load | tojson }};
-const TEXT_CLEAN_PIPELINE_ID = {{ text_clean_pipeline_id | tojson }};
 
 let selectedPipelineId = null;
 let activeEventSource  = null;
-let _tidyES            = null;
 let isPrintView        = false;
 let _lastAiOutput      = '';
 let _lastRunDbId       = null;   // the run behind _lastAiOutput, sent with an export (usage record)
@@ -1225,126 +1192,31 @@ function copyOutput() {
     }).catch(() => {});
 }
 
-// ── Tidy gutter helpers ────────────────────────────────────────────────────────
-
-function _countAlnum(text) {
-    return (text.match(/[a-zA-Z0-9]/g) || []).length;
-}
-
-function _initTidyGutter(beforeCount) {
-    const g = document.getElementById('aip-tidy-gutter');
-    g.style.display = 'flex';
-    document.getElementById('aip-tidy-before').textContent = beforeCount.toLocaleString();
-    document.getElementById('aip-tidy-after-row').style.display = 'none';
-    document.getElementById('aip-tidy-delta-row').style.display = 'none';
-    document.getElementById('aip-tidy-sse-log').innerHTML = '';
-}
-
-function _finishTidyGutter(beforeCount, afterCount) {
-    document.getElementById('aip-tidy-after').textContent = afterCount.toLocaleString();
-    document.getElementById('aip-tidy-after-row').style.display = '';
-    const delta = afterCount - beforeCount;
-    const sign  = delta >= 0 ? '+' : '';
-    const el    = document.getElementById('aip-tidy-delta');
-    el.textContent = `${sign}${delta}`;
-    el.className   = Math.abs(delta) > 5 ? 'aip-tidy-delta-bad' : 'aip-tidy-delta-ok';
-    document.getElementById('aip-tidy-delta-row').style.display = '';
-}
-
-function _gutterLog(msg, cls) {
-    const log  = document.getElementById('aip-tidy-sse-log');
-    if (!log) return;
-    const line = document.createElement('div');
-    line.className = 'aip-tidy-sse-ln' + (cls ? ' ' + cls : '');
-    line.textContent = msg;
-    log.appendChild(line);
-    log.scrollTop = log.scrollHeight;
-}
-
-// ── Tidy Up ────────────────────────────────────────────────────────────────────
+// ── Tidy Up (ADR-199): spacing and line breaks by fixed rules, no AI ──────────
+// Tidies the output text (below the heading) and leaves the words as they are.
 
 function tidyOutput() {
     const outEl = document.getElementById('aip-output');
-    const text = outEl ? outEl.innerText.trim() : '';
-    if (!text) return;
-
-    if (!TEXT_CLEAN_PIPELINE_ID) {
-        _lastAiOutput = text.replace(/\n{3,}/g, '\n\n').trim();
-        outEl.innerText = _lastAiOutput;
-        return;
-    }
-
-    const beforeCount = _countAlnum(text);
-    _initTidyGutter(beforeCount);
-
+    const target = document.getElementById('aip-output-md') || outEl;
+    const text = target ? target.innerText : '';
+    if (!text.trim()) return;
     const btn = document.getElementById('aip-tidy-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Tidying…'; }
-    if (_tidyES) { _tidyES.close(); _tidyES = null; }
-
-    fetch(RUN_URL, {
+    fetch('/clinical/api/tidy', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-        body: JSON.stringify({
-            pipeline_id: TEXT_CLEAN_PIPELINE_ID,
-            patient_id:  PATIENT_ID,
-            input:       { text },
-        }),
+        body: JSON.stringify({ text }),
     })
     .then(r => r.json())
-    .then(data => {
-        if (data.error) {
-            if (btn) { btn.disabled = false; btn.textContent = 'Tidy Up'; }
-            _gutterLog('✗ ' + data.error, 'sse-error');
-            return;
+    .then(d => {
+        if (typeof d.text === 'string') {
+            target.innerText = d.text;
+            if (target.id === 'aip-output-md') target.style.whiteSpace = 'pre-wrap';
+            _lastAiOutput = d.text;
         }
-        _subscribeTidySSE(data.run_id, btn, outEl, beforeCount);
     })
-    .catch(() => {
-        if (btn) { btn.disabled = false; btn.textContent = 'Tidy Up'; }
-        _gutterLog('✗ Request failed', 'sse-error');
-    });
-}
-
-function _subscribeTidySSE(runId, btn, outEl, beforeCount) {
-    const es = new EventSource(STREAM_URL(runId));
-    _tidyES = es;
-
-    es.addEventListener('step_start', ev => {
-        const d = JSON.parse(ev.data);
-        _gutterLog(`→ ${d.node}`, 'sse-step-start');
-    });
-    es.addEventListener('step_done', ev => {
-        const d = JSON.parse(ev.data);
-        _gutterLog(`✓ ${d.node} (${d.duration_ms}ms)`, 'sse-step-done');
-    });
-    es.addEventListener('step_error', ev => {
-        const d = JSON.parse(ev.data);
-        _gutterLog(`✗ ${d.node}: ${d.message}`, 'sse-error');
-    });
-
-    es.addEventListener('complete', ev => {
-        const d = JSON.parse(ev.data);
-        es.close(); _tidyES = null;
-        if (btn) { btn.disabled = false; btn.textContent = 'Tidy Up'; }
-        if (d.output) {
-            _lastAiOutput = d.output;
-            _lastRunDbId = d.run_db_id || null;
-            outEl.innerHTML = '';
-            const mdEl = document.createElement('div');
-            mdEl.id = 'aip-output-md';
-            mdEl.style.whiteSpace = 'pre-wrap';
-            mdEl.textContent = d.output;
-            outEl.appendChild(mdEl);
-            _finishTidyGutter(beforeCount, _countAlnum(d.output));
-            _gutterLog('✓ Done', 'sse-complete');
-        }
-    });
-
-    es.addEventListener('error', () => {
-        es.close(); _tidyES = null;
-        if (btn) { btn.disabled = false; btn.textContent = 'Tidy Up'; }
-        _gutterLog('✗ Stream error', 'sse-error');
-    });
+    .catch(() => { document.getElementById('aip-status').textContent = 'Tidy Up failed.'; })
+    .finally(() => { if (btn) { btn.disabled = false; btn.textContent = 'Tidy Up'; } });
 }
 
 function exportPit(btn) {
@@ -1411,6 +1283,51 @@ function clearAll() {
     if (selectedPipelineId) document.getElementById('aip-run-btn').disabled = false;
 }
 
+// ── [SUM] from the document store (ADR-199) ──────────────────────────────────
+// The document's stored summary, made overnight by the local model, shown instead of running the
+// [SUM] pipeline again; the doctor can still run it.
+function _showStoredSummary(d) {
+    const s = d.stored_summary;
+    const outEl = document.getElementById('aip-output');
+    outEl.innerHTML = '';
+    const label = (AUTO_RUN && AUTO_RUN.label) || d.label || '';
+    if (label) {
+        const h3 = document.createElement('h3');
+        h3.textContent = label;
+        h3.style.cssText = 'margin:0 0 0.18rem 0; font-size:0.95rem; font-weight:700; line-height:1.2;';
+        outEl.appendChild(h3);
+    }
+    const note = document.createElement('div');
+    note.id = 'aip-stored-note';
+    note.style.cssText = 'font-size:0.72rem; color:var(--text-muted); margin:0 0 0.3rem 0; display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;';
+    const words = document.createElement('span');
+    words.textContent = `Stored summary: local model, made ${s.made}. Each listed item was found in the document's text`
+        + (s.status === 'review' ? '; some figures in the summary were not, so check them.' : '.');
+    note.appendChild(words);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'aip-btn';
+    btn.textContent = 'Run the full AI summary';
+    btn.onclick = () => { document.getElementById('aip-output').innerHTML = ''; _lastAiOutput = ''; runPipeline(); };
+    note.appendChild(btn);
+    outEl.appendChild(note);
+    const hr = document.createElement('hr');
+    hr.style.cssText = 'margin:0 0 0.55rem 0; border:none; border-top:1px solid var(--border-color);';
+    outEl.appendChild(hr);
+    _lastAiOutput = s.text;
+    _lastRunDbId = null;
+    const mdEl = document.createElement('div');
+    mdEl.id = 'aip-output-md';
+    mdEl.style.whiteSpace = 'pre-wrap';
+    mdEl.textContent = s.text;
+    outEl.appendChild(mdEl);
+    document.getElementById('aip-out-meta-badge').textContent = 'stored · local model';
+    const titleEl = document.getElementById('aip-out-title');
+    if (titleEl && label && !titleEl.value) titleEl.value = label;
+    document.getElementById('aip-status').textContent = 'Stored summary shown; nothing was run.';
+    if (typeof switchToOutput === 'function') switchToOutput();
+}
+
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 (function init() {
@@ -1454,18 +1371,24 @@ function clearAll() {
                 patient_id: PATIENT_ID,
                 inbox:      AUTO_RUN.inbox || '0',
             });
+            // [SUM] asks for the document's stored summary too (ADR-199)
+            if (AUTO_RUN.classifier === 'sum') params.set('summary', '1');
             return fetch(`/clinical/viewer/content/text?${params}`)
                 .then(r => r.json())
                 .then(d => {
                     if (d.error) throw new Error(d.error);
                     if (promptEl && d.text) promptEl.value = d.text;
+                    return d;
                 });
         };
 
         // A document that can't be read — or isn't this patient's — must not
         // leave a run going with no document in it.
         _fetchDocText()
-            .then(() => setTimeout(runPipeline, 100))
+            .then(d => {
+                if (d && d.stored_summary) { _showStoredSummary(d); return; }
+                setTimeout(runPipeline, 100);
+            })
             .catch(err => {
                 document.getElementById('aip-status').textContent =
                     `Document not loaded: ${err.message || 'unavailable'} — nothing was run.`;

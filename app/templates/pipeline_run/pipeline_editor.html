@@ -272,8 +272,7 @@
         <textarea id="cfg-blocks" class="pe-textarea" rows="3"
                   placeholder='["demographics","medications","allergies"]'></textarea>
         <div style="font-size:0.65rem; color:var(--text-muted); margin-top:0.15rem;">
-            Available: demographics, history, medications, allergies, fh, immunizations,
-            social_history, pathology, progress_notes, scans, referrals, actions, recalls, nok
+            Available: {{ block_names | join(', ') }}
         </div>
     </div>
 </div>

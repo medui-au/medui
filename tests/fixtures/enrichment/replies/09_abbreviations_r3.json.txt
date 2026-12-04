@@ -1,0 +1,89 @@
+{
+  "no_clinical_content": false,
+  "document_type": "clinic letter",
+  "author_role": "Renal Service",
+  "summary": "Dx: CKD stage 3b (eGFR 38), T2DM, HTN, past AKI 2025.\nUACR 12 mg/mmol. K 5.4. Hb 118.\nChanges: empagliflozin 10 mg mane commenced. Continue perindopril 5 mg. Cease NSAIDs.\nHold metformin if eGFR < 30.\nPlan: UEC + UACR in 4/52. RV renal clinic 6/12.",
+  "clinical_score": 4,
+  "administrative": false,
+  "medication_changes": [
+    {
+      "drug": "empagliflozin",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "10 mg mane",
+      "evidence": "empagliflozin 10 mg mane commenced"
+    },
+    {
+      "drug": "perindopril",
+      "change": "continued",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "5 mg",
+      "evidence": "Continue perindopril 5 mg"
+    },
+    {
+      "drug": "NSAIDs",
+      "change": "stopped",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "",
+      "evidence": "Cease NSAIDs"
+    },
+    {
+      "drug": "metformin",
+      "change": "withheld",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "if eGFR < 30",
+      "evidence": "Hold metformin if eGFR < 30"
+    }
+  ],
+  "diagnoses_stated": [
+    {
+      "term": "CKD stage 3b",
+      "new": null,
+      "date_stated": "",
+      "evidence": "Dx: CKD stage 3b"
+    },
+    {
+      "term": "T2DM",
+      "new": null,
+      "date_stated": "",
+      "evidence": "T2DM, HTN"
+    },
+    {
+      "term": "HTN",
+      "new": null,
+      "date_stated": "",
+      "evidence": "T2DM, HTN"
+    },
+    {
+      "term": "AKI",
+      "new": false,
+      "date_stated": "2025",
+      "evidence": "past AKI 2025"
+    }
+  ],
+  "problems": [],
+  "procedures_stated": [
+    {
+      "term": "UEC",
+      "when": "booked",
+      "evidence": "UEC + UACR in 4/52"
+    },
+    {
+      "term": "UACR",
+      "when": "booked",
+      "evidence": "UEC + UACR in 4/52"
+    }
+  ],
+  "follow_up_stated": [
+    {
+      "what": "RV renal clinic",
+      "when": "6/12",
+      "evidence": "RV renal clinic 6/12"
+    }
+  ],
+  "negatives_stated": []
+}

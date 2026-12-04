@@ -7,6 +7,7 @@
 !vendor/
 !vendor/**
 !wsgi.py
+!doc_store_worker.py
 !docs/
 !docs/**
 !README.md

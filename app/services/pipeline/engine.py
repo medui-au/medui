@@ -152,7 +152,8 @@ class PipelineEngine:
             metadata={'pipeline_id': pipeline_id, 'run_db_id': run_db_id,
                       'pipeline_name': pipeline.name, 'workstation': workstation,
                       'classifier': pipeline.classifier,
-                      'review': review or {}, 'transcript_by': transcript_by},
+                      'review': review or {}, 'transcript_by': transcript_by,
+                      'context_tokens': _context_tokens(steps, input_data)},
         )
 
         vault = TokenVault(token_key or run_id)
@@ -469,6 +470,16 @@ def _derive_model_is_local(steps, client_value: bool, input_data: dict | None = 
     Falls back to client_value when no model can be resolved at all, preserving
     the designer test-panel checkbox for unconfigured pipelines.
     """
+    for model in _inference_models(steps, input_data):
+        if model.provider and model.provider.is_local:
+            return True
+    return client_value
+
+
+def _inference_models(steps, input_data: dict | None = None) -> list:
+    """The AIModel each inference step will use, resolved in InferenceNode's own order:
+    the caller's override, the step's model, the prompt step's model (its own, else the user
+    prompt's default), then the system default. Steps that resolve to nothing are left out."""
     from app.models.ai_provider import AIModel
     from app.models.prompt import UserPrompt
     from app.models.system_setting import SystemSetting
@@ -492,6 +503,7 @@ def _derive_model_is_local(steps, client_value: bool, input_data: dict | None = 
                 prompt_model_id = up.default_model_id if up else None
             break
 
+    models = []
     for step in steps:
         if step.node_type != 'inference':
             continue
@@ -499,16 +511,21 @@ def _derive_model_is_local(steps, client_value: bool, input_data: dict | None = 
             cfg = json.loads(step.config_json or '{}')
         except ValueError:
             cfg = {}
-        # Same order as InferenceNode: override, step, prompt, system default.
         model_id = (override_id or cfg.get('model_id') or prompt_model_id
                     or SystemSetting.get(cfg.get('default_setting_key', 'default_model_id')))
         if not model_id:
             continue
         model = AIModel.query.get(int(model_id))
-        if model and model.provider and model.provider.is_local:
-            return True
+        if model:
+            models.append(model)
+    return models
 
-    return client_value
+
+def _context_tokens(steps, input_data: dict | None = None) -> int | None:
+    """The smallest context size (tokens) the admin set for the run's models (Setup → models),
+    for the document store's budget (ADR-193). None when no model has one."""
+    sizes = [m.context_length for m in _inference_models(steps, input_data) if m.context_length]
+    return min(sizes) if sizes else None
 
 
 def _push(q: queue.Queue, event_type: str, step: int = -1, **kwargs) -> None:

@@ -1,0 +1,54 @@
+{
+  "no_clinical_content": false,
+  "document_type": "letter",
+  "author_role": "ophthalmologist",
+  "summary": "Patient attended for review of left central retinal vein occlusion diagnosed in 2024.\nVisual acuity is 6/9 right and 6/12 left.\nMacular oedema has resolved after intravitreal injections.\nIntraocular pressures are 16 and 18 mmHg.\nNo sign of diabetic retinopathy.\nGlaucoma drops (latanoprost) were stopped last year.",
+  "clinical_score": 3,
+  "administrative": false,
+  "medication_changes": [
+    {
+      "drug": "latanoprost",
+      "change": "stopped",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "last year",
+      "detail": "stopped by another practitioner",
+      "evidence": "glaucoma drops (latanoprost) were stopped"
+    }
+  ],
+  "diagnoses_stated": [
+    {
+      "term": "left central retinal vein occlusion",
+      "new": false,
+      "date_stated": "2024",
+      "evidence": "left central retinal vein occlusion diagnosed in 2024"
+    }
+  ],
+  "problems": [
+    {
+      "term": "macular oedema",
+      "status": "resolved",
+      "date_stated": "",
+      "evidence": "The macular oedema has resolved"
+    }
+  ],
+  "procedures_stated": [
+    {
+      "term": "intravitreal injections",
+      "when": "done",
+      "evidence": "after a course of intravitreal injections"
+    }
+  ],
+  "follow_up_stated": [
+    {
+      "what": "Annual diabetic eye check with an optometrist",
+      "when": "Annual",
+      "evidence": "Annual diabetic eye check with an optometrist"
+    }
+  ],
+  "negatives_stated": [
+    {
+      "term": "diabetic retinopathy",
+      "evidence": "There is no sign of diabetic retinopathy"
+    }
+  ]
+}

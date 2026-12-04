@@ -1,0 +1,103 @@
+{
+  "no_clinical_content": false,
+  "document_type": "letter",
+  "author_role": "respiratory clinic",
+  "summary": "54-year-old woman with chronic cough.\nSpirometry: FEV1 2.1 L (82% predicted), FEV1/FVC 0.74, no bronchodilator response.\nCT chest: no mass, no bronchiectasis, no interstitial lung disease.\n4 mm nodule in right upper lobe unchanged from 2023.\nCough most likely due to reflux and post-nasal drip.\nTiotropium not taken; pantoprazole continued; mometasone added.",
+  "clinical_score": 3,
+  "administrative": false,
+  "medication_changes": [
+    {
+      "drug": "tiotropium",
+      "change": "not_taking",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "2025",
+      "detail": "prescribed in 2025; no need to restart it",
+      "evidence": "not taking the tiotropium you prescribed in 2025"
+    },
+    {
+      "drug": "pantoprazole",
+      "change": "continued",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "40 mg daily, unchanged",
+      "evidence": "Please continue her pantoprazole 40 mg daily, unchanged"
+    },
+    {
+      "drug": "mometasone",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "nasal steroid spray, two sprays each nostril daily",
+      "evidence": "added a nasal steroid spray (mometasone"
+    }
+  ],
+  "diagnoses_stated": [
+    {
+      "term": "chronic cough",
+      "new": null,
+      "date_stated": "",
+      "evidence": "see this 54-year-old woman with a chronic cough"
+    },
+    {
+      "term": "reflux",
+      "new": null,
+      "date_stated": "",
+      "evidence": "cough is most likely due to reflux"
+    },
+    {
+      "term": "post-nasal drip",
+      "new": null,
+      "date_stated": "",
+      "evidence": "reflux and post-nasal drip"
+    }
+  ],
+  "problems": [
+    {
+      "term": "chronic cough",
+      "status": "ongoing",
+      "date_stated": "",
+      "evidence": "see this 54-year-old woman with a chronic cough"
+    }
+  ],
+  "procedures_stated": [
+    {
+      "term": "Spirometry",
+      "when": "done",
+      "evidence": "Spirometry: FEV1 2.1 L (82% predicted)"
+    },
+    {
+      "term": "CT chest",
+      "when": "done",
+      "evidence": "CT chest: no mass, no bronchiectasis"
+    }
+  ],
+  "follow_up_stated": [
+    {
+      "what": "see her again if the cough persists beyond 3 months",
+      "when": "beyond 3 months",
+      "evidence": "Happy to see her again if the cough persists beyond 3 months"
+    }
+  ],
+  "negatives_stated": [
+    {
+      "term": "asthma",
+      "evidence": "I do not think she has asthma"
+    },
+    {
+      "term": "COPD",
+      "evidence": "I do not think she has asthma or COPD"
+    },
+    {
+      "term": "mass",
+      "evidence": "CT chest: no mass, no bronchiectasis"
+    },
+    {
+      "term": "bronchiectasis",
+      "evidence": "no mass, no bronchiectasis, no interstitial lung disease"
+    },
+    {
+      "term": "interstitial lung disease",
+      "evidence": "no bronchiectasis, no interstitial lung disease"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "no_clinical_content": false,
+  "document_type": "letter",
+  "author_role": "Consultant Cardiologist",
+  "summary": "68-year-old man with exertional chest tightness.\nEchocardiogram: LVEF 48%, mild inferior hypokinesis.\nExercise stress test: positive at 7 minutes, ST depression 2 mm.\nImpression: probable stable angina; moderate inferior ischaemia.\nStarted metoprolol succinate 47.5 mg daily and aspirin 100 mg daily.\nStopped diltiazem 180 mg; increased Atorvastatin to 40 mg.",
+  "clinical_score": 5,
+  "administrative": false,
+  "medication_changes": [
+    {
+      "drug": "metoprolol succinate",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "12 October 2026",
+      "detail": "47.5 mg daily",
+      "evidence": "I have started metoprolol succinate 47.5 mg daily"
+    },
+    {
+      "drug": "aspirin",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "12 October 2026",
+      "detail": "100 mg daily",
+      "evidence": "and aspirin 100 mg daily"
+    },
+    {
+      "drug": "diltiazem",
+      "change": "stopped",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "12 October 2026",
+      "detail": "180 mg",
+      "evidence": "Please stop his diltiazem 180 mg"
+    },
+    {
+      "drug": "Atorvastatin",
+      "change": "dose_changed",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "12 October 2026",
+      "detail": "increased from 20 mg to 40 mg",
+      "evidence": "Atorvastatin increased from 20 mg to 40 mg"
+    }
+  ],
+  "diagnoses_stated": [
+    {
+      "term": "probable stable angina",
+      "new": null,
+      "date_stated": "12 October 2026",
+      "evidence": "Impression: probable stable angina"
+    },
+    {
+      "term": "moderate inferior ischaemia",
+      "new": null,
+      "date_stated": "12 October 2026",
+      "evidence": "moderate inferior ischaemia"
+    },
+    {
+      "term": "type 2 diabetes",
+      "new": false,
+      "date_stated": "",
+      "evidence": "His type 2 diabetes and hypertension"
+    },
+    {
+      "term": "hypertension",
+      "new": false,
+      "date_stated": "",
+      "evidence": "and hypertension remain under your care"
+    }
+  ],
+  "problems": [
+    {
+      "term": "exertional chest tightness",
+      "status": "as_stated",
+      "date_stated": "12 October 2026",
+      "evidence": "with exertional chest tightness"
+    }
+  ],
+  "procedures_stated": [
+    {
+      "term": "Echocardiogram",
+      "when": "done",
+      "evidence": "Echocardiogram today: LVEF 48%"
+    },
+    {
+      "term": "Exercise stress test",
+      "when": "done",
+      "evidence": "Exercise stress test: positive at 7 minutes"
+    },
+    {
+      "term": "CT coronary angiogram",
+      "when": "booked",
+      "evidence": "CT coronary angiogram booked"
+    }
+  ],
+  "follow_up_stated": [
+    {
+      "what": "Review in my rooms with results",
+      "when": "in 6 weeks",
+      "evidence": "Review in my rooms in 6 weeks"
+    }
+  ],
+  "negatives_stated": [
+    {
+      "term": "significant valve disease",
+      "evidence": "no significant valve disease"
+    }
+  ]
+}

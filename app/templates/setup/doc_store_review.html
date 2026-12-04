@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Review enrichments — {{ app_name }}{% endblock %}
+
+{% block head %}
+<style>
+.rv-wrap  { max-width:1100px; margin:0 auto; padding:1rem 1.25rem; }
+.rv-wrap h1 { font-size:1.1rem; margin:0 0 0.25rem 0; }
+.rv-intro { font-size:var(--text-sm); color:var(--text-muted); margin:0 0 0.75rem 0; max-width:820px; }
+.rv-chips { display:flex; flex-wrap:wrap; gap:0.5rem; margin:0 0 1rem 0; font-size:var(--text-sm); }
+.rv-chip  { border:1px solid var(--border-color); border-radius:999px; padding:0.15rem 0.6rem; }
+.rv-pass  { border-color:var(--success, #15803d); }
+.rv-fail  { border-color:var(--danger, #b91c1c); color:var(--danger, #b91c1c); font-weight:600; }
+.rv-table { width:100%; border-collapse:collapse; font-size:var(--text-sm); }
+.rv-table th, .rv-table td { text-align:left; padding:0.35rem 0.5rem; border-bottom:1px solid var(--border-color); }
+.rv-table th { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted); }
+.rv-h2    { font-size:1rem; margin:1.5rem 0 0.4rem 0; }
+.rv-muted { color:var(--text-muted); }
+.rv-link  { color:var(--accent-primary); text-decoration:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rv-wrap">
+  <h1>Review enrichments{{ help('setup.document-store-review') }}</h1>
+  <p class="rv-intro">
+    A sample of enrichments made from real documents, checked by a doctor before summaries are used in AI
+    requests. Each document shows its stored text beside the summary and the items the local model noted.
+    Mark the summary, mark every item, and count what it missed. Only the marks are kept, never any text.
+    To pass: no invented medicine change, diagnosis or summary content, and a missed-item rate you find acceptable.
+  </p>
+
+  <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:1rem;">
+    <form method="post" action="{{ url_for('setup.doc_review_pick') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary btn-sm" type="submit" {% if s and s.open %}disabled title="Finish the current sample first"{% endif %}>
+        Pick a sample of {{ size }}</button>
+    </form>
+    {% if next_id %}<a class="btn btn-outline-primary btn-sm" href="{{ url_for('setup.doc_review_item', label_id=next_id) }}">Continue reviewing</a>{% endif %}
+    {% if samples|length > 1 %}
+    <form method="get" style="font-size:var(--text-sm);">Sample
+      <select name="sample" onchange="this.form.submit()">
+        {% for n in samples %}<option value="{{ n }}" {% if s and s.sample == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select></form>
+    {% endif %}
+    <a class="rv-link" style="font-size:var(--text-sm);" href="{{ url_for('setup.index') }}">Back to Setup</a>
+  </div>
+
+  {% if not s %}
+  <p class="rv-muted" style="font-size:var(--text-sm);">No sample yet. Picking one takes enrichments of the current
+     prompt version, in turn from each source (scans, letters, filed and inbox reports).</p>
+  {% else %}
+  <div class="rv-chips">
+    <span class="rv-chip">{{ s.sample }}</span>
+    <span class="rv-chip">Reviewed {{ s.reviewed }} of {{ s.size }}</span>
+    {% if s.skipped %}<span class="rv-chip">Skipped {{ s.skipped }} (no longer in BP)</span>{% endif %}
+    {% set inv = s.invented_gated + s.invented_summaries %}
+    <span class="rv-chip {{ 'rv-fail' if inv else 'rv-pass' }}">Invented medicine changes, diagnoses or summary content: {{ inv }}</span>
+    <span class="rv-chip">Items missed: {{ s.missed }}{% if s.missed_rate is not none %} ({{ s.missed_rate }}% of items the documents state){% endif %}</span>
+  </div>
+
+  {% if s.reviewed %}
+  <div class="rv-h2">Marks so far</div>
+  <table class="rv-table" style="max-width:720px;">
+    <tr><th>What</th><th>Right</th><th>Wrong detail</th><th>Invented</th><th>Minor errors</th></tr>
+    <tr><td>Summaries</td><td>{{ s.verdicts.right or 0 }}</td><td>{{ s.verdicts.wrong or 0 }}</td>
+        <td>{{ s.verdicts.invented or 0 }}</td><td>{{ s.verdicts.minor or 0 }}</td></tr>
+    {% for name, c in s.by_list.items() %}
+    <tr><td>{{ list_labels[name] or name }}</td><td>{{ c.right or 0 }}</td><td>{{ c.wrong or 0 }}</td>
+        <td>{{ c.invented or 0 }}</td><td class="rv-muted">–</td></tr>
+    {% endfor %}
+    {% if s.no_content %}
+    <tr><td>"No clinical content" results</td><td>{{ s.no_content.right or 0 }}</td>
+        <td colspan="3">{{ s.no_content.wrong or 0 }} had clinical content</td></tr>
+    {% endif %}
+  </table>
+  {% endif %}
+
+  <div class="rv-h2">Documents</div>
+  <table class="rv-table">
+    <tr><th>#</th><th>Source</th><th>Result</th><th>Format</th><th>Characters</th><th>Review</th></tr>
+    {% for r in s.rows %}
+    <tr>
+      <td>{{ r.position }}</td>
+      <td>{{ r.result.document.source }}</td>
+      <td>{{ r.result.status|replace('_', ' ') }}</td>
+      <td>{{ r.result.document.format or '' }}</td>
+      <td>{{ r.result.document.chars or '' }}</td>
+      <td>{% if r.skipped %}<span class="rv-muted">skipped ({{ r.skipped }})</span>
+          {% elif r.reviewed_at %}<a class="rv-link" href="{{ url_for('setup.doc_review_item', label_id=r.id) }}">reviewed</a>
+          {% else %}<a class="rv-link" href="{{ url_for('setup.doc_review_item', label_id=r.id) }}">{{ 'started' if r.summary_verdict or r.item_marks else 'open' }}</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

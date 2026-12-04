@@ -262,6 +262,14 @@ BLOCK_META: dict[str, dict] = {
     'actions':        {'icon': '✅', 'label': 'Actions',              'desc': 'Open clinical actions and tasks',         'deid': False},
     'recalls':        {'icon': '🔔', 'label': 'Recalls',              'desc': 'Scheduled recall items',                  'deid': True},
     'nok':            {'icon': '👥', 'label': 'Next of Kin',          'desc': 'Emergency contacts',                      'deid': False},
+    'documents_fulltext_12m': {'icon': '📑', 'label': 'Documents, full text (12mo)', 'desc': "The patient's documents and reports received in the last 12 months as full text from MedUI's document store, newest first, within the model's budget (ADR-193)", 'deid': False},
+    'documents_fulltext_all': {'icon': '📚', 'label': 'Documents, full text (all)', 'desc': "The patient's whole history of documents and reports received as full text from MedUI's document store, newest first, within the model's budget (ADR-193)", 'deid': False},
+    'letters_sent_fulltext_12m': {'icon': '📤', 'label': 'Letters sent, full text (12mo)', 'desc': "The practice's own letters about the patient from the last 12 months (referrals and similar) as full text from MedUI's document store, newest first, within their own cap (ADR-193)", 'deid': False},
+    'letters_sent_fulltext_all': {'icon': '📤', 'label': 'Letters sent, full text (all)', 'desc': "The practice's own letters about the patient, whole history, as full text from MedUI's document store, newest first, within their own cap (ADR-193)", 'deid': False},
+    'documents_summaries': {'icon': '🗂️', 'label': 'Documents, summaries', 'desc': "A short summary of each of the patient's summarised documents, written by a local model from the document and checked against it, newest first. Pair with 'Documents, full text (not summarised)', which carries the rest and the last 3 months in full (ADR-195)", 'deid': False},
+    'documents_fulltext_unsummarised': {'icon': '📑', 'label': 'Documents, full text (not summarised)', 'desc': "Full text of the patient's documents from the last 3 months and of older ones not summarised yet, newest first, within the model's budget. Pair with 'Documents, summaries' (ADR-195)", 'deid': False},
+    'documents_medication_changes': {'icon': '💊', 'label': 'Documents, medication changes', 'desc': "Medication changes the patient's documents state (started, stopped, dose changed ...), grouped by medicine, with the document's words and who wrote it (ADR-195)", 'deid': False},
+    'documents_procedures': {'icon': '🩺', 'label': 'Documents, procedures', 'desc': "Procedures the patient's documents state as done, at any age, grouped by procedure, saying whether from a report of the procedure or a mention; recent booked or recommended ones not yet done (ADR-195)", 'deid': False},
     'filtered_documents': {'icon': '🚫', 'label': 'Filtered Documents', 'desc': 'Documents left out of the document blocks by a document filter (Admin → Mapping Tables → doc_exclusion_signatures)', 'deid': False},
 }
 
@@ -286,6 +294,14 @@ BLOCK_LABELS: dict[str, str] = {
     'nok':            'Next of Kin',
     'scribe':         'Scribe Transcript',
     'scribe_30days':  'Scribe History (30 days)',
+    'documents_fulltext_12m': 'Documents, full text (12mo)',
+    'documents_fulltext_all': 'Documents, full text (whole history)',
+    'letters_sent_fulltext_12m': 'Letters sent, full text (12mo)',
+    'letters_sent_fulltext_all': 'Letters sent, full text (whole history)',
+    'documents_summaries': 'Documents, summaries',
+    'documents_fulltext_unsummarised': 'Documents, full text (not summarised)',
+    'documents_medication_changes': 'Documents, medication changes',
+    'documents_procedures': 'Documents, procedures',
     'filtered_documents': 'Filtered Documents',
 }
 
@@ -331,8 +347,12 @@ class PatientJsonService:
         deidentify: bool = False,
         user_id: int | None = None,
         q: str | None = None,
+        doc_budget: int | None = None,
     ):
         """Fetch and format a single atomic block.
+
+        doc_budget: tokens of document full text the run may carry (the document store's
+        blocks only, ADR-193); None sends no full text.
 
         Blocks in _SQL_DEIDENTIFY_BLOCKS handle PII suppression via SQL.
         All other blocks return raw data; callers apply a single-pass
@@ -346,6 +366,11 @@ class PatientJsonService:
 
         if block_name == 'filtered_documents':
             return self._get_filtered_documents(patient_id)
+
+        from app.services import doc_store_bundle as _dsb
+        if block_name in _dsb.BLOCKS:
+            from app.services import doc_store_bundle
+            return doc_store_bundle.build(block_name, patient_id, doc_budget)
 
         _use_deid = deidentify and block_name in _SQL_DEIDENTIFY_BLOCKS
 
@@ -420,6 +445,7 @@ class PatientJsonService:
         bundle_name: str,
         patient_id: int,
         deidentify: bool = True,
+        doc_budget: int | None = None,
     ) -> list[dict]:
         """Assemble a named bundle as a list of {label: data} dicts.
 
@@ -436,7 +462,7 @@ class PatientJsonService:
         else:
             blocks = _BUNDLE_PRESETS.get(bundle_name, _BUNDLE_PRESETS['deid_context'])
 
-        cache_key = (patient_id, tuple(blocks))
+        cache_key = (patient_id, tuple(blocks), doc_budget)
         cached = _BUNDLE_CACHE.get(cache_key)
         if cached and (time.monotonic() - cached[1]) < _BUNDLE_TTL:
             return list(cached[0])  # shallow copy so callers can't mutate the cache
@@ -446,7 +472,8 @@ class PatientJsonService:
         for block in blocks:
             label = BLOCK_LABELS.get(block, block.replace('_', ' ').title())
             try:
-                data = self.get_atomic_block(block, patient_id, deidentify=deidentify)
+                data = self.get_atomic_block(block, patient_id, deidentify=deidentify,
+                                             doc_budget=doc_budget)
                 result.append({label: data})
             except Exception as exc:
                 current_app.logger.error(

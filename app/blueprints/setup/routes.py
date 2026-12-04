@@ -22,6 +22,26 @@ def _require_admin(f):
     return decorated
 
 
+def _document_store_status() -> str:
+    """Off is fine (it is optional). On: complete while a worker reported in the last 5 minutes,
+    running, with open files under its warning level; otherwise a warning."""
+    from datetime import datetime, timedelta, timezone
+    if not current_app.config.get('DOCUMENT_STORE_ENABLED'):
+        return 'complete'
+    try:
+        from app.models.system_setting import SystemSetting
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        for row in SystemSetting.query.filter(SystemSetting.key.like('doc_store.worker.%')).all():
+            hb = row.value if isinstance(row.value, dict) else {}
+            seen = datetime.fromisoformat(hb.get('last_seen', '1970-01-01T00:00:00'))
+            if (now - seen < timedelta(minutes=5) and hb.get('state') == 'running'
+                    and 0 <= hb.get('open_files', 0) <= hb.get('open_files_warn', 200)):
+                return 'complete'
+    except Exception:   # noqa: BLE001
+        db.session.rollback()
+    return 'warning'
+
+
 def _compute_tab_statuses() -> dict:
     from app.models.system_setting import SystemSetting
     from app.models.ai_provider import AIProviderConfig, AIModel
@@ -30,7 +50,9 @@ def _compute_tab_statuses() -> dict:
 
     s = {k: 'incomplete' for k in
          ('general', 'database', 'providers', 'models', 'tasks',
-          'external', 'datasources', 'users', 'ai_scope', 'user_defaults', 'messaging', 'maintenance')}
+          'external', 'datasources', 'users', 'ai_scope', 'user_defaults', 'messaging', 'maintenance',
+          'document_store')}
+    s['document_store'] = _document_store_status()
     s['user_defaults'] = 'complete'  # registry defaults apply until the practice changes them
     try:
         from app.services import scope_service
@@ -603,6 +625,214 @@ def tab_messaging():
                            tab_data=_messaging_tab_data())
 
 
+# ── Document store (ADR-193) ──────────────────────────────────────────────────
+
+def _document_store_tab_data(**extra) -> dict:
+    from app.models.system_setting import SystemSetting
+    from app.repositories import doc_store_repository as repo
+    from app.services import doc_store_bundle, doc_store_settings
+    cfg = current_app.config
+    settings = doc_store_settings.all_settings()
+    workers = []
+    for row in SystemSetting.query.filter(SystemSetting.key.like('doc_store.worker.%')).all():
+        try:
+            hb = row.value
+        except (ValueError, TypeError):
+            continue
+        if isinstance(hb, dict):
+            workers.append({'host': row.key.split('doc_store.worker.', 1)[1], **hb})
+    try:
+        totals = repo.store_totals()
+    except Exception:   # noqa: BLE001 - tables not there yet (migration not run)
+        db.session.rollback()
+        totals = None
+    return {
+        'ds_enabled': bool(cfg.get('DOCUMENT_STORE_ENABLED')),
+        'ds_prefill_instance': bool(cfg.get('DOCUMENT_PREFILL_ENABLED')),
+        'ds_parallel': cfg.get('DOCUMENT_OCR_MAX_PARALLEL', 1),
+        'ds': settings,
+        'ds_needed_ctx': doc_store_bundle.needed_context(settings['budget_cap_tokens']),
+        'ds_needed_ctx_both': doc_store_bundle.needed_context(settings['budget_cap_tokens']
+                                                              + settings['letters_cap_tokens']),
+        'ds_last_prefill': SystemSetting.get(doc_store_settings.LAST_PREFILL_KEY),
+        'ds_workers': workers, 'ds_totals': totals,
+        'ds_summariser_configured': bool(cfg.get('SUMMARISER_DOCS_DATABASE_URL')),
+        **_enrichment_tab_data(),
+        **extra,
+    }
+
+
+def _enrichment_tab_data() -> dict:
+    """Enrichment (phase 2): the [CLS] pipelines offered, why it can't run (if so), counts only."""
+    from app.repositories import doc_store_repository as repo
+    from app.services import doc_store_enrich_service as enr
+    try:
+        cfg = enr.load_config()
+        problem = '' if isinstance(cfg, enr.EnrichConfig) else cfg
+        return {'en_pipelines': enr.candidate_pipelines(), 'en_problem': problem,
+                'en_model': cfg.model_label if not problem else '',
+                'en_counts': repo.enrichment_counts(),
+                'en_waiting': repo.enrichment_waiting(cfg.prompt_version) if not problem else None}
+    except Exception as exc:   # noqa: BLE001 - tables or columns not there yet (migration not run)
+        current_app.logger.warning('enrichment tab: %s', type(exc).__name__)
+        db.session.rollback()
+        return {'en_pipelines': [], 'en_problem': 'not available until the database is upgraded',
+                'en_model': '', 'en_counts': {}, 'en_waiting': None}
+
+
+@bp.get('/tab/document-store')
+@login_required
+@_require_admin
+def tab_document_store():
+    return render_template('setup/partials/tab_document_store.html', **_document_store_tab_data())
+
+
+
+# ── App Monitor (ADR-197) ─────────────────────────────────────────────────────
+
+@bp.get('/tab/app-monitor')
+@login_required
+@_require_admin
+def tab_app_monitor():
+    from app.services import app_monitor_service
+    return render_template('setup/partials/tab_app_monitor.html', m=app_monitor_service.documents())
+
+
+@bp.get('/monitor/documents')
+@login_required
+@_require_admin
+def monitor_documents():
+    from app.services import app_monitor_service
+    return render_template('setup/partials/monitor_documents.html', m=app_monitor_service.documents())
+
+@bp.post('/document-store/save')
+@login_required
+@_require_admin
+def document_store_save():
+    from app.services import doc_store_settings
+    problems = doc_store_settings.save(request.form)
+    msg = ('Not all saved: ' + '; '.join(problems) + '.') if problems else 'Document store settings saved.'
+    return render_template('setup/partials/tab_document_store.html',
+                           **_document_store_tab_data(flash_msg=msg, flash_ok=not problems))
+
+
+# ── Document store: reviewing enrichments (phase 2 step 5) ──────────────────
+
+@bp.get('/document-store/review')
+@login_required
+@_require_admin
+def doc_review_index():
+    from app.repositories import doc_store_repository as repo
+    from app.services import doc_store_review as review
+    samples = repo.sample_names()
+    sample = request.args.get('sample') or repo.latest_sample()
+    if sample not in samples:
+        sample = None
+    data = review.summary(sample) if sample else None
+    next_id = review.next_open(sample) if sample else None
+    return render_template('setup/doc_store_review.html', s=data, samples=samples, next_id=next_id,
+                           list_labels=review.LIST_LABELS, size=review.SAMPLE_SIZE)
+
+
+@bp.post('/document-store/review/pick')
+@login_required
+@_require_admin
+def doc_review_pick():
+    from flask import flash, redirect, url_for
+    from app.services import doc_store_review as review
+    name, msg = review.pick_sample()
+    flash(msg, 'success' if name else 'warning')
+    return redirect(url_for('setup.doc_review_index', sample=name) if name
+                    else url_for('setup.doc_review_index'))
+
+
+@bp.get('/document-store/review/<int:label_id>')
+@login_required
+@_require_admin
+def doc_review_item(label_id):
+    from flask import abort
+    from app.services import doc_store_review as review
+    v = review.view(label_id)
+    if v is None:
+        abort(404)
+    return render_template('setup/doc_store_review_item.html', v=v, list_labels=review.LIST_LABELS,
+                           no_content_verdicts=review.NO_CONTENT_VERDICTS)
+
+
+@bp.post('/document-store/review/<int:label_id>')
+@login_required
+@_require_admin
+def doc_review_save(label_id):
+    from flask import flash, redirect, url_for
+    from app.repositories import doc_store_repository as repo
+    from app.services import doc_store_review as review
+    row = repo.label(label_id)
+    if row is None:
+        from flask import abort
+        abort(404)
+    done, problems = review.save(label_id, request.form, current_user.id)
+    if problems:
+        flash(' '.join(problems), 'warning')
+    if not done or (request.form.get('stay') and not request.form.get('all_good')):
+        left = review.missing(label_id)
+        if not done and left and not request.form.get('stay'):
+            flash('Saved, but not finished, so it stayed here. Still to mark: ' + ', '.join(left) + '.', 'warning')
+        elif not done and not problems:
+            flash('Saved. Still to mark: ' + ', '.join(left) + '.' if left else 'Saved.', 'info')
+        return redirect(url_for('setup.doc_review_item', label_id=label_id))
+    nxt = review.next_open(row.sample, row.position)
+    if nxt:
+        return redirect(url_for('setup.doc_review_item', label_id=nxt))
+    flash('Sample reviewed.', 'success')
+    return redirect(url_for('setup.doc_review_index', sample=row.sample))
+
+
+@bp.post('/document-store/preview')
+@login_required
+@_require_admin
+def document_store_preview():
+    """What a block would carry for one patient, without sending anything: each document's form,
+    date, kind, title and estimated tokens. The text itself is never shown."""
+    from app.services import doc_store_bundle
+    patient_id = request.form.get('patient_id', type=int)
+    block = request.form.get('block', 'documents_fulltext_12m')
+    if block not in doc_store_bundle.BLOCKS or not patient_id:
+        return render_template('setup/partials/doc_store_preview.html', error='Give a patient ID and a block.')
+    try:
+        rows = doc_store_bundle.build(block, patient_id, queue_missing=False)
+    except Exception as exc:   # noqa: BLE001
+        current_app.logger.warning('document_store_preview: %s', type(exc).__name__)
+        db.session.rollback()
+        return render_template('setup/partials/doc_store_preview.html', error='Could not build the preview.')
+    import json as _json
+
+    def _tokens(r):
+        if r.get('Text'):
+            return doc_store_bundle.est_tokens(r['Text'])
+        if r.get('Summary'):
+            return doc_store_bundle.est_tokens(r['Summary'])
+        if r.get('Changes') or r.get('Entries'):
+            return doc_store_bundle.est_tokens(_json.dumps(r, ensure_ascii=False))
+        return 0
+
+    def _form(r):
+        if r.get('Changes') is not None:
+            return 'medication', f"{len(r['Changes'])} change(s)"
+        if r.get('Entries') is not None:
+            return 'procedure', f"{len(r['Entries'])} entr{'y' if len(r['Entries']) == 1 else 'ies'}"
+        return r.get('Form'), r.get('Note', '')
+
+    docs = []
+    for r in rows[1:]:
+        form, note = _form(r)
+        docs.append({'date': r.get('Date', ''), 'kind': r.get('Kind', ''),
+                     'title': r.get('Title') or r.get('Medicine') or r.get('Procedure') or '',
+                     'form': form, 'note': note, 'tokens': _tokens(r)})
+    return render_template('setup/partials/doc_store_preview.html', header=rows[0].get('Document context'),
+                           docs=docs, budget=doc_store_bundle.cap_tokens(letters=block in doc_store_bundle.LETTER_BLOCKS),
+                           used=sum(d['tokens'] for d in docs))
+
+
 @bp.get('/tab/maintenance')
 @login_required
 @_require_admin
@@ -936,6 +1166,18 @@ def model_set_request_params(model_id: int):
     except ValueError as exc:
         return jsonify({'error': str(exc)}), 400
     return jsonify({'request_params': m.request_params})
+
+
+@bp.post('/models/<int:model_id>/context-length')
+@login_required
+@_require_admin
+def model_set_context_length(model_id: int):
+    from app.services import ai_provider_service as svc
+    try:
+        m = svc.set_model_context_length(model_id, request.form.get('context_length'))
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 400
+    return jsonify({'context_length': m.context_length})
 
 
 @bp.post('/models/<int:model_id>/speaker-turns')

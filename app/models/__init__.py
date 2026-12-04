@@ -59,3 +59,4 @@ from .protocol import (ProtocolMeasure, ProtocolVersion, ProtocolOption, Protoco
                        ProtocolModule, ProtocolPreventionRule, PatientTarget)
 from .gpccmp import GpccmpSession
 from .practice_document import PracticeDocument, PracticeDocumentVersion
+from .doc_store import DocStoreDocument, DocStoreText, DocStoreResult, DocStoreQueueItem, DocStoreLabel

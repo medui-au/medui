@@ -137,6 +137,7 @@ improves over time; it is not perfect, which is one reason cloud use is opt-in.
 | `AI_ENABLED` | AI panels, scribe, chatbots, prompt manager, pipeline runs |
 | `MESSAGING_ENABLED` | Outbound email and SMS to patients |
 | `PIT_EXPORT_ENABLED` | PIT file export, into Best Practice's incoming share connected by `./medui.sh pit` (the app sees it as `/pit`) |
+| `DOCUMENT_STORE_ENABLED` | The document store: each patient's documents read once and their text kept, encrypted, for [TXT], [SUM] and the document blocks; its reader runs as the `worker` container (`./medui.sh features DOCUMENT_STORE_ENABLED=on` starts it) |
 | `PATIENT_API_ENABLED` | Patient and practice REST APIs (needs `PATIENT_API_KEY`) |
 
 LiteParse OCR is a local container, used without any setup. See [OCR](docs/ocr.md).

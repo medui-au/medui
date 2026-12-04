@@ -1,0 +1,46 @@
+INVENTED TEST DOCUMENT - not a real patient.
+
+Example Gastroenterology Rooms
+
+Dear Doctor,
+
+Re: [patient], reviewed 20 November 2026
+
+Thank you for your ongoing care of this 46-year-old man with Crohn's disease, whom I have followed
+since his diagnosis in 2017. I saw him today for his six-monthly review. I will summarise his
+history for your records, because his care has changed several times.
+
+History
+His Crohn's disease is ileocolonic with perianal involvement. He had an ileocaecal resection in 2018
+for a stricture. He was on azathioprine from 2017 to 2020, which was stopped because of
+pancreatitis. Adalimumab was started in 2020 and lost effect in 2023. He then started
+ustekinumab in 2023. Since then he has been in clinical and endoscopic remission.
+
+His perianal fistula, drained with a seton in 2019, healed in 2022 and the seton was removed.
+
+Other history: iron deficiency (treated with an infusion in 2024, now resolved), vitamin B12
+deficiency after the resection (on three-monthly injections), and one episode of renal colic in 2021
+with no recurrence.
+
+Today
+He is well, opening his bowels twice a day, with no blood. Weight is stable at 78 kg.
+Faecal calprotectin last month was 42 ug/g. Colonoscopy in August 2026 showed a healthy anastomosis
+(Rutgeerts i0) and no dysplasia on random biopsies. CRP 2. Ferritin 64. B12 normal on treatment.
+Haemoglobin 148.
+
+Plan
+1. Continue ustekinumab 90 mg subcutaneously every 8 weeks. No change.
+2. Continue vitamin B12 injections every three months.
+3. He asked about stopping ustekinumab. Because his disease was hard to control before, I have
+   advised against stopping it at present.
+4. He smokes 5 cigarettes a day. I have again advised him to stop, and suggested he discuss nicotine
+   replacement with you.
+5. Influenza and COVID-19 vaccines are recommended; he should not receive live vaccines while on
+   ustekinumab.
+6. Next colonoscopy in 2029, for surveillance, unless symptoms change.
+7. Calprotectin and bloods (FBC, CRP, ferritin, B12) every six months, before each visit.
+
+I will see him again in six months.
+
+Kind regards,
+Consultant Gastroenterologist (invented)

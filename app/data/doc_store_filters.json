@@ -1,0 +1,214 @@
+{
+ "version": "2026-11-29.3",
+ "about": "The document store's filters (ADR-193). Rules 1-23 are decided from BP's list fields before a document is fetched. exclude = never fetched or stored; block = stored, never summarised, enriched or embedded. Matching: case-insensitive; a run of spaces matches any whitespace; exact = the whole field, contains = anywhere, pattern = a regex. Fields: subject and contact (CORRESPONDENCEIN), testname (INVESTIGATIONS and INCOMINGREPORTS). Fields also include letter_subject: the subject of an outgoing letter (CORRESPONDENCEOUT, added 2026-11-29). No letter_subject rules ship: every sent letter is read, newest first, and the letters block's cap does the cutting (2026-11-29.3); letters marked confidential in BP are never read.",
+ "rules": [
+  {
+   "id": 1,
+   "field": "subject",
+   "match_type": "pattern",
+   "value": "ecg|ekg|electrocardiogra",
+   "action": "exclude",
+   "note": "ECG printouts: OCR scrambles the tables (was built in as a block; excluded: poor-quality scans)"
+  },
+  {
+   "id": 2,
+   "field": "subject",
+   "match_type": "pattern",
+   "value": "((work\\s*cover|workers'?\\s*comp\\w*).*cert)|(cert.*(work\\s*cover|workers'?\\s*comp))",
+   "action": "block",
+   "note": "WorkCover certificates; letters to WorkCover and claim forms are kept (was built in)"
+  },
+  {
+   "id": 3,
+   "field": "testname",
+   "match_type": "pattern",
+   "value": "^\\s*(ecg|ekg|electrocardiogram)(\\s|\\(|$)",
+   "action": "exclude",
+   "note": "Investigations titled ECG only; exercise ECG and Holter reports are kept (was built in as a block; excluded: poor-quality scans)"
+  },
+  {
+   "id": 4,
+   "field": "subject",
+   "match_type": "pattern",
+   "value": "^\\s*pbs\\s+(authority\\s+)?scripts?\\s*$",
+   "action": "exclude",
+   "note": "Scanned PBS (authority) scripts (was built in)"
+  },
+  {
+   "id": 5,
+   "field": "subject",
+   "match_type": "pattern",
+   "value": "^\\s*pbs\\s+prescription\\s+authority\\s+request",
+   "action": "exclude",
+   "note": "PBS prescription authority request form (was built in)"
+  },
+  {
+   "id": 6,
+   "field": "subject",
+   "match_type": "pattern",
+   "value": "webster.*(script|request)",
+   "action": "exclude",
+   "note": "Webster-pack script requests (was built in)"
+  },
+  {
+   "id": 7,
+   "field": "subject",
+   "match_type": "pattern",
+   "value": "(script|prescription)\\s+request",
+   "action": "exclude",
+   "note": "Script and prescription requests (was built in)"
+  },
+  {
+   "id": 8,
+   "field": "subject",
+   "match_type": "pattern",
+   "value": "request\\s+(for\\s+)?scripts?",
+   "action": "exclude",
+   "note": "Requests for scripts (was built in)"
+  },
+  {
+   "id": 9,
+   "field": "contact",
+   "match_type": "contains",
+   "value": "GPMP",
+   "action": "exclude",
+   "note": "GPMP correspondence (was in the ingestion SQL)"
+  },
+  {
+   "id": 10,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Medical Certificate for Motor Vehicle Driver",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 11,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Acknowledgement of Receipt of Referral",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 12,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Weekly Significant Pathology",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 13,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Referral Request",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 14,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "FIRST INR LATE LETTER",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 15,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "New Patient Registration Form",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 16,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "New Patients Registration Form",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 17,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Completed CMA",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 18,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Home BP Readings",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 19,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Patient Profile by pack",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 20,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Profile Summary",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 21,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "workcover certificate",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 22,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Health Assessments",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 23,
+   "field": "subject",
+   "match_type": "exact",
+   "value": "Patient medication record",
+   "action": "exclude",
+   "note": "Low value to OCR or summarise"
+  },
+  {
+   "id": 101,
+   "field": "testname",
+   "match_type": "contains",
+   "value": "GPMP",
+   "action": "exclude",
+   "note": "GPMP-named investigations, from any provider: the summariser's interactive route left these out and its worker didn't; settled as excluded, like rule 9 (MedUI, 2026-11-29)"
+  }
+ ],
+ "pathology": {
+  "about": "Routine pathology is left out by test name: every test name one of these laboratories has filed in INVESTIGATIONS, unless it is kept, is excluded from both report sources, whichever provider sent it (as the summariser does; deliberately by name, so a hospital laboratory's FBC goes too).",
+  "lab_providers": [
+   "QUEENSLAND MEDICAL LABORATORY%",
+   "QML%",
+   "SULLIVAN NICOLAIDES%",
+   "MATER Lab%",
+   "%pathology q%"
+  ],
+  "keep_testnames": [
+   "%histo%",
+   "%cytol%",
+   "%FNA%"
+  ],
+  "keep_note": "FNA anywhere in the name (the summariser had '%FNA', so 'FNA thyroid' was dropped)."
+ }
+}

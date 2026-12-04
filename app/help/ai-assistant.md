@@ -3,7 +3,7 @@ title: The AI assistant
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-10-23
+reviewed: 2026-12-04
 related: [ai-drafts, scribe]
 ---
 
@@ -31,7 +31,9 @@ The **Output** tab holds the draft, under the reminder that it is a draft (see [
 Give it a **Title / Label** and **Date**, edit it, then:
 
 - **Print View**, **Print**, **Copy**;
-- **Tidy Up**: an AI pass that tidies the text's layout and wording (check it again after);
+- **Tidy Up**: tidies spacing and line breaks by fixed rules, with no AI: joins lines broken in
+  the middle of a sentence, removes stray blank lines and spaces, and keeps headings, lists,
+  'Label: value' lines and signatures on their own lines. It never changes a word;
 - **BP →**: file it in the patient's Best Practice record;
 - **SMS**, **Email**: open Comms for this patient with the text filled in, to review and send.
 

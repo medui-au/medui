@@ -1,0 +1,168 @@
+{
+  "no_clinical_content": false,
+  "document_type": "letter",
+  "author_role": "Consultant Gastroenterologist",
+  "summary": "46-year-old man with ileocolonic Crohn's disease and perianal involvement.\nIn clinical and endoscopic remission since starting ustekinumab in 2023.\nColonoscopy in August 2026 showed healthy anastomosis (Rutgeerts i0) and no dysplasia.\nFaecal calprotectin last month was 42 ug/g; CRP 2; Ferritin 64.\nPlan to continue ustekinumab 90 mg subcutaneously every 8 weeks.",
+  "clinical_score": 3,
+  "administrative": false,
+  "medication_changes": [
+    {
+      "drug": "azathioprine",
+      "change": "stopped",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "2020",
+      "detail": "stopped because of pancreatitis",
+      "evidence": "stopped because of pancreatitis"
+    },
+    {
+      "drug": "Adalimumab",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "2020",
+      "detail": "started in 2020",
+      "evidence": "Adalimumab was started in 2020"
+    },
+    {
+      "drug": "Adalimumab",
+      "change": "stopped",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "2023",
+      "detail": "lost effect in 2023",
+      "evidence": "lost effect in 2023"
+    },
+    {
+      "drug": "ustekinumab",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "2023",
+      "detail": "started ustekinumab in 2023",
+      "evidence": "He then started ustekinumab in 2023"
+    },
+    {
+      "drug": "ustekinumab",
+      "change": "continued",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "90 mg subcutaneously every 8 weeks",
+      "evidence": "Continue ustekinumab 90 mg subcutaneously every 8 weeks"
+    },
+    {
+      "drug": "vitamin B12 injections",
+      "change": "continued",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "every three months",
+      "evidence": "Continue vitamin B12 injections every three months"
+    }
+  ],
+  "diagnoses_stated": [
+    {
+      "term": "Crohn's disease",
+      "new": false,
+      "date_stated": "2017",
+      "evidence": "diagnosis in 2017"
+    },
+    {
+      "term": "iron deficiency",
+      "new": false,
+      "date_stated": "2024",
+      "evidence": "iron deficiency (treated with an infusion in 2024"
+    },
+    {
+      "term": "vitamin B12 deficiency",
+      "new": false,
+      "date_stated": "",
+      "evidence": "vitamin B12 deficiency after the resection"
+    },
+    {
+      "term": "renal colic",
+      "new": false,
+      "date_stated": "2021",
+      "evidence": "one episode of renal colic in 2021"
+    }
+  ],
+  "problems": [
+    {
+      "term": "Crohn's disease",
+      "status": "remission",
+      "date_stated": "",
+      "evidence": "clinical and endoscopic remission"
+    },
+    {
+      "term": "perianal fistula",
+      "status": "resolved",
+      "date_stated": "2022",
+      "evidence": "healed in 2022 and the seton was removed"
+    },
+    {
+      "term": "iron deficiency",
+      "status": "resolved",
+      "date_stated": "2024",
+      "evidence": "now resolved"
+    },
+    {
+      "term": "smoking",
+      "status": "ongoing",
+      "date_stated": "",
+      "evidence": "He smokes 5 cigarettes a day"
+    }
+  ],
+  "procedures_stated": [
+    {
+      "term": "ileocaecal resection",
+      "when": "done",
+      "evidence": "He had an ileocaecal resection in 2018"
+    },
+    {
+      "term": "seton",
+      "when": "done",
+      "evidence": "drained with a seton in 2019"
+    },
+    {
+      "term": "infusion",
+      "when": "done",
+      "evidence": "treated with an infusion in 2024"
+    },
+    {
+      "term": "Colonoscopy",
+      "when": "done",
+      "evidence": "Colonoscopy in August 2026 showed a healthy anastomosis"
+    },
+    {
+      "term": "colonoscopy",
+      "when": "booked",
+      "evidence": "Next colonoscopy in 2029, for surveillance"
+    }
+  ],
+  "follow_up_stated": [
+    {
+      "what": "review",
+      "when": "six months",
+      "evidence": "I will see him again in six months"
+    },
+    {
+      "what": "Calprotectin and bloods (FBC, CRP, ferritin, B12)",
+      "when": "every six months",
+      "evidence": "every six months, before each visit"
+    },
+    {
+      "what": "colonoscopy",
+      "when": "2029",
+      "evidence": "Next colonoscopy in 2029, for surveillance"
+    }
+  ],
+  "negatives_stated": [
+    {
+      "term": "dysplasia",
+      "evidence": "no dysplasia on random biopsies"
+    },
+    {
+      "term": "blood",
+      "evidence": "with no blood"
+    },
+    {
+      "term": "recurrence",
+      "evidence": "with no recurrence"
+    }
+  ]
+}

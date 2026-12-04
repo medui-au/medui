@@ -39,6 +39,9 @@ class DataAssemblyNode(PipelineNode):
             return context
 
         svc = PatientJsonService()  # auto-creates BPSDB session from config
+        # The document store's full-text budget, from the run's model context (ADR-193).
+        from app.services.doc_store_bundle import budget_tokens
+        doc_budget = budget_tokens(context.metadata.get('context_tokens'))
 
         blocks_override = config.get('blocks')
         if blocks_override:
@@ -46,14 +49,15 @@ class DataAssemblyNode(PipelineNode):
             raw_data: list[dict] = [{"Today's Date": _dt.datetime.now().strftime('%Y-%m-%d')}]
             for block in blocks_override:
                 try:
-                    val = svc.get_atomic_block(block, patient_id,
-                                               deidentify=False, user_id=user_id)
+                    val = svc.get_atomic_block(block, patient_id, deidentify=False,
+                                               user_id=user_id, doc_budget=doc_budget)
                     raw_data.append({block: val})
                 except Exception as exc:
                     current_app.logger.warning('DataAssemblyNode block=%s error=%s', block, exc)
         else:
             bundle_name = config.get('bundle_name', 'deid_context')
-            raw_data = svc.get_bundle(bundle_name, patient_id, deidentify=False)
+            raw_data = svc.get_bundle(bundle_name, patient_id, deidentify=False,
+                                      doc_budget=doc_budget)
 
         context.log('DataAssemblyNode', f'Fetched {len(raw_data)} data blocks')
 

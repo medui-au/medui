@@ -19,6 +19,8 @@ class GenerateResult:
     # which is not kept, and the provider's reasoning-token count where it reports one.
     reasoning_chars: int = 0
     reasoning_tokens: int | None = None
+    # Why the model stopped ('stop', 'length', ...), where the provider says; None otherwise.
+    finish_reason: str | None = None
 
 
 @dataclass

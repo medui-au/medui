@@ -12,14 +12,14 @@ RUN pip install --no-cache-dir -r requirements.txt
 RUN useradd --create-home --uid 10001 medui && mkdir -p /app/instance && chown medui:medui /app/instance
 COPY app ./app
 COPY migrations ./migrations
-COPY wsgi.py ./
+COPY wsgi.py doc_store_worker.py ./
 COPY docs ./docs
 # Pages the docs link to, for the in-app guide (app/services/guide_docs.py)
 COPY README.md CHANGELOG.md SECURITY.md AGENTS.md CONTRIBUTING.md ./
 COPY scripts/windows/README.md ./scripts/windows/README.md
 # The files keep the checkout's permissions; a restrictive umask on the host (for
 # example left over from a backup) would leave them unreadable to the app user.
-RUN chmod -R a+rX /app/app /app/migrations /app/docs /app/wsgi.py
+RUN chmod -R a+rX /app/app /app/migrations /app/docs /app/wsgi.py /app/doc_store_worker.py
 USER medui
 EXPOSE 8000
 # One worker, several threads: a pipeline run's progress queue lives in the worker's

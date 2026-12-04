@@ -67,6 +67,14 @@ class Config:
     MESSAGING_ENABLED = _bool('MESSAGING_ENABLED')
     PIT_EXPORT_ENABLED = _bool('PIT_EXPORT_ENABLED')
 
+    # The document store: off unless DOCUMENT_STORE_ENABLED=true. Its worker runs beside the app.
+    DOCUMENT_STORE_ENABLED = _bool('DOCUMENT_STORE_ENABLED')
+    # Whether this installation runs the appointment-book prefill: on, as an installation has its
+    # own database (Setup → Document store still decides whether and when it runs).
+    DOCUMENT_PREFILL_ENABLED = _bool('DOCUMENT_PREFILL_ENABLED', True)
+    # The worker's share of the OCR service: requests at a time (1 or 2).
+    DOCUMENT_OCR_MAX_PARALLEL = max(1, min(2, int(os.environ.get('DOCUMENT_OCR_MAX_PARALLEL', '1') or 1)))
+
     @classmethod
     def validate(cls):
         from cryptography.fernet import Fernet

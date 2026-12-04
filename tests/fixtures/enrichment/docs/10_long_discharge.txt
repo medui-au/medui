@@ -1,0 +1,77 @@
+INVENTED TEST DOCUMENT - not a real patient.
+
+EXAMPLE REGIONAL HOSPITAL
+DISCHARGE SUMMARY - GENERAL SURGERY / GERIATRIC MEDICINE (SHARED CARE)
+
+Admission date: 14/10/2026        Discharge date: 29/10/2026        Length of stay: 15 days
+Discharged to: home, with community nursing.
+
+PRESENTING PROBLEM
+An 81-year-old woman brought in by ambulance after a fall at home, with right hip pain and
+inability to weight bear. She had been increasingly unsteady for two weeks, with poor oral intake.
+
+DIAGNOSES THIS ADMISSION
+1. Right intracapsular fractured neck of femur.
+2. Hospital-acquired urinary tract infection (E. coli), treated.
+3. Delirium, multifactorial, resolved by discharge.
+4. Hyponatraemia, likely thiazide-related, corrected.
+
+PAST HISTORY
+- Atrial fibrillation, on apixaban.
+- Hypertension.
+- Osteoarthritis of both knees.
+- Breast cancer 2011, treated with surgery and radiotherapy, in remission.
+- Cataract surgery both eyes 2019.
+
+PROCEDURES
+- Right hip hemiarthroplasty, 15/10/2026, uncomplicated.
+- Indwelling urinary catheter 15/10 to 20/10/2026.
+
+HOSPITAL COURSE
+Orthopaedics: She went to theatre on day 2 after apixaban was withheld for 48 hours.
+Hemiarthroplasty was uncomplicated. She mobilised with a frame on day 3 with physiotherapy.
+Apixaban was restarted on day 4 post-operatively once drain output had settled.
+
+Medical: On day 5 she became confused, agitated at night and drowsy by day. CAM positive. Work-up
+showed sodium 124 mmol/L (from 131 on admission) and a urine culture growing E. coli. She was
+treated with IV gentamicin for 2 doses, then oral trimethoprim 300 mg nightly for 5 days in hospital.
+Hydrochlorothiazide 25 mg was ceased, and sodium rose to 133 mmol/L by discharge with fluid
+restriction, which has now been lifted. The delirium resolved by day 10. No CT brain was required.
+
+Falls and bones: Vitamin D was 38 nmol/L. Cholecalciferol 1000 units daily was started. She has not
+had osteoporosis treatment before; a DXA scan was not done in hospital. Denosumab was considered but
+deferred to the GP, pending dental review and calcium level.
+
+Cardiac: Rate-controlled AF throughout. Metoprolol tartrate 25 mg twice daily continued. Echo was
+not repeated. No signs of heart failure.
+
+Pain: Paracetamol 1 g four times daily regular. Oxycodone immediate release 5 mg as needed was used
+in hospital; she has needed none for 3 days and it is not being supplied on discharge.
+
+Continence: Catheter removed day 6; voiding normally after a trial of void.
+
+Nutrition: Dietitian review, high-protein supplements twice daily started. Weight 52 kg.
+
+Cognition: Pre-admission cognition reported by her daughter as normal for age. MoCA on day 13 was
+24/30. No diagnosis of dementia has been made; repeat cognitive testing is suggested once fully
+recovered.
+
+DISCHARGE MEDICATIONS
+- Apixaban 2.5 mg twice daily (unchanged dose).
+- Metoprolol tartrate 25 mg twice daily (unchanged).
+- Perindopril 4 mg daily (unchanged).
+- Paracetamol 1 g four times daily (new, regular).
+- Cholecalciferol 1000 units daily (new).
+- High-protein supplement twice daily (new).
+- Hydrochlorothiazide: CEASED.
+
+ALLERGIES: Penicillin (rash).
+
+FOLLOW-UP
+- GP review within 1 week: UEC to recheck sodium; review wound; discuss denosumab after dental review.
+- Orthopaedic fracture clinic in 6 weeks with an X-ray of the right hip.
+- Staples to be removed by community nursing on day 14 post-operatively (29/10/2026) - done before discharge.
+- Repeat cognitive screening by the GP in 3 months.
+- Falls clinic referral sent.
+
+Discharging doctor: Resident, General Surgery (invented).

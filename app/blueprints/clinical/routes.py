@@ -79,6 +79,48 @@ def patient(patient_id: int):
     return render_template('clinical/patient.html', patient=demographics)
 
 
+# ── Document store (ADR-193): the patient-column indicator ────────────────────
+
+_DOC_STORE_OPENED: dict[int, float] = {}
+_DOC_STORE_REOPEN_S = 300      # opening the same patient again within 5 minutes queues nothing new
+
+
+@bp.post('/patient/<int:patient_id>/document_store/open')
+@login_required
+def document_store_open(patient_id: int):
+    """The patient was opened: queue their last 12 months' documents that aren't stored yet (and,
+    with the whole-history setting on, the rest of their history after them), then return the
+    indicator (counts only). Does nothing while the store is off."""
+    import time
+    from app.services import doc_store_service as ds
+    if not ds.enabled():
+        return jsonify({'state': 'off'})
+    from app.services import doc_store_settings
+    now = time.monotonic()
+    if (doc_store_settings.get('doc_store.fill_on_open')
+            and now - _DOC_STORE_OPENED.get(patient_id, 0) > _DOC_STORE_REOPEN_S):
+        _DOC_STORE_OPENED[patient_id] = now
+        try:
+            ds.enqueue_patient(patient_id, '12m', user_id=current_user.id)
+            if doc_store_settings.get('doc_store.fill_on_open_all'):
+                # The rest of the history, behind the last 12 months (a lower priority).
+                ds.enqueue_patient(patient_id, 'all', user_id=current_user.id)
+        except Exception as exc:   # noqa: BLE001 - BP unreachable etc.: the indicator still answers
+            current_app.logger.warning('document_store_open: %s', type(exc).__name__)
+            from app.extensions import db
+            db.session.rollback()
+            _DOC_STORE_OPENED.pop(patient_id, None)
+    return jsonify(ds.indicator(patient_id, ds.worker_paused()))
+
+
+@bp.get('/patient/<int:patient_id>/document_store/status')
+@login_required
+def document_store_status(patient_id: int):
+    """The patient-column indicator: counts only, never text. Queues nothing."""
+    from app.services import doc_store_service as ds
+    return jsonify(ds.indicator(patient_id, ds.worker_paused()))
+
+
 
 @bp.get('/patient/<int:patient_id>/api/disease_profile')
 @login_required
@@ -729,12 +771,6 @@ def ai_panel(patient_id: int):
     from app.models.system_setting import SystemSetting
     practice_name = SystemSetting.get('general.practice_name', 'The Practice')
 
-    text_clean_pipeline = (Pipeline.query
-                           .filter(func.lower(Pipeline.classifier) == '[text_clean]',
-                                   Pipeline.status == PipelineStatus.active)
-                           .first())
-    text_clean_pipeline_id = text_clean_pipeline.id if text_clean_pipeline else None
-
     return render_template(
         'clinical/partials/ai_assist_panel.html',
         patient=patient,
@@ -746,7 +782,6 @@ def ai_panel(patient_id: int):
         auto_run=auto_run,
         doc_load=doc_load,
         practice_name=practice_name,
-        text_clean_pipeline_id=text_clean_pipeline_id,
         show_instructions_expanded=user_settings.get(current_user, 'ai.show_instructions_expanded'),
     )
 
@@ -863,3 +898,17 @@ def patient_section(patient_id: int, section: str):
                                patient_id=patient_id, error='Could not load data.')
     return render_template(f'clinical/_sections/{section}.html', rows=rows,
                            patient_id=patient_id)
+
+
+# ── Tidy Up (ADR-199): fixed rules, no AI ─────────────────────────────────────
+
+@bp.post('/api/tidy')
+@login_required
+def api_tidy():
+    """Tidy a draft or an AI output: spacing and line breaks only, never words."""
+    from app.services.text_tidy import tidy
+    data = request.get_json(silent=True) or {}
+    text = data.get('text')
+    if not isinstance(text, str) or len(text) > 200_000:
+        return jsonify({'error': 'text is required (up to 200,000 characters)'}), 400
+    return jsonify({'text': tidy(text)})

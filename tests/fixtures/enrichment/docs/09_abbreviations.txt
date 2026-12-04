@@ -1,0 +1,11 @@
+INVENTED TEST DOCUMENT - not a real patient.
+
+Example Renal Service - clinic letter
+
+Dx: CKD stage 3b (eGFR 38), T2DM, HTN, past AKI 2025.
+UACR 12 mg/mmol. K 5.4. Hb 118.
+
+Changes: empagliflozin 10 mg mane commenced. Continue perindopril 5 mg. Cease NSAIDs.
+Hold metformin if eGFR < 30.
+
+Plan: UEC + UACR in 4/52. RV renal clinic 6/12.

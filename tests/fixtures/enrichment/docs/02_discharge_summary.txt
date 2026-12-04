@@ -1,0 +1,20 @@
+INVENTED TEST DOCUMENT - not a real patient.
+
+EXAMPLE DISTRICT HOSPITAL - DISCHARGE SUMMARY
+
+Admitted: 03/11/2026   Discharged: 07/11/2026
+Unit: General Medicine
+
+Principal diagnosis: Community-acquired pneumonia, right lower lobe.
+Secondary: Acute kidney injury (resolved). COPD, known.
+
+Course: Presented with fever 38.9 and SpO2 89% on room air. CXR right lower lobe consolidation.
+Treated with IV ceftriaxone 1 g daily and oral azithromycin 500 mg for 3 days, then oral
+amoxicillin-clavulanate 875/125 mg twice daily to complete 7 days in total.
+Creatinine peaked at 142 umol/L on day 2 and was 88 umol/L at discharge.
+No pulmonary embolism on CTPA.
+
+Medications on discharge: metformin withheld during admission, restarted at discharge.
+Ramipril 5 mg ceased because of the kidney injury; GP to consider restarting.
+
+Follow-up: GP review in 1 week with repeat UEC. Repeat chest X-ray in 6 weeks.

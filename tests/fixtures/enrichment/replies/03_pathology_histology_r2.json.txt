@@ -1,0 +1,43 @@
+{
+  "no_clinical_content": false,
+  "document_type": "histopathology report",
+  "author_role": "pathologist",
+  "summary": "Specimen: Skin, left forearm, excision.\nClinical notes: pigmented lesion, enlarging.\nMicroscopy: Superficial spreading melanoma, Breslow thickness 0.6 mm, Clark level II.\nNo ulceration. Mitoses 1 per mm2. No lymphovascular invasion.\nMargins: peripheral margin 4 mm, deep margin 3 mm, both clear.\nDiagnosis: Superficial spreading melanoma, pT1a.",
+  "clinical_score": 5,
+  "administrative": false,
+  "medication_changes": [],
+  "diagnoses_stated": [
+    {
+      "term": "Superficial spreading melanoma, pT1a",
+      "new": null,
+      "date_stated": "",
+      "evidence": "Diagnosis: Superficial spreading melanoma, pT1a."
+    }
+  ],
+  "problems": [
+    {
+      "term": "pigmented lesion, enlarging",
+      "status": "as_stated",
+      "date_stated": "",
+      "evidence": "Clinical notes: pigmented lesion, enlarging."
+    }
+  ],
+  "procedures_stated": [
+    {
+      "term": "excision",
+      "when": "done",
+      "evidence": "Skin, left forearm, excision."
+    }
+  ],
+  "follow_up_stated": [],
+  "negatives_stated": [
+    {
+      "term": "ulceration",
+      "evidence": "No ulceration."
+    },
+    {
+      "term": "lymphovascular invasion",
+      "evidence": "No lymphovascular invasion."
+    }
+  ]
+}

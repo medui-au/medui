@@ -1,0 +1,19 @@
+INVENTED TEST DOCUMENT - not a real patient.
+
+Example Respiratory Clinic
+
+Dear Doctor,
+
+Thank you for asking me to see this 54-year-old woman with a chronic cough.
+
+Spirometry: FEV1 2.1 L (82% predicted), FEV1/FVC 0.74, no bronchodilator response.
+CT chest: no mass, no bronchiectasis, no interstitial lung disease. A 4 mm nodule in the
+right upper lobe is unchanged from 2023 and needs no further imaging.
+
+I do not think she has asthma or COPD. The cough is most likely due to reflux and post-nasal drip.
+
+She is not taking the tiotropium you prescribed in 2025; there is no need to restart it.
+Please continue her pantoprazole 40 mg daily, unchanged. I have added a nasal steroid spray
+(mometasone, two sprays each nostril daily).
+
+I have not arranged a follow-up appointment. Happy to see her again if the cough persists beyond 3 months.

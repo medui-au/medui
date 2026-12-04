@@ -46,7 +46,15 @@ def is_configured():
     return _get_config() is not None
 
 
-def extract_text(data: bytes, mimetype='application/octet-stream', filename='document'):
+def extract_text(data: bytes, mimetype='application/octet-stream', filename='document',
+                 timeout: float | None = None, raise_errors: bool = False):
+    """The document's text from the OCR service, or None.
+
+    timeout      : seconds to wait for the reply; None uses OCR_TIMEOUT (the document store's
+                   worker waits less).
+    raise_errors : re-raise a request failure instead of returning None, so a caller can tell
+                   "the service failed" from "the document has no text" (the worker's pause).
+    """
     if not data:
         return None
     cfg = _get_config()
@@ -83,7 +91,7 @@ def extract_text(data: bytes, mimetype='application/octet-stream', filename='doc
                              headers=headers,
                              # The LiteParse service allows 280 s and asks for at least 120 s; a
                              # multi-page document read whole takes longer (15 pages: about 18 s).
-                             timeout=(5, current_app.config.get('OCR_TIMEOUT', 150)),
+                             timeout=(5, timeout or current_app.config.get('OCR_TIMEOUT', 150)),
                              verify=current_app.config.get('OCR_CA_BUNDLE', True))
         resp.raise_for_status()
         # A wrong endpoint returning HTML/JSON must never become clinical text.
@@ -91,6 +99,10 @@ def extract_text(data: bytes, mimetype='application/octet-stream', filename='doc
             current_app.logger.warning('OCR returned an unexpected content type')
             return None
         return resp.text.strip() or None
-    except (requests.RequestException, UnidentifiedImageError, OSError, ValueError):
+    except requests.RequestException:
+        current_app.logger.warning('OCR text extraction unavailable')
+        if raise_errors:
+            raise
+    except (UnidentifiedImageError, OSError, ValueError):
         current_app.logger.warning('OCR text extraction unavailable')
         return None

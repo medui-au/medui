@@ -3,7 +3,7 @@ title: Prompts and workflows
 area: Administration
 roles: [admin]
 requires_ai: true
-reviewed: 2026-11-03
+reviewed: 2026-12-04
 related: [ai-drafts]
 ---
 
@@ -32,6 +32,39 @@ parameters that replace the model's own for this workflow, such as `{"reasoning_
 a key set to `null` removes the model's value) and **De-redaction** (putting the real details back
 into the reply). Each model's own parameters are set in Setup → Models.
 
+- **Documents, full text (12mo)** and **Documents, full text (all)** are Data Assembly blocks
+  that carry the letters and reports the practice received about the patient as full text from
+  MedUI's document store, when the practice has turned it on. **Letters sent, full text (12mo)**
+  and **(all)** carry the practice's own letters (referrals and similar), with their own, smaller
+  limit, and each letter cut to the doctor's part with its author: no letterhead, template
+  health summary or pasted reports (a Patient Health Summary printout is listed only). Add them
+  only where what the practice asked matters, such as a handover. Routine blood pathology and the practice's filtered documents are
+  left out. The newest documents come first, up to the practice's cap on document text (Setup →
+  **Document store**); the rest are listed by date and title. The block's first line says how
+  many went in as full text and what was left out. They are redacted like every other block
+  before a cloud model sees them.
+- Four more blocks use the **document enrichments** (Setup → **Document store**): what a local
+  model noted from each document and code checked against its text. They cover the whole
+  history of documents received, say in their first line how many documents they cover and
+  how many aren't summarised yet, and report what the documents state. Best Practice stays the
+  record.
+  - **Documents, summaries:** a few lines on each summarised document, with its type, the
+    author's role and the date. Administrative documents and ones with no clinical content are
+    left out.
+  - **Documents, full text (not summarised):** documents from the last 3 months, and older
+    ones without a summary yet, as full text within the same cap. Use it with **Documents,
+    summaries**: together they cover every document. Documents from the last 3 months appear
+    in both, as a summary and in full. With no enrichments it carries the whole history as
+    full text.
+  - **Documents, medication changes:** medicines started, stopped, changed or withheld, grouped
+    by medicine. Each change shows its date, the document's own words, and the document and
+    who wrote it. A change restated by several documents is listed once. Medicines given only
+    during a hospital stay aren't included. Prescribing in Best Practice shows what was
+    actually prescribed.
+  - **Documents, procedures:** procedures stated as done, at any age, grouped by procedure,
+    each marked as from a report of the procedure or a mention in another document. Booked
+    or recommended ones are listed only from the last 12 months, and only when no later
+    document says they were done.
 - Its **classifier** decides where it appears: the AI assistant, a chatbot, the scribe, the
   Library.
 - Its **redaction policy** decides what is removed before the AI sees it. Only a workflow that

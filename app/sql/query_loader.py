@@ -99,6 +99,16 @@ QUERY_REGISTRY: dict[str, str] = {
     'viewer_path_filed':            'viewer_path_filed.sql',
     'viewer_path_inbox':            'viewer_path_inbox.sql',
     'viewer_scan_meta':             'viewer_scan_meta.sql',
+    # The document store (ADR-193)
+    'doc_store_patient_scans':      'doc_store_patient_scans.sql',
+    'doc_store_scan':               'doc_store_scan.sql',
+    'doc_store_patient_reports':    'doc_store_patient_reports.sql',
+    'doc_store_lab_testnames':      'doc_store_lab_testnames.sql',
+    'doc_store_investigation':      'doc_store_investigation.sql',
+    'doc_store_inbox_report':       'doc_store_inbox_report.sql',
+    'doc_store_appointment_patients': 'doc_store_appointment_patients.sql',
+    'doc_store_patient_letters':    'doc_store_patient_letters.sql',
+    'doc_store_letter':             'doc_store_letter.sql',
     'schedule_appointments':        'schedule_appointments.sql',
     'schedule_daysheet':            'schedule_daysheet.sql',
     # Doctor

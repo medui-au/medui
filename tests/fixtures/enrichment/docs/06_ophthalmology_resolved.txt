@@ -1,0 +1,16 @@
+INVENTED TEST DOCUMENT - not a real patient.
+
+Example Eye Centre
+
+Dear Doctor,
+
+Your patient attended for review of the left central retinal vein occlusion diagnosed in 2024.
+Visual acuity is now 6/9 right and 6/12 left. The macular oedema has resolved after a course of
+intravitreal injections, and no further injections are planned.
+
+Intraocular pressures 16 and 18 mmHg. There is no sign of diabetic retinopathy.
+
+He reports his glaucoma drops (latanoprost) were stopped by another practitioner last year;
+pressures are acceptable off treatment.
+
+Plan: discharge back to your care. Annual diabetic eye check with an optometrist.

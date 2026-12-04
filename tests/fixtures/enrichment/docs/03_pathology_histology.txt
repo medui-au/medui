@@ -1,0 +1,12 @@
+INVENTED TEST DOCUMENT - not a real patient.
+
+EXAMPLE PATHOLOGY - HISTOPATHOLOGY REPORT
+
+Specimen: Skin, left forearm, excision.
+Clinical notes: pigmented lesion, enlarging.
+
+Microscopy: Superficial spreading melanoma, Breslow thickness 0.6 mm, Clark level II.
+No ulceration. Mitoses 1 per mm2. No lymphovascular invasion.
+Margins: peripheral margin 4 mm, deep margin 3 mm, both clear.
+
+Diagnosis: Superficial spreading melanoma, pT1a.

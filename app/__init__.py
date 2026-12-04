@@ -117,6 +117,8 @@ def _register_commands(app: Flask) -> None:
     app.cli.add_command(protocol_cli)
     from app.commands.gpccmp import gpccmp_cli
     app.cli.add_command(gpccmp_cli)
+    from app.commands.documents import documents_cli
+    app.cli.add_command(documents_cli)
 
 
 def _register_filters(app: Flask) -> None:

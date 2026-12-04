@@ -174,3 +174,16 @@ def test_a_docs_diagram_is_embedded_in_the_guide(app):
     for name in ('where-data-goes', 'guards-on-a-request', 'switches-and-guards'):
         svg = (guide_docs.root() / f'docs/images/medui-{name}.svg').read_text()
         assert svg.startswith('<svg') and 'prefers-color-scheme: dark' in svg
+
+
+def test_every_file_the_dockerfile_copies_is_in_the_build_context():
+    """.dockerignore lets through only what it names: a COPY of anything else fails the build
+    (0.62.0 copied doc_store_worker.py without naming it)."""
+    ignore = (ROOT / '.dockerignore').read_text().split()
+    for line in (ROOT / 'Dockerfile').read_text().splitlines():
+        parts = line.split()
+        if not parts or parts[0] != 'COPY' or any(p.startswith('--') for p in parts):
+            continue
+        for src in parts[1:-1]:
+            name = src.rstrip('/')
+            assert f'!{name}' in ignore or f'!{name}/' in ignore, src

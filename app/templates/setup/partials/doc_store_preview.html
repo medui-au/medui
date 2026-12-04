@@ -1,0 +1,19 @@
+{# Setup → Document store → Preview (ADR-193): counts and titles only, never document text. #}
+{% if error %}
+<p style="font-size:var(--text-sm); color:var(--danger);">{{ error }}</p>
+{% else %}
+<p style="font-size:var(--text-sm);">{{ header }}</p>
+<p style="font-size:var(--text-sm); color:var(--text-muted);">Sent: about {{ '{:,}'.format(used) }} of {{ '{:,}'.format(budget) }} tokens.</p>
+<table style="font-size:var(--text-sm); border-collapse:collapse; width:100%;">
+    <tr style="color:var(--text-muted); text-align:left;"><th>Date</th><th>Kind</th><th>Title</th><th>Sent as</th><th style="text-align:right;">Tokens</th></tr>
+    {% for d in docs %}
+    <tr style="border-top:1px solid var(--border-color);">
+        <td>{{ d.date }}</td><td>{{ d.kind }}</td><td>{{ d.title }}</td>
+        <td>{% if d.form == 'full_text' %}full text{% elif d.form == 'summary' %}summary{% elif d.form in ('medication', 'procedure') %}{{ d.note }}{% else %}<span style="color:var(--text-muted);">listed only{% if d.note %}: {{ d.note }}{% endif %}</span>{% endif %}</td>
+        <td style="text-align:right;">{{ '{:,}'.format(d.tokens) if d.tokens else '' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" style="color:var(--text-muted);">No documents.</td></tr>
+    {% endfor %}
+</table>
+{% endif %}

@@ -1,0 +1,55 @@
+{
+  "no_clinical_content": false,
+  "document_type": "Progress report",
+  "author_role": "Physiotherapist",
+  "summary": "Diagnosis: Right rotator cuff tendinopathy.\nSix sessions completed.\nShoulder flexion improved from 110 to 160 degrees.\nPain at night reduced from 7/10 to 2/10.\nPatient advised to continue home exercise program three times a week.\nShe has not needed the meloxicam you prescribed for two weeks.",
+  "clinical_score": 3,
+  "administrative": false,
+  "medication_changes": [
+    {
+      "drug": "meloxicam",
+      "change": "not_taking",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "for two weeks",
+      "evidence": "not needed the meloxicam you prescribed"
+    }
+  ],
+  "diagnoses_stated": [
+    {
+      "term": "Right rotator cuff tendinopathy",
+      "new": null,
+      "date_stated": "",
+      "evidence": "Diagnosis: Right rotator cuff tendinopathy."
+    }
+  ],
+  "problems": [
+    {
+      "term": "Shoulder flexion",
+      "status": "as_stated",
+      "date_stated": "",
+      "evidence": "Shoulder flexion improved from 110 to 160 degrees."
+    },
+    {
+      "term": "Pain at night",
+      "status": "as_stated",
+      "date_stated": "",
+      "evidence": "Pain at night reduced from 7/10 to 2/10."
+    }
+  ],
+  "procedures_stated": [
+    {
+      "term": "Six sessions",
+      "when": "done",
+      "evidence": "Six sessions completed."
+    }
+  ],
+  "follow_up_stated": [
+    {
+      "what": "review as needed",
+      "when": "",
+      "evidence": "review as needed."
+    }
+  ],
+  "negatives_stated": []
+}

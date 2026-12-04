@@ -85,12 +85,12 @@ the command it runs, so it can be repeated by hand, and nothing in it prints `.e
 | `start` / `stop` (`--all`) | Start or stop MedUI (and HTTPS); `--all` also stops the database and OCR |
 | `reload` | Recreate the app so it reads `.env` again |
 | `bp` / `bp-check` / `bp-clear` | Set the Best Practice connection (then reload and check it), check the login is read-only, or remove it |
-| `features` | Turn OCR, AI, messaging or PIT export on or off, then reload (`features AI_ENABLED=on`) |
+| `features` | Turn OCR, AI, messaging, PIT export or the document store on or off, then reload (`features AI_ENABLED=on`) |
 | `pit` | Connect Best Practice's PIT folder (its incoming share) as `/pit`; `pit status`, `pit test`, `pit off` |
 | `https` | HTTPS for workstations (`./install.sh --https`, with its options); on WSL2 it shows the Windows firewall step |
 | `backup` / `backups` | Back up now into `backups/<date>-<version>-manual/`, or list the backups |
 | `upgrade` | `./upgrade.sh --dry-run`, then the upgrade after a yes |
-| `logs` (`-f`) | The app's last 200 log lines, or follow them |
+| `logs` (`-f`) (`worker`) | The app's last 200 log lines, or follow them; `worker`: the document store's reader |
 | `admin` / `password` | Add a local administrator, or set a new password for one |
 | `seeds` | Seeded prompt and workflow updates: listed, then applied after a yes |
 | `ocr start` / `ocr stop` | LiteParse OCR |

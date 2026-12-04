@@ -1,0 +1,24 @@
+INVENTED TEST DOCUMENT - not a real patient.
+
+Example Heart Clinic
+Consultant Cardiologist: Dr Invented Person
+
+Dear Doctor,
+
+Re: [patient], seen 12 October 2026
+
+Thank you for referring this 68-year-old man with exertional chest tightness.
+
+Echocardiogram today: LVEF 48%, mild inferior hypokinesis, no significant valve disease.
+Exercise stress test: positive at 7 minutes, ST depression 2 mm in II, III, aVF.
+
+Impression: probable stable angina; moderate inferior ischaemia.
+
+Medications: I have started metoprolol succinate 47.5 mg daily and aspirin 100 mg daily.
+Please stop his diltiazem 180 mg. Atorvastatin increased from 20 mg to 40 mg.
+
+Plan: CT coronary angiogram booked. Review in my rooms in 6 weeks with results.
+His type 2 diabetes and hypertension remain under your care.
+
+Kind regards,
+Dr Invented Person

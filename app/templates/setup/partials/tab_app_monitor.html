@@ -1,0 +1,19 @@
+{# Setup → App Monitor (ADR-197): how MedUI's background work is going. Worked out when the page
+   (or a sub-tab) loads; counts and times only. One sub-tab per area; Documents first. #}
+<div class="setup-section" style="margin-bottom:0.4rem;">
+    <div class="setup-h2">App Monitor{{ help('setup.app-monitor') }}</div>
+    <p style="font-size:var(--text-sm); color:var(--text-muted); margin:0;">
+        How MedUI's background work is going. Figures are worked out when this page opens; open
+        it again to refresh. Counts and times only.
+    </p>
+</div>
+<div class="tab-bar" role="tablist" style="margin-bottom:0.75rem;">
+    <button type="button" class="tab-btn active" role="tab"
+            hx-get="{{ url_for('setup.monitor_documents') }}" hx-target="#monitor-content"
+            hx-on:click="this.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); this.classList.add('active');">
+        Documents
+    </button>
+</div>
+<div id="monitor-content">
+    {% include 'setup/partials/monitor_documents.html' %}
+</div>

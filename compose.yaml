@@ -57,6 +57,27 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+  worker:
+    # The document store's reader (doc_store_worker.py): only while DOCUMENT_STORE_ENABLED=true,
+    # which ./medui.sh features creates it for and removes it with. It runs the app's own image,
+    # so an upgrade's build and a rollback's re-tag move both. No port: it works through the
+    # database and the OCR service, and reports to Setup → App Monitor.
+    profiles: [docstore]
+    image: ${COMPOSE_PROJECT_NAME:-medui_os}-app:latest
+    pull_policy: never
+    command: ["python", "doc_store_worker.py"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-medui}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-medui}
+      OCR_SERVICE_URL: ${OCR_CONTAINER_URL:-http://liteparse:5707}
+      TZ: ${PRACTICE_TIMEZONE:-Australia/Brisbane}
+      FLASK_RUN_FROM_CLI: "1"   # the app checks the BP login at startup; the worker needn't too
+    depends_on:
+      db:
+        condition: service_healthy
+    # SIGTERM: it finishes the document in hand (OCR up to 60 s) and exits.
+    stop_grace_period: 120s
   bpsql:
     # Demo installations only (install.sh --demo): SQL Server Express holding MedUI's invented
     # demo databases (medui_demodata) in Best Practice's layout, as BPSDB_HOST=bpsql. It has no

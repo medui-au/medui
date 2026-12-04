@@ -3,6 +3,46 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.63.0 — public pre-release (December 2026)
+
+**Upgrade from 0.62.1**: `./upgrade.sh`. Nothing changes until the document store is switched on.
+
+- **The document store can be switched on**: `./medui.sh features DOCUMENT_STORE_ENABLED=on`
+  starts its reader, the new `worker` container, beside the app; `=off` removes it. The reader
+  uses the app's own image, so upgrades and rollbacks move both, and an upgrade stops it before
+  the database changes and starts it after. `./medui.sh status`, `start`, `stop`, `restart` and
+  `reload` include it where it is on; `./medui.sh logs worker` shows its log. With the store on,
+  MedUI reads each patient's documents once, keeps their text encrypted in its own database and
+  reuses it for [TXT], [SUM] and the document blocks; Application Setup → Document store says
+  what is read and when, and Application Setup → App Monitor shows the reader and the queue. See
+  the [setup guide](docs/setup-guide.md).
+## 0.62.1 — public pre-release (December 2026)
+
+**Upgrade from 0.62.0**: `./upgrade.sh`.
+
+- **The image builds again**: 0.62.0's image couldn't be built, because the build left out the
+  document store's reader script that the image copies. An upgrade to 0.62.0 stopped at step 5
+  with the previous version still running; upgrade to 0.62.1 instead.
+
+## 0.62.0 — public pre-release (December 2026)
+
+**Upgrade from 0.61.6**: `./upgrade.sh` (it adds the document store's tables).
+
+- **Tidy Up without AI**: Tidy Up on the AI panel and in Comms now cleans spacing and line breaks
+  by fixed rules, never words: odd spaces and invisible characters go, blank lines that split a
+  sentence go, a wrapped paragraph flows as one, and headings, lists, `Label: value` lines,
+  greetings, sign-offs and signature blocks stay on their own lines.
+- **PIT files in Windows-1252**, as Best Practice reads them: a dash or a quote mark in a title
+  or body no longer arrives garbled.
+- **Context length per model**: Setup → Models lets an administrator set each model's
+  context length.
+- **The document store, off for now**: MedUI's encrypted copy of a patient's document text
+  (scans, investigations, inbox reports and the practice's own sent letters), read once by OCR
+  and reused by [TXT], [SUM] and the document blocks, with optional overnight summaries by a
+  local model, a review page, and Setup → Document store and Setup → App Monitor. It stays off
+  (`DOCUMENT_STORE_ENABLED` unset) until a coming release runs its reader as a service beside
+  the app; with it off, documents are read as before.
+
 ## 0.61.6 — public pre-release (November 2026)
 
 **Upgrade from 0.61.5**: `./upgrade.sh`.

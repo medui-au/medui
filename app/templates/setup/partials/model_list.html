@@ -168,6 +168,22 @@
                                 never asks for it. "latest" follows Deepgram's newest version.</div>
                         </div>
                         {% endif %}
+                        {% if not m.is_asr %}
+                        <div style="margin-top:0.2rem; font-size:0.65rem; color:var(--text-muted);">
+                            Context length
+                            <input type="number" id="ctx-{{ m.id }}" min="1024" step="1024"
+                                   value="{{ m.context_length or '' }}" placeholder="not set"
+                                   style="width:6.5rem; font-size:0.65rem; padding:0.1rem 0.25rem;
+                                          border:1px solid var(--border-color); border-radius:var(--radius-sm);
+                                          background:var(--bg-primary); color:var(--text-primary);"> tokens
+                            <button type="button" class="btn-xs"
+                                    onclick="saveContextLength({{ m.id }}, '{{ url_for('setup.model_set_context_length', model_id=m.id) }}')">Save</button>
+                            <span id="ctx-status-{{ m.id }}"></span>
+                            {% if p.is_local %}<div>The context this model runs with on its server (Ollama's
+                                <code>OLLAMA_CONTEXT_LENGTH</code>, or the model's own <code>num_ctx</code>). MedUI can't
+                                change it; it uses this number to size the document text it sends.</div>{% endif %}
+                        </div>
+                        {% endif %}
                         <details style="margin-top:0.2rem; font-size:0.65rem;">
                             <summary style="cursor:pointer; color:var(--text-muted);">Extra request
                                 parameters{% if m.request_params %}: <code>{{ m.request_params }}</code>{% endif %}</summary>
@@ -304,6 +320,27 @@ function saveModelParams(id, url) {
             status.style.color = 'var(--danger)';
         } else {
             document.getElementById('params-' + id).value = data.request_params || '';
+            status.textContent = '✓ Saved';
+            status.style.color = 'var(--success)';
+        }
+    })
+    .catch(function () { status.textContent = '✗ Network error'; });
+}
+function saveContextLength(id, url) {
+    var fd = new FormData();
+    fd.append('csrf_token', document.getElementById('global-csrf').value);
+    fd.append('context_length', document.getElementById('ctx-' + id).value);
+    var status = document.getElementById('ctx-status-' + id);
+    status.textContent = 'Saving…';
+    status.style.color = 'var(--text-muted)';
+    fetch(url, { method: 'POST', body: fd })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        if (data.error) {
+            status.textContent = '✗ ' + data.error;
+            status.style.color = 'var(--danger)';
+        } else {
+            document.getElementById('ctx-' + id).value = data.context_length || '';
             status.textContent = '✓ Saved';
             status.style.color = 'var(--success)';
         }

@@ -1,0 +1,62 @@
+{# The document store's indicator (ADR-193, plan §6): whether the patient's documents have been
+   read into the store, so a care plan or handover run has their full text. Counts only. Shown
+   only while DOCUMENT_STORE_ENABLED is on. Opening the patient queues their last 12 months. #}
+{% if patient and config.DOCUMENT_STORE_ENABLED and not doc_store_indicator_off %}
+<div id="ds-indicator" class="ds-indicator" role="status" aria-live="polite"
+     data-open-url="{{ url_for('clinical.document_store_open', patient_id=patient.patient_id) }}"
+     data-status-url="{{ url_for('clinical.document_store_status', patient_id=patient.patient_id) }}">
+    <span class="ds-ind-text" style="color:var(--text-muted);">Checking documents…</span>{{ help('patient-record.document-context') }}
+</div>
+<style>
+.ds-indicator { margin-top:0.4rem; font-size:0.72rem; display:flex; align-items:center; gap:0.3rem; color:var(--text-muted); }
+.ds-ind-spin { width:0.7rem; height:0.7rem; border:2px solid var(--border-color); border-top-color:var(--accent-primary);
+               border-radius:50%; display:inline-block; animation:ds-spin 0.9s linear infinite; flex:none; }
+.ds-ind-tick { color:var(--success); font-weight:700; }
+.ds-ind-gap { color:var(--text-muted); }
+@keyframes ds-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ds-ind-spin { animation:none; } }
+</style>
+<script>
+(function () {
+    var box = document.getElementById('ds-indicator');
+    if (!box) return;
+    var text = box.querySelector('.ds-ind-text');
+    var tries = 0, MAX_TRIES = 450;           // 4 s apart: stop polling after about 30 minutes
+    function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+    function show(d) {
+        var html, title = '';
+        if (!d || d.state === 'off') { box.style.display = 'none'; return false; }
+        if (d.total) {
+            title = d.read + ' of ' + plural(d.total, 'document', 'documents') + ' read';
+            if (d.gaps) title += '; ' + d.gaps + ' unreadable';
+        }
+        if (d.state === 'reading') {
+            html = '<span class="ds-ind-spin" aria-hidden="true"></span> Reading documents ' + d.read + ' of ' + d.total;
+        } else if (d.state === 'unavailable') {
+            html = '<span class="ds-ind-gap">Document reading paused: OCR unavailable</span>';
+        } else if (d.state === 'ready') {
+            html = '<span class="ds-ind-tick" aria-hidden="true">✓</span> Document context ready';
+            if (d.gaps) html += ' <span class="ds-ind-gap">(' + plural(d.gaps, 'document', 'documents') + ' unreadable)</span>';
+        } else {
+            html = '<span class="ds-ind-gap">No documents</span>';
+        }
+        text.innerHTML = html;
+        box.title = title;
+        return d.state === 'reading' || d.state === 'unavailable';
+    }
+    function poll() {
+        if (++tries > MAX_TRIES) return;
+        fetch(box.dataset.statusUrl, {credentials: 'same-origin'})
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) { if (show(d)) setTimeout(poll, 4000); })
+            .catch(function () { setTimeout(poll, 15000); });
+    }
+    var csrf = document.querySelector('meta[name="csrf-token"]');
+    fetch(box.dataset.openUrl, {method: 'POST', credentials: 'same-origin',
+                                headers: csrf ? {'X-CSRFToken': csrf.content} : {}})
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (show(d)) setTimeout(poll, 4000); })
+        .catch(function () { text.textContent = ''; });
+})();
+</script>
+{% endif %}

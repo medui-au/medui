@@ -1,0 +1,82 @@
+{# App Monitor → Documents (ADR-197): the document store's reader, queue and the work done over
+   the last day, week, month and year. m = app_monitor_service.documents(). #}
+{% set warn = 'color:var(--warning, #b7791f); font-weight:600;' %}
+{% set muted = 'color:var(--text-muted);' %}
+{% set cell = 'padding:0.2rem 0.7rem; text-align:right; white-space:nowrap;' %}
+{% macro n(v) %}{{ '{:,}'.format(v) if v is not none else '—' }}{% endmacro %}
+
+{% if not m.available %}
+<p style="font-size:var(--text-sm); {{ muted }}">Not available until the database is upgraded
+   ({% if m.enabled %}the document store is on{% else %}the document store is off on this MedUI{% endif %}).</p>
+{% else %}
+<div class="setup-section">
+    <div style="font-size:var(--text-sm); line-height:1.7;">
+        {% if not m.enabled %}<div><span style="{{ muted }}">Document store:</span> off on this MedUI
+            (<code>DOCUMENT_STORE_ENABLED</code>)</div>{% endif %}
+        <div><span style="{{ muted }}">Reader:</span>
+            {% for w in m.workers %}
+                <span {% if w.warn %}style="{{ warn }}"{% endif %}>{{ w.host }} {{ w.state }}{% if w.exit_reason %} ({{ w.exit_reason }}){% endif %}, seen {{ w.ago }} ago</span>{% if not loop.last %} · {% endif %}
+            {% else %}<span style="{{ warn }}">none has reported</span>{% endfor %}
+        </div>
+        <div><span style="{{ muted }}">Queue:</span>
+            {% if m.queue_total %}
+                <strong>{{ n(m.queue_total) }} waiting</strong> —
+                {% for q in m.queue %}{{ n(q.count) }} {{ q.label }}
+                    (oldest <span {% if q.warn %}style="{{ warn }}"{% endif %}>{{ q.ago }}</span>){% if not loop.last %}, {% endif %}{% endfor %}
+            {% else %}0 waiting{% endif %}
+        </div>
+        <div><span style="{{ muted }}">Summaries:</span>
+            {% if not m.summaries.on %}off
+            {% elif m.summaries.problem %}<span style="{{ warn }}">can't run: {{ m.summaries.problem }}</span>
+            {% else %}{{ 'in hours' if m.summaries.in_hours else 'outside hours' }} ({{ m.summaries.hours }}) ·
+                {{ n(m.summaries.waiting) }} waiting{% endif %}
+        </div>
+        {% set summ = m.workers|map(attribute='summariser_state')|select|list %}
+        {% if summ and m.summariser_configured %}<div><span style="{{ muted }}">Summariser text:</span>
+            {% for st in summ %}<span {% if st.startswith('paused: unreachable') %}style="{{ warn }}"{% endif %}>{{ st }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+        <div><span style="{{ muted }}">Last prefill:</span> {{ m.last_prefill or 'not run yet' }}</div>
+    </div>
+</div>
+
+<div class="setup-section">
+    <div class="table-container">
+    <table style="font-size:var(--text-sm); border-collapse:collapse;">
+        <tr style="{{ muted }}">
+            <th style="text-align:left; padding:0.2rem 0.7rem 0.2rem 0;"></th>
+            {% for p in m.periods %}<th style="{{ cell }}">{{ p.label }}{% if p.partial and not loop.first %}*{% endif %}</th>{% endfor %}
+        </tr>
+        {% set rows = [
+            ('Documents read', 'read', none),
+            ('… by OCR', 'ocr', 'ocr_median_s'),
+        ] + ([('… text from the summariser (no OCR)', 'from_summariser', none)] if m.summariser_configured else []) + [
+            ('… not readable or too large', 'not_read', none),
+            ('Patients', 'patients', none),
+            ('Summarised', 'summarised', 'summary_median_s'),
+            ('… failed', 'failed', none),
+            ('… for review or withheld', 'review', none),
+        ] %}
+        {% for label, key, median in rows %}
+        <tr style="border-top:1px solid var(--border-color);">
+            <td style="padding:0.2rem 0.7rem 0.2rem 0; {{ muted }}">{{ label }}{% if median %} <span style="font-size:0.68rem;">(median time)</span>{% endif %}</td>
+            {% for p in m.periods %}
+            <td style="{{ cell }}{% if key == 'failed' and loop.first and m.failed_warn %} {{ warn }}{% endif %}">
+                {{ n(p[key]) }}{% if median and p[median] is not none %} <span style="{{ muted }}">({{ p[median] }} s)</span>{% endif %}</td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+        <tr style="border-top:1px solid var(--border-color);">
+            <td style="padding:0.2rem 0.7rem 0.2rem 0; {{ muted }}">Model time</td>
+            {% for p in m.periods %}<td style="{{ cell }}">{{ p.model_h }} h</td>{% endfor %}
+        </tr>
+    </table>
+    </div>
+    <p style="margin:0.4rem 0 0; font-size:0.68rem; {{ muted }}">
+        Store: {{ n(m.store.documents) }} documents for {{ n(m.store.patients) }} patients{% if m.store_first_local %},
+        first read {{ m.store_first_local.strftime('%-d %b %Y') }}{% endif %}.
+        {% if m.periods|selectattr('partial')|list|length > 1 %}* Longer than the store has been running, so the
+        same as the shorter period.{% endif %}
+        Amber: a reader not seen for over 2 minutes, a request waiting over an hour, or over 2% of
+        the last 24 hours' summaries failed.
+    </p>
+</div>
+{% endif %}

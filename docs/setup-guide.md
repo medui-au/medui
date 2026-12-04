@@ -168,6 +168,14 @@ it is in use. Nothing is sent off the computer.
   container to match.
 - **A different OCR server:** add it in **External Sources → + Add Service**; it is used
   instead of the built-in one. See [OCR](ocr.md).
+- **The document store (optional, off to begin with):** MedUI reads each patient's documents
+  once, keeps their text encrypted in its own database and reuses it for [TXT], [SUM] and the
+  document blocks, instead of OCR-ing them again each time. `./medui.sh features
+  DOCUMENT_STORE_ENABLED=on` switches it on and starts its reader (the `worker` container) beside
+  the app; `=off` removes the reader and stops using the store; what it holds stays in the database. **Application
+  Setup → Document store** says what is read and when (opening a patient, the appointment book
+  overnight), and **Application Setup → App Monitor** shows the reader and the queue. The reader
+  takes OCR time and memory on this computer: watch App Monitor for the first days.
 
 ### 5. Turn on AI
 

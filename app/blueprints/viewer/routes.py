@@ -198,6 +198,7 @@ def path_content(report_id: int):
         if not _owned_by(report, patient_id):
             current_app.logger.warning('path_content: inbox report %d requested for another patient', report_id)
             return _unavailable_html(_NOT_THIS_PATIENT), 404, {'Content-Type': 'text/html'}
+        _queue_for_store('inbox', report_id, patient_id)
 
         binary = report.get('CONTENT')
         if binary:
@@ -223,6 +224,7 @@ def path_content(report_id: int):
     if not _owned_by(report, patient_id):
         current_app.logger.warning('path_content: filed report %d requested for another patient', report_id)
         return _unavailable_html(_NOT_THIS_PATIENT), 404, {'Content-Type': 'text/html'}
+    _queue_for_store('investigation', report_id, patient_id)
 
     binary  = None
     stored  = report.get('STORED') or 0
@@ -240,6 +242,22 @@ def path_content(report_id: int):
         binary=binary,
     )
     return _serve_result(result)
+
+
+def _queue_for_store(source: str, doc_id: int, patient_id: int) -> None:
+    """A document opened in the viewer goes to the front of the document store's queue
+    (ADR-193). Never in the way of the viewer: does nothing while the store is off, and a
+    failure is only logged."""
+    try:
+        from app.services import doc_store_service as ds
+        from app.services import doc_store_settings
+        if ds.enabled() and doc_store_settings.get('doc_store.fill_viewer'):
+            from flask_login import current_user
+            ds.enqueue_document(doc_id, patient_id, getattr(current_user, 'id', None), source=source)
+    except Exception as exc:   # noqa: BLE001
+        current_app.logger.warning('document store queue (%s): %s', source, type(exc).__name__)
+        from app.extensions import db
+        db.session.rollback()
 
 
 @bp.get('/content/scan/<int:document_id>')
@@ -266,6 +284,7 @@ def scan_content(document_id: int):
     if not _owned_by(meta, patient_id):
         current_app.logger.warning('scan_content: document %d requested for another patient', document_id)
         return _unavailable_html(_NOT_THIS_PATIENT), 404, {'Content-Type': 'text/html'}
+    _queue_for_store('scan', document_id, patient_id)
 
     stored  = meta.get('STORED') or 0
     page_id = meta.get('DOCUMENTPAGEID')
@@ -288,6 +307,42 @@ def scan_content(document_id: int):
     return _serve_result(result)
 
 
+def _stored_text(source: str, doc_id: int) -> str | None:
+    """[TXT] from the document store when it holds the text (ADR-193); never in the way."""
+    try:
+        from app.services import doc_store_service as ds
+        return ds.viewer_text(source, doc_id)
+    except Exception as exc:   # noqa: BLE001
+        current_app.logger.warning('doc_text: store read (%s): %s', source, type(exc).__name__)
+        from app.extensions import db
+        db.session.rollback()
+        return None
+
+
+def _stored_summary(source: str, doc_id: int) -> dict | None:
+    """[SUM] from the document store when it holds a summary (ADR-199); never in the way."""
+    try:
+        from app.services import doc_store_summary_view
+        return doc_store_summary_view.stored_summary(source, doc_id)
+    except Exception as exc:   # noqa: BLE001
+        current_app.logger.warning('doc_text: stored summary (%s): %s', source, type(exc).__name__)
+        from app.extensions import db
+        db.session.rollback()
+        return None
+
+
+def _keep_text(source: str, doc_id: int, text: str, content: bytes, binary: bytes | None = None,
+               doctype: str = '', compression: int = 0) -> None:
+    """Keep text [TXT] just read, so the next one needs no OCR (ADR-193); never in the way."""
+    try:
+        from app.services import doc_store_service as ds
+        ds.save_viewer_text(source, doc_id, text, content, binary, doctype, compression)
+    except Exception as exc:   # noqa: BLE001
+        current_app.logger.warning('doc_text: store save (%s): %s', source, type(exc).__name__)
+        from app.extensions import db
+        db.session.rollback()
+
+
 @bp.get('/content/text')
 @login_required
 def doc_text():
@@ -306,6 +361,11 @@ def doc_text():
                  with this patient's identifiers — another patient's document
                  here would go out carrying that patient's details.
     inbox      : '0' | '1'  (path only — '1' means INCOMINGREPORTS source)
+
+    With the document store on (ADR-193), a scan or report whose text is stored is answered from
+    the store, with no fetch or OCR; text read here is kept for next time. The ownership check
+    above always runs live against BP first. Outgoing letters
+    are stored too, unless marked confidential in BP.
 
     Returns JSON: {text: str, label: str}
     """
@@ -331,7 +391,12 @@ def doc_text():
             if report and not _owned_by(report, patient_id):
                 current_app.logger.warning('doc_text: %s %d requested for another patient', doc_type, doc_id)
                 return jsonify({'error': _NOT_THIS_PATIENT}), 404
-            if report:
+            source = 'inbox' if is_inbox else 'investigation'
+            cached = _stored_text(source, doc_id) if report else None
+            if report and cached:
+                label = (report.get('TESTNAME') or '').strip()
+                text = cached
+            elif report:
                 label  = (report.get('TESTNAME') or '').strip()
                 binary = None
                 if is_inbox:
@@ -354,6 +419,9 @@ def doc_text():
                     binary=binary,
                 )
                 text = document_service.extract_text(result)
+                from app.services.doc_store_service import report_content
+                _keep_text(source, doc_id, text, report_content(report.get('REPORTHEADER'),
+                                                                report.get('REPORTBODY'), binary), binary)
 
         elif doc_type == 'inbox':
             from app.services.inbox_service import InboxService
@@ -361,7 +429,11 @@ def doc_text():
             if report and not _owned_by(report, patient_id):
                 current_app.logger.warning('doc_text: %s %d requested for another patient', doc_type, doc_id)
                 return jsonify({'error': _NOT_THIS_PATIENT}), 404
-            if report:
+            cached = _stored_text('inbox', doc_id) if report else None
+            if report and cached:
+                label = (report.get('TESTNAME') or '').strip()
+                text = cached
+            elif report:
                 label  = (report.get('TESTNAME') or '').strip()
                 binary = report.get('CONTENT')
                 if binary:
@@ -372,6 +444,9 @@ def doc_text():
                     binary=binary,
                 )
                 text = document_service.extract_text(result)
+                from app.services.doc_store_service import report_content
+                _keep_text('inbox', doc_id, text, report_content(report.get('REPORTHEADER'),
+                                                               report.get('REPORTBODY'), binary), binary)
 
         elif doc_type == 'letter':
             meta = ViewerService.get_letter_meta(doc_id)
@@ -381,10 +456,15 @@ def doc_text():
             if meta:
                 label  = (meta.get('Subject') or '').strip()
                 stored = meta.get('Stored') or 0
-                if stored > 0:
+                cached = _stored_text('letter', doc_id)
+                if cached:
+                    text = cached
+                elif stored > 0:
                     binary = ViewerService.get_letter_binary(doc_id, stored)
                     result = document_service.render_letter(binary)
                     text = document_service.extract_text(result)
+                    if binary:
+                        _keep_text('letter', doc_id, text, binary)
 
         elif doc_type == 'scan':
             meta = ViewerService.get_scan_meta(doc_id)
@@ -395,12 +475,16 @@ def doc_text():
                 label   = (meta.get('Detail') or meta.get('Subject') or '').strip()
                 stored  = meta.get('STORED') or 0
                 page_id = meta.get('DOCUMENTPAGEID')
-                if stored > 0 and page_id:
+                cached = _stored_text('scan', doc_id)
+                if cached:
+                    text = cached
+                elif stored > 0 and page_id:
                     raw = ViewerService.get_scan_binary(page_id, stored)
                     if raw:
                         content_bytes, doctype, compression = raw
                         result = document_service.render_scan(content_bytes, doctype, compression)
                         text = document_service.extract_text(result)
+                        _keep_text('scan', doc_id, text, content_bytes, None, doctype, compression)
 
         else:
             return jsonify({'error': f'Unknown doc_type: {doc_type!r}'}), 400
@@ -409,4 +493,11 @@ def doc_text():
         current_app.logger.error('doc_text doc_type=%s doc_id=%s: %s', doc_type, doc_id, exc)
         return jsonify({'error': 'Failed to extract document text', 'detail': str(exc)}), 500
 
-    return jsonify({'text': text, 'label': label})
+    out = {'text': text, 'label': label}
+    if request.args.get('summary') == '1' and (text or label):
+        # [SUM] (ADR-199): the document's stored summary, when it has one. Only here, after the
+        # live ownership check above has passed.
+        source = {'path': 'inbox' if is_inbox else 'investigation', 'inbox': 'inbox',
+                  'letter': 'letter', 'scan': 'scan'}[doc_type]
+        out['stored_summary'] = _stored_summary(source, doc_id)
+    return jsonify(out)

@@ -28,10 +28,20 @@ class OpenAICompatibleProvider(BaseProvider):
                  max_tokens: int | None = None,
                  keep_alive: str | int | None = None,
                  request_params: dict | None = None,
+                 timeout: float | None = None,
+                 max_retries: int | None = None,
                  **kwargs) -> GenerateResult:
         from openai import OpenAI
 
-        client = OpenAI(base_url=self.base_url, api_key=self.api_key or 'not-needed')
+        # timeout / max_retries: only callers that set them (the document store's enrichment
+        # worker) change the SDK's defaults. A retried request after a client timeout can leave a
+        # local server generating the first one as well (202-to-15/0003).
+        client_kwargs: dict = {}
+        if timeout is not None:
+            client_kwargs['timeout'] = timeout
+        if max_retries is not None:
+            client_kwargs['max_retries'] = max_retries
+        client = OpenAI(base_url=self.base_url, api_key=self.api_key or 'not-needed', **client_kwargs)
         messages = []
         if system_prompt:
             messages.append({'role': 'system', 'content': system_prompt})
@@ -95,6 +105,7 @@ class OpenAICompatibleProvider(BaseProvider):
             cost=getattr(usage, 'cost', None),
             reasoning_chars=len(reasoning) if isinstance(reasoning, str) else 0,
             reasoning_tokens=reasoning_tokens if isinstance(reasoning_tokens, int) else None,
+            finish_reason=getattr(choice, 'finish_reason', None),
         )
 
     def transcribe(self, audio_bytes: bytes, language: str = 'en',

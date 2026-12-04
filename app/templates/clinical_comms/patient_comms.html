@@ -268,7 +268,7 @@ body, html { height: 100%; overflow: hidden; }
         <button class="comms-btn" onclick="copyRendered()" title="Copy raw text or rendered HTML depending on active tab">Copy</button>
         <button class="comms-btn" id="pit-btn" onclick="emailPit()"
                 style="display:none;" title="Export to Best Practice">BP →</button>
-        <button class="comms-btn" onclick="tidyUp()" title="AI tidy-up of draft">Tidy Up</button>
+        <button class="comms-btn" onclick="tidyUp()" title="Tidy spacing and line breaks (no AI)">Tidy Up</button>
         <span class="comms-spacer"></span>
         <span class="comms-status" id="email-status"></span>
         <button class="dictation-btn"
@@ -571,16 +571,19 @@ body, html { height: 100%; overflow: hidden; }
     }
   };
 
-  // ── Tidy Up (client-side whitespace cleanup) ────────────────────
+  // ── Tidy Up (ADR-199): spacing and line breaks by fixed rules, no AI ──
   window.tidyUp = function () {
-    if (!emailBody) return;
-    emailBody.value = emailBody.value
-      .split('\n')
-      .map(l => l.trimEnd())          // strip trailing spaces on each line
-      .join('\n')
-      .replace(/\n{3,}/g, '\n\n')     // collapse 3+ blank lines to 2
-      .trim();
-    schedulePreview();
+    if (!emailBody || !emailBody.value.trim()) return;
+    fetch('/clinical/api/tidy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': _csrf() },
+      body: JSON.stringify({ text: emailBody.value }),
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (typeof d.text === 'string') { emailBody.value = d.text; schedulePreview(); }
+    })
+    .catch(() => _setStatus(document.getElementById('email-status'), 'Tidy Up failed', 'err'));
   };
 
   // ── PIT export ──────────────────────────────────────────────────

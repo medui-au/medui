@@ -2,12 +2,55 @@
 title: Patient record
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-11-28
+reviewed: 2026-12-04
 related: [results-outside-range, setup]
 ---
 
 The patient record screen brings together what Best Practice holds about a patient. MedUI
 reads it from Best Practice and doesn't change it.
+
+## Document context {#document-context}
+
+When the practice has turned on MedUI's document store, a short line under **Patient Tools**
+says whether this patient's documents have been read, so that AI requests can use their full
+text: letters, discharge summaries and reports, not only their titles.
+
+- **Reading documents 3 of 9**, with a small spinner: MedUI is reading the patient's documents
+  from the last 12 months (scanned documents, filed or inbox reports, and the practice's own
+  letters sent about the patient, such as referrals). It reads documents one
+  at a time in the background, so this can take a minute or two the first time. You can keep
+  working.
+- **✓ Document context ready**: every document MedUI reads for this patient has been read. MedUI keeps
+  what it has read, so a patient opened before shows this at once, as do patients on the day's
+  appointment book when the practice has MedUI read it in advance.
+- **(2 documents unreadable)**: some documents gave no usable text (a poor scan, for example),
+  were too large, or could not be read after several tries. Requests go ahead without them;
+  open them in the viewer to read them yourself.
+- **Document reading paused: OCR unavailable**: the service that reads scanned documents is not
+  answering. MedUI tries again by itself.
+- **No documents**: the patient has none MedUI reads.
+
+Some documents are never read: routine blood pathology (histology and cytology are kept), ECG
+printouts, script requests, the practice's own care plans and similar items the practice has
+chosen to leave out. Every letter the practice sends is read, except letters marked
+confidential in Best Practice; the newest come first, and the Letters sent block's size limit
+decides how many go in. From a sent letter only the doctor's part goes to the AI: from "Dear …"
+or "Re: …" to the signature, without the letterhead, the health summary the letter template adds
+or anything pasted after the signature (Best Practice's own records carry those). A Patient Health
+Summary printout is listed by date only. The whole letter stays in Best Practice and in the store. Opening a document in the viewer moves it to the front of the queue. Once a
+document has been read, **[TXT]** loads its text straight away instead of reading it again; a
+document read by [TXT] first is kept, so the next time is quick too. **[SUM]** shows the
+document's stored summary when it has one: the summary the local model made when the document
+was read, then the medicines, diagnoses, procedures and other items it states, each one found in
+the document's text. Nothing is sent to an AI. **Run the full AI summary** runs the practice's
+[SUM] workflow instead, as it does for a document with no stored summary.
+
+If you start a care plan, handover or other AI request before the tick, it uses what has been
+read so far, and says which documents were not yet included. What the documents say stays for
+you to check against the originals in Best Practice.
+
+The text MedUI reads is kept encrypted in MedUI's own database. It is sent to a cloud AI service
+only with identifying details removed, as for any other request.
 
 ## Disease Profile {#disease-profile}
 

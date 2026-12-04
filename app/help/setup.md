@@ -2,7 +2,7 @@
 title: Application Setup
 area: Administration
 roles: [admin]
-reviewed: 2026-11-26
+reviewed: 2026-12-04
 related: [prompts, my-settings, ai-drafts]
 ---
 
@@ -71,6 +71,17 @@ sends `{"reasoning_effort": "none"}` to turn it off, or `"low"`, `"medium"`, `"h
 workflow's Inference step can override these for that workflow only. MedUI refuses anything it
 sets itself (the model, the messages, temperature, maximum length); these settings never change
 what is removed before the AI sees the text. Not used for Anthropic's own API.
+
+**Context length** (optional, under each model's name) is how many tokens the model takes in one
+request. Type the number and press **Save**; leave it blank to clear it. It is filled from the
+provider's list where the provider publishes one; Ollama's list doesn't, so enter it for local
+models. For a local model it must be the context the server really runs: Ollama's
+`OLLAMA_CONTEXT_LENGTH`, or the model's own `num_ctx`. MedUI can't change that, and a larger
+number here makes Ollama silently cut what it can't fit. MedUI uses it to size document text:
+- the document store sends less text to a model whose context is too small for the practice's cap
+  (see **Document store**);
+- **Document enrichment** cuts a very long document to fit, notes that it did, and won't run on a
+  model with no context length (see **Document enrichment**).
 
 On a speech-to-text (ASR) model the extra parameters go with every transcription request: as
 query parameters for Deepgram (for example `{"numerals": true}`), as form fields for a Whisper
@@ -167,6 +178,116 @@ everyone: users then see it marked *Set by your practice*.
   if it doesn't exist or can't be written to, and sending to BP then fails with that reason
   instead of writing somewhere BP never reads.
 
+## Document store {#document-store}
+
+When it is on, MedUI reads patients' documents and reports, and the letters the practice sends
+(such as referrals), from Best Practice once, keeps their text encrypted in its own database, and gives AI requests the full text instead of titles or
+summaries. Routine blood pathology (histology and cytology are kept), ECG printouts, script
+requests and the documents your practice filters out (Admin → Mapping Tables →
+doc_exclusion_signatures) are never read; nor are sent certificates, recall reminders, travel and
+banking letters, records transfers, results letters, or letters marked confidential in BP. Best Practice stays the record: MedUI checks it every
+time, so a document deleted or moved there drops out here too.
+
+- **On this MedUI:** the store is switched on per installation, in `.env`
+  (`DOCUMENT_STORE_ENABLED=true`), and MedUI restarted. On an installation run by `./medui.sh`,
+  `./medui.sh features DOCUMENT_STORE_ENABLED=on` does both and starts the reader. **Runs the overnight prefill** and
+  **Reading at a time** are set there too; one MedUI per database is enough for the prefill.
+- **Reader (worker):** a separate service, `doc_store_worker.py`, does the reading one document
+  at a time. The table shows when each reader last reported, its state and its open files. A
+  reader that hasn't reported for a few minutes has stopped; one showing **paused** is waiting
+  for the OCR service to answer again. It restarts itself every 24 hours as planned.
+- **What is read:** opening a patient reads their last 12 months; opening a document in the
+  viewer reads that one first. With **… and then the rest of their whole history** on (off to
+  begin with), opening a patient also reads every older document not yet stored, after the last
+  12 months. Reading carries on after the patient is closed, and the documents are summarised in
+  the enrichment hours like any other. **Read the appointment book in advance** reads the documents of
+  the patients booked today (or tomorrow) once a night, from the start time. Documents still
+  waiting at the stop time wait for the next night. If your OCR service is shared with other
+  work, keep these hours to its quiet time.
+- **How much document text a request carries:** every AI request carries at most the set number
+  of tokens of received documents (20,000 to begin with; about 4 characters a token), and a
+  workflow that adds the **Letters sent** block at most a further set number for the practice's
+  own letters (8,000 to begin with). The newest
+  documents go in as full text; older ones are listed by date and title, and the request says
+  so. **Whole-history summaries** have their own, larger limit.
+- **Local models:** each Ollama model must run with a context at least as large as the number
+  shown (larger again for a workflow that also uses the Letters sent block) (the server's `OLLAMA_CONTEXT_LENGTH`, or the model's `num_ctx`). Ollama silently cuts
+  anything longer, so a smaller context loses the end of the request.
+- **Preview:** shows what a document block would carry for one patient (each document's form,
+  date, title and size) without sending anything. The text itself isn't shown. For the
+  medication changes and procedures blocks it lists each medicine or procedure with how many
+  entries it has.
+
+What the documents say stays for the doctor to check against Best Practice.
+
+## Document enrichment {#document-store-enrichment}
+
+On the Document store tab. When **Enrich documents** is on, a **local** model reads each stored
+document once and notes what the document states:
+- a few summary lines in its own words;
+- a clinical content score from 1 to 5, and whether it is administrative;
+- the medication changes, diagnoses, problems, procedures, follow-up and negatives it states,
+  each with the words it came from.
+
+MedUI then checks the reply against the document:
+- an item whose words can't be found in the document is dropped;
+- medicines given only during a hospital stay are dropped;
+- a summary whose figures aren't in the document is held back.
+
+The result is kept encrypted for as long as Best Practice keeps the document.
+
+- **Off by default.** Off, no model is asked anything, and the store reads documents as before.
+- **Pipeline:** a **[CLS]** pipeline, made in Pipeline Designer. Its prompt, model and settings
+  are used, and a change there is picked up within a minute. Only a pipeline whose model is
+  local can run, and the model needs its context length set (Setup → Models). Document text is
+  never sent to a cloud model. Changing the prompt or model makes documents whose text is still
+  stored eligible again.
+- **Hours:** enrichment runs only between these times, and only when nothing is waiting to be
+  read, one document at a time. Keep it to hours when the local model isn't needed for other work.
+- **What you see:**
+  - the model in use and how many documents are waiting;
+  - results so far, by outcome (ok, review, withheld, truncated, no content, failed);
+  - the reader's enrichment state.
+
+  A reason is shown if enrichment can't run.
+- **Not used in AI requests yet.** The summaries will replace titles for older documents only
+  once a doctor has reviewed a sample (see [Reviewing enrichments](#document-store-review)).
+
+The results report what a document states. They are not a record of the patient: Best Practice
+stays the record, and the doctor checks what matters against it.
+
+## Reviewing enrichments {#document-store-review}
+
+**Review enrichments** on the Document store tab opens a page for checking enrichments made from
+real documents, before any summary is used in an AI request.
+
+- **Pick a sample of 50.** MedUI takes enrichments made with the current prompt and model, in turn
+  from scans, letters, filed reports and inbox reports. Another sample can be picked once this
+  one is finished.
+- **For each document:**
+  - **Left:** the stored text, with its title and date as Best Practice lists them now.
+  - **Right:** the summary and the items. Click an item's quoted words to find them in the text.
+- **You mark:**
+  - **the summary:** right, minor errors, wrong, or invented content (it states something the
+    document doesn't). For a "no clinical content" result: right, or wrong (it has clinical
+    content).
+  - **each item:** right, wrong detail (the document says it, but a drug, dose, change, date or
+    label is wrong), or not in the document;
+  - **items missed:** how many the document states that aren't listed.
+
+  **All good** finishes the document in one click: whatever you haven't marked counts as right,
+  and missed as 0 unless you entered a number. So when something is wrong, mark just that (or
+  enter the missed count) and press **All good**. **Save and next** checks that everything is
+  marked and outlines what isn't; **Save** keeps a half-finished document.
+- **Best Practice is asked first.** A document it no longer offers is skipped and not shown.
+- **What is kept:** only the marks and counts, with who reviewed and when. No text.
+- **The counts at the top:**
+  - invented medicine changes, diagnoses or summary content (to pass, this must be 0);
+  - items missed, as a share of the items the documents state;
+  - marks by list.
+
+  You decide whether the missed rate is acceptable.
+
 ## Maintenance {#maintenance}
 
 The tab has two parts, each with its own **Save**: the privacy switches, then data retention
@@ -186,3 +307,26 @@ with **Purge** under it.
   older ones when you choose (it can't be undone; keep backups). An AI run record that a chat, care plan, patient message
   or other record still refers to is kept, so that record keeps its AI detail; the page says how
   many were kept.
+
+## App Monitor {#app-monitor}
+
+**App Monitor** (under Monitor, at the foot of the tabs) shows how MedUI's background work is
+going. It has no dot: there is nothing to set up. The figures are worked out when the tab opens;
+open it again to refresh. It shows counts and times only, never a patient or a document.
+
+**Documents** covers the document store:
+
+- **Reader:** each computer running the reader (the worker service) and when it last reported.
+  It reports every few seconds while it runs, and restarts itself every 24 hours as planned.
+- **Queue:** documents waiting to be read, by why they were asked for (an opened document, an
+  opened patient, a whole history, the overnight prefill), with the oldest request's age.
+- **Summaries:** whether summarising is on and inside its hours, and how many documents wait
+  for a summary.
+- **The table:** for the last 24 hours, 7 days, 30 days and year: documents read (and how many
+  by OCR, with the median time), documents that couldn't be read or were too large, patients,
+  documents summarised (with the median time), failed summaries, summaries for review or
+  withheld, and the model's working time. A period longer than the store has been running is
+  marked * and shows the same figures as the shorter one.
+
+Amber marks something to look at: a reader not seen for over 2 minutes (check its service), a
+request waiting over an hour, or more than 2% of the last 24 hours' summaries failed.

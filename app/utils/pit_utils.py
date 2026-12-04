@@ -14,12 +14,71 @@ Public API:
 """
 import os
 import re
+import unicodedata
 from datetime import datetime
 
 from flask import current_app
 
 from app.models.system_setting import SystemSetting
 from app.repositories.patient_repository import _format_clinical_age
+
+
+# Best Practice reads PIT files as Windows-1252 (ADR-194). A character it can't hold becomes a
+# plain stand-in, never a '?' run or the garbled 'â€”' a UTF-8 file gave.
+_STAND_INS = {
+    '\u2265': '>=', '\u2264': '<=', '\u2260': '!=', '\u2192': '->', '\u2190': '<-',
+    '\u2194': '<->', '\u21d2': '=>', '\u2212': '-', '\u2011': '-', '\u2010': '-',
+    '\u2248': '~', '\u221e': 'infinity', '\u2713': 'v', '\u2714': 'v', '\u2717': 'x',
+    '\u2718': 'x', '\u00a0': ' ', '\u202f': ' ', '\u2009': ' ', '\u200b': '', '\u200c': '',
+    '\u200d': '', '\ufeff': '', '\u2028': ' ', '\u2029': ' ',
+}
+
+
+def _stand_in(ch: str) -> str:
+    """Plain text for a character Windows-1252 can't hold."""
+    if ch in _STAND_INS:
+        return _STAND_INS[ch]
+    plain = unicodedata.normalize('NFKD', ch).encode('ascii', 'ignore').decode('ascii')
+    if plain:
+        return plain
+    return '' if unicodedata.category(ch) in ('So', 'Sk', 'Cf', 'Mn') else '?'
+
+
+def to_cp1252(text: str) -> str:
+    """The text with every character Windows-1252 can hold kept, and the rest replaced by a
+    plain stand-in, so writing it as Windows-1252 never fails or garbles."""
+    out = []
+    for ch in text or '':
+        try:
+            ch.encode('cp1252')
+            out.append(ch)
+        except UnicodeEncodeError:
+            out.append(_stand_in(ch))
+    return ''.join(out)
+
+
+def _rtf_escape_non_ascii(text: str) -> str:
+    """RTF escapes for everything outside plain ASCII, so the RTF is ASCII whatever encoding it
+    is read in: \\'hh for a Windows-1252 character, \\uN? (with a plain fallback) otherwise."""
+    out = []
+    for ch in text:
+        o = ord(ch)
+        if o < 128:
+            out.append(ch)
+            continue
+        try:
+            out.append("\\'%02x" % ch.encode('cp1252')[0])
+            continue
+        except UnicodeEncodeError:
+            pass
+        fallback = (_stand_in(ch) or '?')[:1] or '?'
+        if fallback in '\\{}':
+            fallback = '?'
+        units = [o] if o <= 0xFFFF else [0xD800 + ((o - 0x10000) >> 10), 0xDC00 + ((o - 0x10000) & 0x3FF)]
+        for i, u in enumerate(units):
+            # \uN takes a signed 16-bit number; one fallback character follows (\uc1)
+            out.append('\\u%d%s' % (u - 65536 if u > 32767 else u, fallback if i == len(units) - 1 else '?'))
+    return ''.join(out)
 
 
 def text2rtf(textstring: str) -> str:
@@ -39,7 +98,7 @@ def text2rtf(textstring: str) -> str:
             line = '-' * 75
         processed.append(line)
 
-    rtf_body = '\\par '.join(processed)
+    rtf_body = _rtf_escape_non_ascii('\\par '.join(processed))
     rtf = (
         '{\\rtf1\\ansi\\deff0'
         '{\\fonttbl{\\f0\\fnil\\fcharset0 Arial;}}'
@@ -169,8 +228,9 @@ def pit_delivery(internal_id: int | str, pit_content: str,
         filename  = f'{patient_name}_COMMS_{timestamp}.pit'
         filepath  = os.path.join(directory, filename)
 
-        with open(filepath, 'w', newline='\r\n', encoding='utf-8') as fh:
-            fh.write(pit_content)
+        # Windows-1252, as Best Practice reads PIT files (ADR-194); the RTF body is ASCII already.
+        with open(filepath, 'w', newline='\r\n', encoding='cp1252') as fh:
+            fh.write(to_cp1252(pit_content))
 
         current_app.logger.info('PIT file written: %s', filepath)
         return True

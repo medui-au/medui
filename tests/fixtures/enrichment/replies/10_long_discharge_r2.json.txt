@@ -1,0 +1,218 @@
+{
+  "no_clinical_content": false,
+  "document_type": "discharge summary",
+  "author_role": "Resident, General Surgery",
+  "summary": "81-year-old woman admitted for right intracapsular fractured neck of femur.\nRight hip hemiarthroplasty performed on 15/10/2026.\nHospital-acquired urinary tract infection (E. coli) treated with antibiotics.\nDelirium and hyponatraemia resolved by discharge.\nDischarged to home with community nursing.",
+  "clinical_score": 5,
+  "administrative": false,
+  "medication_changes": [
+    {
+      "drug": "apixaban",
+      "change": "withheld",
+      "setting": "in_hospital",
+      "date_stated": "",
+      "detail": "withheld for 48 hours",
+      "evidence": "apixaban was withheld for 48 hours"
+    },
+    {
+      "drug": "apixaban",
+      "change": "restarted",
+      "setting": "in_hospital",
+      "date_stated": "",
+      "detail": "restarted on day 4 post-operatively",
+      "evidence": "Apixaban was restarted on day 4"
+    },
+    {
+      "drug": "gentamicin",
+      "change": "started",
+      "setting": "in_hospital",
+      "date_stated": "",
+      "detail": "IV gentamicin for 2 doses",
+      "evidence": "treated with IV gentamicin for 2 doses"
+    },
+    {
+      "drug": "trimethoprim",
+      "change": "started",
+      "setting": "in_hospital",
+      "date_stated": "",
+      "detail": "oral trimethoprim 300 mg nightly for 5 days",
+      "evidence": "oral trimethoprim 300 mg nightly for 5 days"
+    },
+    {
+      "drug": "Hydrochlorothiazide",
+      "change": "stopped",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "ceased",
+      "evidence": "Hydrochlorothiazide 25 mg was ceased"
+    },
+    {
+      "drug": "Cholecalciferol",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "1000 units daily",
+      "evidence": "Cholecalciferol 1000 units daily was started"
+    },
+    {
+      "drug": "Metoprolol tartrate",
+      "change": "continued",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "25 mg twice daily",
+      "evidence": "Metoprolol tartrate 25 mg twice daily continued"
+    },
+    {
+      "drug": "Paracetamol",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "1 g four times daily regular",
+      "evidence": "Paracetamol 1 g four times daily regular"
+    },
+    {
+      "drug": "Oxycodone immediate release",
+      "change": "stopped",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "not being supplied on discharge",
+      "evidence": "it is not being supplied on discharge"
+    },
+    {
+      "drug": "High-protein supplement",
+      "change": "started",
+      "setting": "on_discharge_or_ongoing",
+      "date_stated": "",
+      "detail": "twice daily",
+      "evidence": "high-protein supplements twice daily started"
+    }
+  ],
+  "diagnoses_stated": [
+    {
+      "term": "Right intracapsular fractured neck of femur",
+      "new": true,
+      "date_stated": "",
+      "evidence": "Right intracapsular fractured neck of femur"
+    },
+    {
+      "term": "Hospital-acquired urinary tract infection (E. coli)",
+      "new": true,
+      "date_stated": "",
+      "evidence": "Hospital-acquired urinary tract infection (E. coli)"
+    },
+    {
+      "term": "Delirium",
+      "new": true,
+      "date_stated": "",
+      "evidence": "Delirium, multifactorial, resolved by discharge"
+    },
+    {
+      "term": "Hyponatraemia",
+      "new": true,
+      "date_stated": "",
+      "evidence": "Hyponatraemia, likely thiazide-related, corrected"
+    },
+    {
+      "term": "Atrial fibrillation",
+      "new": false,
+      "date_stated": "",
+      "evidence": "Atrial fibrillation, on apixaban"
+    },
+    {
+      "term": "Hypertension",
+      "new": false,
+      "date_stated": "",
+      "evidence": "Hypertension"
+    },
+    {
+      "term": "Osteoarthritis of both knees",
+      "new": false,
+      "date_stated": "",
+      "evidence": "Osteoarthritis of both knees"
+    },
+    {
+      "term": "Breast cancer",
+      "new": false,
+      "date_stated": "2011",
+      "evidence": "Breast cancer 2011, treated with surgery"
+    }
+  ],
+  "problems": [
+    {
+      "term": "Delirium",
+      "status": "resolved",
+      "date_stated": "",
+      "evidence": "Delirium, multifactorial, resolved by discharge"
+    },
+    {
+      "term": "Hyponatraemia",
+      "status": "resolved",
+      "date_stated": "",
+      "evidence": "Hyponatraemia, likely thiazide-related, corrected"
+    },
+    {
+      "term": "Hospital-acquired urinary tract infection (E. coli)",
+      "status": "resolved",
+      "date_stated": "",
+      "evidence": "Hospital-acquired urinary tract infection (E. coli), treated"
+    }
+  ],
+  "procedures_stated": [
+    {
+      "term": "Right hip hemiarthroplasty",
+      "when": "done",
+      "evidence": "Right hip hemiarthroplasty, 15/10/2026, uncomplicated"
+    },
+    {
+      "term": "Indwelling urinary catheter",
+      "when": "done",
+      "evidence": "Indwelling urinary catheter 15/10 to 20/10/2026"
+    },
+    {
+      "term": "DXA scan",
+      "when": "recommended",
+      "evidence": "a DXA scan was not done in hospital"
+    },
+    {
+      "term": "X-ray of the right hip",
+      "when": "booked",
+      "evidence": "Orthopaedic fracture clinic in 6 weeks with an X-ray"
+    }
+  ],
+  "follow_up_stated": [
+    {
+      "what": "GP review",
+      "when": "within 1 week",
+      "evidence": "GP review within 1 week"
+    },
+    {
+      "what": "Orthopaedic fracture clinic",
+      "when": "in 6 weeks",
+      "evidence": "Orthopaedic fracture clinic in 6 weeks"
+    },
+    {
+      "what": "Repeat cognitive screening",
+      "when": "in 3 months",
+      "evidence": "Repeat cognitive screening by the GP in 3 months"
+    },
+    {
+      "what": "Falls clinic referral",
+      "when": "",
+      "evidence": "Falls clinic referral sent"
+    }
+  ],
+  "negatives_stated": [
+    {
+      "term": "dementia",
+      "evidence": "No diagnosis of dementia has been made"
+    },
+    {
+      "term": "heart failure",
+      "evidence": "No signs of heart failure"
+    },
+    {
+      "term": "CT brain",
+      "evidence": "No CT brain was required"
+    }
+  ]
+}

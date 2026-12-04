@@ -13,12 +13,12 @@
 #   bp                   set the Best Practice connection in .env, then reload and check it
 #   bp-check             check the Best Practice login: reachable, and read-only?
 #   bp-clear             remove the Best Practice connection (an install without BP)
-#   features [KEY=on|off ...]   optional features (OCR, AI, messaging, PIT export), then reload
+#   features [KEY=on|off ...]   optional features (OCR, AI, messaging, PIT export, document store), then reload
 #   https [options]      HTTPS for workstations: runs ./install.sh --https [options]
 #   backup               back up the database, .env, app data and HTTPS folder now
 #   backups              list the backups
 #   upgrade [options]    ./upgrade.sh --dry-run, then (after a yes) ./upgrade.sh [options]
-#   logs [-f]            the app's last 200 log lines; -f follows them
+#   logs [-f] [worker]   the app's last 200 log lines (worker: the document store's reader); -f follows them
 #   admin                add a local administrator
 #   password             set a new password for a local administrator
 #   seeds                show seeded prompt and workflow updates, then apply them after a yes
@@ -79,6 +79,7 @@ running() { compose_q ps --status running --services 2>/dev/null | grep -qx "$1"
 profiles() {   # the profiles this installation uses
   local p=(--profile app)
   has_container liteparse && p+=(--profile ocr)
+  has_container worker && p+=(--profile docstore)
   [ -n "$HTTPS_MODE" ] && p+=(--profile https)
   has_container bpsql && p+=(--profile demo)
   printf '%s\n' "${p[@]}"
@@ -115,7 +116,7 @@ cmd_status() {
   say "MedUI $(version) — installation '$PROJECT' in $APP_DIR"
   ok "Code: $(git log -1 --format='%h %s' 2>/dev/null || echo 'not a git checkout') ($(git symbolic-ref -q --short HEAD 2>/dev/null || echo 'no branch'))"
   local s
-  for s in db bpsql liteparse app caddy; do
+  for s in db bpsql liteparse app worker caddy; do
     if running "$s"; then ok "$s: running"
     elif has_container "$s"; then warn "$s: stopped"
     fi
@@ -134,7 +135,7 @@ cmd_status() {
   else ok "HTTPS for workstations: off (MedUI is reachable from this computer only)"; fi
   local f on=()
   [ "$(env_get OCR_ENABLED)" != false ] && on+=(OCR)       # on unless .env says off
-  for f in AI_ENABLED MESSAGING_ENABLED PIT_EXPORT_ENABLED PATIENT_API_ENABLED; do
+  for f in AI_ENABLED MESSAGING_ENABLED PIT_EXPORT_ENABLED DOCUMENT_STORE_ENABLED PATIENT_API_ENABLED; do
     [[ "$(env_get $f)" =~ ^(1|true|yes)$ ]] && on+=("${f%_ENABLED}")
   done
   ok "Optional features on: ${on[*]:-none}"
@@ -155,7 +156,7 @@ cmd_start() {
   local svcs=(db) p; mapfile -t p < <(profiles)
   has_container bpsql && svcs+=(bpsql)
   has_container liteparse && svcs+=(liteparse)
-  svcs+=(app); [ -n "$HTTPS_MODE" ] && svcs+=(caddy)
+  svcs+=(app); has_container worker && svcs+=(worker); [ -n "$HTTPS_MODE" ] && svcs+=(caddy)
   compose "${p[@]}" up -d --wait "${svcs[@]}" || die "Couldn't start. See: ./medui.sh logs"
   wait_health
 }
@@ -163,6 +164,7 @@ cmd_start() {
 cmd_stop() {
   say "Stop MedUI"
   local svcs=(app) p; mapfile -t p < <(profiles)
+  has_container worker && svcs+=(worker)
   [ -n "$HTTPS_MODE" ] && svcs+=(caddy)
   if [ "${1:-}" = --all ]; then has_container liteparse && svcs+=(liteparse); has_container bpsql && svcs+=(bpsql); svcs+=(db); fi
   compose "${p[@]}" stop "${svcs[@]}"
@@ -171,11 +173,20 @@ cmd_stop() {
   return 0
 }
 
-cmd_restart() { say "Restart the app"; compose --profile app restart app; wait_health; }
+app_svcs() {   # the app, and the document store's reader where it is switched on
+  printf '%s\n' app; has_container worker && printf '%s\n' worker; return 0
+}
+
+cmd_restart() {
+  say "Restart the app"
+  local s; mapfile -t s < <(app_svcs)
+  compose --profile app --profile docstore restart "${s[@]}"; wait_health
+}
 
 cmd_reload() {
   say "Recreate the app so it reads .env again"
-  compose --profile app up -d --force-recreate --wait app || die "Couldn't start. See: ./medui.sh logs"
+  local s; mapfile -t s < <(app_svcs)
+  compose --profile app --profile docstore up -d --force-recreate --wait "${s[@]}" || die "Couldn't start. See: ./medui.sh logs"
   wait_health
 }
 
@@ -263,11 +274,12 @@ cmd_bp_clear() {
   cmd_reload
 }
 
-FEATURES=(OCR_ENABLED AI_ENABLED MESSAGING_ENABLED PIT_EXPORT_ENABLED)
+FEATURES=(OCR_ENABLED AI_ENABLED MESSAGING_ENABLED PIT_EXPORT_ENABLED DOCUMENT_STORE_ENABLED)
 FEATURE_TEXT=("OCR: text from scanned documents (LiteParse, on this computer)"
               "AI: assistant, scribe, chatbots, workflows (choose models in Setup)"
               "Messaging: email and SMS to patients (set up in Setup)"
-              "PIT file export")
+              "PIT file export"
+              "Document store: read each patient's documents once and keep the text (needs OCR; a reader runs beside the app)")
 cmd_features() {
   say "Optional features"
   local i k v changes=()
@@ -303,6 +315,11 @@ cmd_features() {
       OCR_ENABLED=true)
         has_container liteparse || warn "The first OCR build downloads and compiles LiteParse: allow several minutes."
         compose --profile ocr up -d --build --wait liteparse || warn "OCR didn't start: ./medui.sh logs, and docs/ocr.md" ;;
+      # The document store's reader follows its switch the same way (the app's image; nothing to build).
+      DOCUMENT_STORE_ENABLED=false) has_container worker && compose --profile docstore rm -sf worker ;;
+      DOCUMENT_STORE_ENABLED=true)
+        [ "$(env_get OCR_ENABLED)" = false ] && warn "OCR is off: the reader can store only documents that hold their own text."
+        compose --profile docstore up -d worker || warn "The reader didn't start: ./medui.sh logs worker" ;;
     esac
   done
   cmd_reload
@@ -363,9 +380,11 @@ cmd_upgrade() {
   show ./upgrade.sh --yes "$@"
 }
 
-cmd_logs() {
-  if [ "${1:-}" = -f ]; then compose --profile app logs -f --tail 50 app
-  else compose --profile app logs --tail 200 app; fi
+cmd_logs() {   # ./medui.sh logs [-f] [worker]
+  local f=() svc=app a
+  for a in "$@"; do case "$a" in -f) f=(-f) ;; worker) svc=worker ;; esac; done
+  if [ ${#f[@]} -gt 0 ]; then compose --profile app --profile docstore logs -f --tail 50 "$svc"
+  else compose --profile app --profile docstore logs --tail 200 "$svc"; fi
   echo "  Logs can hold details of patients' records: describe a problem by its shape, don't paste logs (AGENTS.md)."
 }
 
@@ -586,7 +605,7 @@ cmd_use() {
       "${DOCKER[@]}" ps -q --filter "label=com.docker.compose.project=$name" \
         --filter label=com.docker.compose.service=bpsql | grep -q . && also=(--profile demo bpsql)
       show "${DOCKER[@]}" compose -p "$name" --project-directory "$folder" -f "$folder/compose.yaml" \
-        --profile app --profile https stop app caddy "${also[@]}" ;;
+        --profile app --profile docstore --profile https stop app worker caddy "${also[@]}" ;;
     esac
   done < <(medui_installs)
   cmd_start
@@ -652,7 +671,7 @@ cmd_remove() {
 
   local had_https="$HTTPS_MODE" root=""
   [ "$HTTPS_MODE" = ca ] && root=1
-  compose --profile app --profile ocr --profile https --profile demo down -v --rmi local \
+  compose --profile app --profile ocr --profile docstore --profile https --profile demo down -v --rmi local \
     || die "Docker couldn't remove everything (above). The folder is kept: run ./medui.sh remove again."
   local left
   left="$("${DOCKER[@]}" ps -aq --filter "label=com.docker.compose.project=$PROJECT"; "${DOCKER[@]}" volume ls -q --filter "label=com.docker.compose.project=$PROJECT")"
@@ -717,13 +736,13 @@ cmd_support() {
   echo "  OS:      $(. /etc/os-release; echo "$PRETTY_NAME")$(is_wsl && echo ', WSL2')"
   echo "  Docker:  $("${DOCKER[@]}" version --format '{{.Server.Version}}' 2>/dev/null), compose $("${DOCKER[@]}" compose version --short 2>/dev/null)"
   local s
-  for s in db bpsql liteparse app caddy; do
+  for s in db bpsql liteparse app worker caddy; do
     has_container "$s" && echo "  $s: $(compose_q ps -a --format '{{.State}} {{.Status}}' "$s" 2>/dev/null | head -1)"
   done
   echo "  Health:  $(health || echo 'no answer')"
   echo "  Demo installation: ${DEMO:+yes}${DEMO:-no}"
   echo "  BP set:  $(env_has BPSDB_URI || env_has BPSDB_HOST BPSDB_USER BPSDB_PASSWORD && echo yes || echo no);  HTTPS: ${HTTPS_MODE:-off}"
-  echo "  Features: AI=$(env_get AI_ENABLED) MESSAGING=$(env_get MESSAGING_ENABLED) PIT=$(env_get PIT_EXPORT_ENABLED)"
+  echo "  Features: AI=$(env_get AI_ENABLED) MESSAGING=$(env_get MESSAGING_ENABLED) PIT=$(env_get PIT_EXPORT_ENABLED) DOCUMENT_STORE=$(env_get DOCUMENT_STORE_ENABLED)"
   pit_paths; echo "  PIT share: $( [ -n "$(pit_fstab_share)" ] && echo 'in fstab' || echo 'none'), $(pit_mounted && echo mounted || echo 'not mounted'), PIT_HOST_DIR $( [ "$(env_get PIT_HOST_DIR)" = "$PIT_MNT" ] && echo 'matches' || echo 'differs')"
   echo "  Add: the step, what was expected, what happened (AGENTS.md: reporting a problem)."
 }
@@ -738,7 +757,7 @@ MENU=(
   bp       "Best Practice connection: set it, then check"
   bp-check "Best Practice: check the login is read-only"
   bp-clear "Best Practice: remove the connection"
-  features "Optional features: AI, messaging, PIT export"
+  features "Optional features: AI, messaging, PIT export, document store"
   https    "Open MedUI to workstations (HTTPS)"
   backup   "Back up now"
   backups  "List backups"
