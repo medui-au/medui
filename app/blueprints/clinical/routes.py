@@ -172,8 +172,10 @@ def api_medications(patient_id: int):
 def med_mapping_popup(patient_id: int, product_id: int):
     if not current_user.has_level(7):
         abort(403)
-    from app.services.drug_mapping_service import get_mapping
+    from app.services.drug_mapping_service import get_mapping, get_starter
     existing   = get_mapping(product_id)
+    # Not yet approved here: an unapproved starter-list row fills the form, to be checked.
+    starter    = None if existing else get_starter(product_id)
     brand_name = request.args.get('name', '')
     # If there's an approved mapping with no ATC code, try to fetch one via
     # the generic name — this succeeds where the original brand lookup missed it.
@@ -184,7 +186,7 @@ def med_mapping_popup(patient_id: int, product_id: int):
     return render_template(
         'clinical/_sections/drug_mapping_popup.html',
         patient_id=patient_id, product_id=product_id,
-        brand_name=brand_name, existing=existing,
+        brand_name=brand_name, existing=existing, starter=starter,
         suggested_atc=suggested_atc,
     )
 

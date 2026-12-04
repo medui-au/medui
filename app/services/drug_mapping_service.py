@@ -16,6 +16,15 @@ def get_mapping(product_id: int) -> DrugMapping | None:
     return DrugMapping.query.filter_by(product_id=product_id, approved=True).first()
 
 
+def get_starter(product_id: int) -> DrugMapping | None:
+    """An unapproved row for a PRODUCTID (MedUI's starter list), or None.
+
+    Never used as a mapping: it only fills the approval popup, for an
+    administrator to check before approving.
+    """
+    return DrugMapping.query.filter_by(product_id=product_id, approved=False).first()
+
+
 def approve(product_id: int, brand_name: str, generic_name: str,
             atc_code: str, user_id: int) -> DrugMapping:
     """Create or update an approved mapping for the given product_id."""

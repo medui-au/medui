@@ -3,6 +3,16 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.65.0 — public pre-release (December 2026)
+
+**Upgrade from 0.64.1**: `./upgrade.sh`.
+
+- **Medicine names from the starter list**: an administrator's mapping form for a medication
+  (beside it on the patient page) is filled with the generic name and ATC code from MedUI's
+  starter list (the optional reference data) when the product is on it, marked "From MedUI's
+  starter list: check before approving"; otherwise it asks the PBS listing as before. A starter
+  row is used only once approved. See the patient record help, "Medicine names".
+
 ## 0.64.1 — public pre-release (December 2026)
 
 **Upgrade from 0.64.0**: `./upgrade.sh`.

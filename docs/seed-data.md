@@ -131,8 +131,10 @@ identity and delivery settings before activating them. Practice-specific phone,
 website and facility references have been removed or generalised.
 
 Drug approvals are deliberately reset. Review and approve mappings through the
-application before they are used by its approved-mapping lookup. Existing local
-approvals are preserved on reruns.
+application before they are used by its approved-mapping lookup: an administrator opens a
+medication's mapping form on the patient page, which is filled from the seeded row and marked
+"From MedUI's starter list: check before approving". Existing local approvals are preserved
+on reruns.
 
 Vaccine/risk tables have no approval flag in the existing app. **Importing the
 optional reference package makes those tables available to the eligibility

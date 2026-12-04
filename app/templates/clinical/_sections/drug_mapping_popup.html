@@ -9,21 +9,23 @@
   <p class="text-xs text-muted" style="margin-bottom:0.15rem;">Brand / MIMS name</p>
   <p class="fw-500" style="margin-bottom:var(--space-3);">{{ brand_name }}</p>
 
-  {% if not existing %}
+  {% if starter %}
+  <p class="text-xs text-muted" style="margin-bottom:var(--space-2);">From MedUI's starter list: check before approving.</p>
+  {% elif not existing %}
   <p id="pbs-spinner" class="text-xs text-muted" style="margin-bottom:var(--space-2);">Looking up PBS…</p>
   {% endif %}
 
   <label style="display:block; margin-bottom:var(--space-2);">
     <span class="text-xs text-muted">Generic name</span>
     <input id="med-generic" type="text" name="generic_name"
-           value="{{ existing.generic_name if existing else '' }}"
+           value="{{ existing.generic_name if existing else (starter.generic_name if starter else '') }}"
            required autofocus style="width:100%;">
   </label>
 
   <label style="display:block; margin-bottom:var(--space-3);">
     <span class="text-xs text-muted">ATC code (optional)</span>
     <input id="med-atc" type="text" name="atc_code"
-           value="{{ existing.atc_code or suggested_atc or '' if existing else '' }}"
+           value="{{ (existing.atc_code or suggested_atc or '') if existing else ((starter.atc_code or '') if starter else '') }}"
            placeholder="e.g. C10AA05" style="width:100%;">
   </label>
 
@@ -34,7 +36,7 @@
   </div>
 </form>
 
-{% if not existing %}
+{% if not existing and not starter %}
 <script>
 (function () {
   var brand = {{ brand_name | tojson }};

@@ -2,7 +2,7 @@
 title: Patient record
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-12-04
+reviewed: 2026-12-05
 related: [results-outside-range, setup]
 ---
 
@@ -225,3 +225,15 @@ radiology reports and copies it to the clipboard, for pasting into a letter or r
 best-guess batch is ticked when it opens; tick or untick any report, or use **Deselect all**
 to start from none. **Copy to Clipboard** puts the selected reports' text on the clipboard;
 a ✓ shows when it is there. Check what you paste.
+
+## Medicine names (administrators) {#medicine-names}
+
+An administrator sees a button beside each current medication that has no generic name
+mapped yet, and a ✓ beside one that has. The button opens a small form: the Best Practice
+product name, its **generic name** and an optional **ATC code**. **Approve** saves the
+mapping, which MedUI then uses for that product wherever it lists medicines by generic name.
+**Skip** closes the form without saving.
+
+The form is filled for you where MedUI can: from MedUI's starter list when the product is on
+it (the form says so), otherwise from the PBS public listing. Either way it is a suggestion:
+check the generic name and code against the product before approving.
