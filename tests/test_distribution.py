@@ -253,7 +253,7 @@ def test_portable_seed_package():
     from app.services.seed_service import load_admin_lists
     labels = load_admin_lists()['identifier_labels']
     assert labels['columns'] == ['label', 'shape', 'active', 'note']
-    assert len(labels['rows']) == 17 and all(r['active'] == 'true' for r in labels['rows'])
+    assert len(labels['rows']) == 18 and all(r['active'] == 'true' for r in labels['rows'])
     assert {'UR', 'URN', 'MRN', 'Accession', 'Patient ID'} <= {r['label'] for r in labels['rows']}
 
 
@@ -289,7 +289,7 @@ def test_seed_install_rollback_preservation_and_links(installed_app):
         assert DrugMapping.query.count() == 0
         assert not inspect(db.engine).has_table('mapdata_vaccine_mapping')
         # The identifier labels come with the starter install, and redaction uses them.
-        assert MappingTable.query.filter_by(name='identifier_labels').one().row_count == 17
+        assert MappingTable.query.filter_by(name='identifier_labels').one().row_count == 18
         from app.services import redaction_core, redaction_service
         redaction_core.forget()
         assert redaction_service.RedactionService.redact_identifier_labels(
@@ -300,7 +300,7 @@ def test_seed_install_rollback_preservation_and_links(installed_app):
         db.session.commit()
         result = install_seeds(include_reference_data=True)
         assert result['drug_mappings']['added'] == 402
-        unredacted = {'PII Erasure'}
+        unredacted = {'PII Erasure', 'Document Enrichment (local)'}
         for pipeline in Pipeline.query.all():
             assert pipeline.status == PipelineStatus.draft
             assert pipeline.redaction_policy == (
@@ -331,12 +331,12 @@ def test_seed_install_rollback_preservation_and_links(installed_app):
         assert all(v['added'] == 0 for v in result.values())
         assert prompt.prompt_text == 'Locally customised prompt' and not prompt.is_active
         assert drug.generic_name == 'Local reviewed mapping' and drug.approved
-        assert MappingTable.query.filter_by(name='vaccine_mapping').one().row_count == 57
+        assert MappingTable.query.filter_by(name='vaccine_mapping').one().row_count == 59
         labels = dict(db.session.execute(text('SELECT label, active FROM mapdata_identifier_labels')).all())
-        assert len(labels) == 16 and 'Episode' not in labels and labels['UR'] == 'false'
+        assert len(labels) == 17 and 'Episode' not in labels and labels['UR'] == 'false'
         from app.services.vaccine_eligibility_service import _build_vaccine_lookup, _build_risk_codes_by_disease
         lookup = _build_vaccine_lookup()
-        assert len(lookup) == 57
+        assert len(lookup) == 59
         assert len(_build_risk_codes_by_disease(lookup)) == 2
 
 
@@ -377,9 +377,12 @@ def test_generic_chatbot_seeds():
     assert erasure['steps'][1]['config'] == {'model_default': 'local'}
     assert generic['classifier'] == '[chatbot_generic]' and generic['redaction_policy'] == 'redact_all'
     assert [s['node_type'] for s in generic['steps']] == ['prompt_assembly', 'inference', 'deredaction']
-    # Only the generic chatbot's first stage is unredacted.
+    # Unredacted: only the generic chatbot's first stage and the document store's summaries, both
+    # local-only; the summaries' workflow names no model (the practice chooses a local one).
     assert [p['name'] for p in starter['pipelines'] if p.get('redaction_policy', 'redact_all') != 'redact_all'] \
-        == ['PII Erasure']
+        == ['PII Erasure', 'Document Enrichment (local)']
+    enrich = pipelines['Document Enrichment (local)']
+    assert enrich['classifier'] == '[CLS]' and enrich['steps'][1]['config'] == {}
 
 
 @pytest.mark.parametrize('change, error', [
@@ -717,7 +720,8 @@ def test_seeded_system_prompts_have_a_scope():
     starter = json.loads((Path(__file__).resolve().parents[1] / 'app/seed_assets/starter.json').read_text())
     scopes = {r['name']: r.get('scope_key') for r in starter['system_prompts']}
     assert all(scopes.values())
-    assert {n for n, s in scopes.items() if s == 'none'} == {'PII_Eraser', 'Text Formatting Cleanup'}
+    assert {n for n, s in scopes.items() if s == 'none'} == {'PII_Eraser', 'Text Formatting Cleanup',
+                                                                  'Document Enrichment (JSON)'}
     assert scopes['Consult Notes Normal'] == scopes['Consult Notes Issues List'] == 'scribe'
     assert scopes['Chatbot Generic'] == scopes['Library Assistant'] == 'general'
 

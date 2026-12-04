@@ -2,8 +2,11 @@
 
 Redaction works from each patient's own record without any setup. Optional
 lists, kept in **Admin → Mapping Tables**, add to it. Each is an
-ordinary mapping table: create it with the name shown, then add rows in the
-grid or import a CSV (`identifier_labels` is created for you by `install seeds`). Edits apply within a minute. While a table doesn't exist,
+ordinary mapping table: add rows in the grid or import a CSV. `install seeds`
+creates all five for you, `identifier_labels` and `doc_exclusion_signatures` with
+starting rows and the other three empty
+([seed data](seed-data.md#admin-lists)); on an older installation that lacks one,
+create it with the name shown. Edits apply within a minute. While a table doesn't exist,
 redaction carries on without it and the log notes that it's unavailable.
 
 | Table | What it does | Columns |
@@ -34,8 +37,8 @@ the matching around each label.
   restored in the output: an AI query almost never needs the number, and the
   document still holds it.
 
-`install seeds` creates this table with 17 starting labels, all switched on
-(UR, URN, MRN, Accession, Patient ID, Lab No, Specimen, Client ID and others),
+`install seeds` creates this table with 18 starting labels, all switched on
+(UR, URN, MRN, Accession, Patient ID, Lab No, Specimen, Client ID, Financial ID and others),
 if it doesn't exist yet; see [seed-data.md](seed-data.md#admin-lists). Review them
 for the services your practice deals with. The same labels are in
 [`identifier_labels_seed.csv`](identifier_labels_seed.csv), for importing into a

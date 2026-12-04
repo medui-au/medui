@@ -76,10 +76,11 @@ compose()   { show "${DOCKER[@]}" compose -p "$PROJECT" "$@"; }     # shown
 compose_q() { "${DOCKER[@]}" compose -p "$PROJECT" "$@"; }          # quiet, for looking
 has_container() { compose_q ps -a --services 2>/dev/null | grep -qx "$1"; }
 running() { compose_q ps --status running --services 2>/dev/null | grep -qx "$1"; }
+store_on() { local v; v="$(env_get DOCUMENT_STORE_ENABLED)"; [[ "${v,,}" =~ ^(1|true|yes)$ ]]; }
 profiles() {   # the profiles this installation uses
   local p=(--profile app)
   has_container liteparse && p+=(--profile ocr)
-  has_container worker && p+=(--profile docstore)
+  { store_on || has_container worker; } && p+=(--profile docstore)
   [ -n "$HTTPS_MODE" ] && p+=(--profile https)
   has_container bpsql && p+=(--profile demo)
   printf '%s\n' "${p[@]}"
@@ -139,6 +140,9 @@ cmd_status() {
     [[ "$(env_get $f)" =~ ^(1|true|yes)$ ]] && on+=("${f%_ENABLED}")
   done
   ok "Optional features on: ${on[*]:-none}"
+  if store_on && ! running worker; then
+    warn "Document store: on in .env, but its reader isn't running (./medui.sh start, or ./medui.sh features DOCUMENT_STORE_ENABLED=on)"
+  fi
   if [ -z "$DEMO" ] && [[ " ${on[*]} " == *" PIT_EXPORT "* ]]; then
     pit_paths
     if pit_mounted; then ok "PIT folder: $(pit_fstab_share) mounted, shown to MedUI as /pit"
@@ -156,7 +160,8 @@ cmd_start() {
   local svcs=(db) p; mapfile -t p < <(profiles)
   has_container bpsql && svcs+=(bpsql)
   has_container liteparse && svcs+=(liteparse)
-  svcs+=(app); has_container worker && svcs+=(worker); [ -n "$HTTPS_MODE" ] && svcs+=(caddy)
+  svcs+=(app); store_on && svcs+=(worker); [ -n "$HTTPS_MODE" ] && svcs+=(caddy)
+  worker_follows_env
   compose "${p[@]}" up -d --wait "${svcs[@]}" || die "Couldn't start. See: ./medui.sh logs"
   wait_health
 }
@@ -173,18 +178,29 @@ cmd_stop() {
   return 0
 }
 
-app_svcs() {   # the app, and the document store's reader where it is switched on
-  printf '%s\n' app; has_container worker && printf '%s\n' worker; return 0
+app_svcs() {   # the app, and the document store's reader where .env switches the store on
+  printf '%s\n' app; store_on && printf '%s\n' worker; return 0
+}
+worker_follows_env() {   # .env edited by hand: store off, so the reader goes (on: start adds it)
+  if ! store_on && has_container worker; then
+    ok "DOCUMENT_STORE_ENABLED is off in .env: removing the document store's reader"
+    compose --profile docstore rm -sf worker
+  fi
+  return 0
 }
 
 cmd_restart() {
   say "Restart the app"
   local s; mapfile -t s < <(app_svcs)
+  worker_follows_env
+  # restart doesn't create a container: a reader switched on by hand in .env is started instead
+  if store_on && ! has_container worker; then compose --profile docstore up -d worker; fi
   compose --profile app --profile docstore restart "${s[@]}"; wait_health
 }
 
 cmd_reload() {
   say "Recreate the app so it reads .env again"
+  worker_follows_env
   local s; mapfile -t s < <(app_svcs)
   compose --profile app --profile docstore up -d --force-recreate --wait "${s[@]}" || die "Couldn't start. See: ./medui.sh logs"
   wait_health

@@ -3559,6 +3559,18 @@
       "diseases": "Influenza",
       "generic_name": "Influenza",
       "bpsdb_vaccine_id": 26
+    },
+    {
+      "brand_name": "Vaxzevria",
+      "diseases": "COVID-19",
+      "generic_name": "Covid-19 Viral Vector Vaccine",
+      "bpsdb_vaccine_id": 172
+    },
+    {
+      "brand_name": "Comirnaty Bivalent BA.1",
+      "diseases": "COVID-19",
+      "generic_name": "Covid-19",
+      "bpsdb_vaccine_id": 193
     }
   ],
   "nip_risk_mapping": [

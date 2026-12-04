@@ -175,7 +175,10 @@ it is in use. Nothing is sent off the computer.
   the app; `=off` removes the reader and stops using the store; what it holds stays in the database. **Application
   Setup → Document store** says what is read and when (opening a patient, the appointment book
   overnight), and **Application Setup → App Monitor** shows the reader and the queue. The reader
-  takes OCR time and memory on this computer: watch App Monitor for the first days.
+  takes OCR time and memory on this computer: watch App Monitor for the first days. For stored
+  summaries, choose the seeded **Document Enrichment (local)** workflow and a **local** model with
+  a context long enough for your documents in Application Setup → Document store, then switch
+  summaries on (it reads the documents unredacted, so a cloud model is refused).
 
 ### 5. Turn on AI
 

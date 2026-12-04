@@ -101,13 +101,17 @@ compose exec -T db sh -c 'pg_isready -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   || die "The database isn't accepting connections. See: docker compose -p $PROJECT logs db"
 OCR=0
 compose ps --services 2>/dev/null | grep -qx liteparse && OCR=1
-WORKER=0      # the document store's reader (DOCUMENT_STORE_ENABLED=true): runs the app's image
+# The document store's reader (the app's image): stopped around the database step if it exists,
+# and afterwards it follows .env (DOCUMENT_STORE_ENABLED), whether or not it existed before.
+WORKER=0; WORKER_ON=0
 compose ps -a --services 2>/dev/null | grep -qx worker && WORKER=1
+DS="$(env_get DOCUMENT_STORE_ENABLED)"; DS="${DS//[\"\']/}"   # as the app reads it: quotes off, any case
+[[ "${DS,,}" =~ ^(1|true|yes)$ ]] && WORKER_ON=1
 HTTPS=0
 [ -n "$(env_get HTTPS_MODE)" ] && HTTPS=1
 FREE_GB=$(( $(df -Pk "$APP_DIR" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
 [ "$FREE_GB" -ge 3 ] || die "Only ${FREE_GB} GB free here; the backup and new image need about 3 GB."
-ok "Project '$PROJECT', MedUI on port $APP_PORT, database running$([ "$OCR" = 1 ] && echo ", OCR installed")$([ "$WORKER" = 1 ] && echo ", document store reader")$([ "$HTTPS" = 1 ] && echo ", HTTPS"), ${FREE_GB} GB free"
+ok "Project '$PROJECT', MedUI on port $APP_PORT, database running$([ "$OCR" = 1 ] && echo ", OCR installed")$([ "$WORKER_ON" = 1 ] && echo ", document store on")$([ "$HTTPS" = 1 ] && echo ", HTTPS"), ${FREE_GB} GB free"
 
 # ---- 2. what changes ----------------------------------------------------------------------------------------------
 say "2. Versions"
@@ -196,7 +200,7 @@ To put the previous version back (database, code and image), from $APP_DIR:
   ${DOCKER[*]} compose -p $PROJECT exec -T db sh -c 'pg_restore -U "\$POSTGRES_USER" -d "\$POSTGRES_DB" --exit-on-error --no-owner --no-acl' < $BACKUP_DIR/medui.dump
   git checkout $PREV_REF && git reset --hard $PREV_COMMIT
   ${DOCKER[*]} image tag $PROJECT-app:previous $PROJECT-app:latest
-  ${DOCKER[*]} compose -p $PROJECT --profile app up -d --wait app$([ "$WORKER" = 1 ] && echo "
+  ${DOCKER[*]} compose -p $PROJECT --profile app up -d --wait app$([ "$WORKER_ON" = 1 ] && echo "
   ${DOCKER[*]} compose -p $PROJECT --profile docstore up -d worker")$([ "$HTTPS" = 1 ] && echo "
   ${DOCKER[*]} compose -p $PROJECT --profile app --profile https up -d caddy")
 The first two commands replace the database with the backup taken at the start of this
@@ -292,7 +296,8 @@ STAGE="start"
 say "8. Start MedUI"
 [ "$OCR" = 1 ] && compose_run --profile ocr up -d --wait liteparse
 compose_run --profile app up -d --wait app
-[ "$WORKER" = 1 ] && compose_run --profile docstore up -d worker      # on the new image
+if [ "$WORKER_ON" = 1 ]; then compose_run --profile docstore up -d worker      # on the new image
+elif [ "$WORKER" = 1 ]; then compose_run --profile docstore rm -sf worker; fi  # .env says off
 [ "$HTTPS" = 1 ] && compose_run --profile app --profile https up -d caddy
 if [ "$DRY" = 0 ]; then
   HEALTH=""

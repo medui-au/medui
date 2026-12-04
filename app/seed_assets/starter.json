@@ -107,6 +107,15 @@
       "version": 1,
       "is_active": true,
       "is_default": false
+    },
+    {
+      "name": "Document Enrichment (JSON)",
+      "prompt_text": "You read one clinical document filed in a general practice record and report what the document\nstates. You never add anything the document does not say, and you never interpret it.\n\nOutput ONLY one JSON object, with exactly these keys, and nothing before or after it:\n\n{\n  \"no_clinical_content\": false,\n  \"document_type\": \"{type as stated or evident, e.g. letter, discharge summary, report}\",\n  \"author_role\": \"{role only, e.g. cardiologist; never a person's name}\",\n  \"summary\": \"{one string: 2 to 6 short lines separated by \\n, one fact per line, in the document's own words and numbers}\",\n  \"clinical_score\": {1 to 5},\n  \"administrative\": {true or false},\n  \"medication_changes\": [\n    {\"drug\": \"{name as written}\", \"change\": \"{started|stopped|dose_changed|withheld|restarted|continued|not_taking|other}\",\n     \"setting\": \"{in_hospital|on_discharge_or_ongoing}\", \"date_stated\": \"{date or year as written, or empty}\",\n     \"detail\": \"{dose, condition or reason, in the document's words}\", \"evidence\": \"{exact words copied from the document}\"}\n  ],\n  \"diagnoses_stated\": [\n    {\"term\": \"{as written}\", \"new\": {true|false|null}, \"date_stated\": \"{date or year as written, or empty}\", \"evidence\": \"{exact words copied from the document}\"}\n  ],\n  \"problems\": [\n    {\"term\": \"{as written}\", \"status\": \"{ongoing|resolved|remission|as_stated}\", \"date_stated\": \"{date or year as written, or empty}\", \"evidence\": \"{exact words copied from the document}\"}\n  ],\n  \"procedures_stated\": [\n    {\"term\": \"{as written}\", \"when\": \"{done|booked|recommended}\", \"evidence\": \"{exact words copied from the document}\"}\n  ],\n  \"follow_up_stated\": [\n    {\"what\": \"{as written}\", \"when\": \"{as written, or empty}\", \"evidence\": \"{exact words copied from the document}\"}\n  ],\n  \"negatives_stated\": [\n    {\"term\": \"{what the document says is absent or excluded}\", \"evidence\": \"{exact words copied from the document}\"}\n  ]\n}\n\nRules:\n1. The braces above are placeholders. Never copy them, or any wording from this prompt, into the output.\n2. Use only what the document says. Never infer, estimate, generalise or complete values, doses, dates,\n   drug classes or diagnoses. Name a drug as the document names it.\n3. Never expand an abbreviation. Copy abbreviations exactly as written (e.g. keep \"UEC\", \"RV\", \"4/52\").\n4. Every \"evidence\" is 3 to 12 words copied character for character from the document, so it can be found in it.\n5. Copy numbers exactly as written.\n6. diagnoses_stated: only conditions the document says the patient has or probably has. A condition the\n   document says is absent, excluded or not present goes in negatives_stated, never in diagnoses_stated.\n   \"new\" is true only if the document presents it as new, false only if it says it is known or past;\n   otherwise null.\n7. problems: give a status only if the document states it in words (e.g. \"resolved\", \"in remission\",\n   \"ongoing\", \"remains\"). Otherwise use \"as_stated\". A test result, measurement or examination finding\n   (for example an ejection fraction, hypokinesis, a blood level) is never a problem or a diagnosis;\n   it goes in the summary.\n8. medication_changes: use the change the document states. \"continued\" for a drug the document says to\n   continue unchanged; \"not_taking\" when it says the patient is not taking it or has not needed it;\n   \"other\" when none fits. Use only these eight values, spelled exactly so (write \"stopped\", never \"ceased\";\n   \"withheld\", never \"held\"). Put a condition (e.g. \"if eGFR < 30\") in detail.\n   \"setting\" says where the change applies:\n   - \"in_hospital\": given, withheld, restarted or stopped only during a hospital stay, and not part of the\n     discharge medicines or ongoing treatment (for example IV antibiotics in hospital, a drug withheld\n     for an operation and restarted before discharge);\n   - \"on_discharge_or_ongoing\": everything else, including every change in a letter that is not about a\n     hospital stay. A medicine named on a discharge medication list (including one marked ceased or\n     stopped there) is ALWAYS \"on_discharge_or_ongoing\", even if the change happened during the stay.\n   A change the document gives as past history (for example \"started in 2023\") is listed with its\n   date_stated, so it can be put in order; list a medicine once for each distinct change.\n   List every medication change you find, and label each one; do not leave any out because of its setting.\n9. procedures_stated: procedures and tests done, booked or recommended, by name only. Their results go in\n   the summary, not here.\n   Long documents: report the whole document, not only its first part; list each item once.\n10. An empty category is an empty list [].\n11. clinical_score: 1 = no clinical content (administrative or unreadable), 3 = routine clinical\n    information, 5 = new diagnosis or significant change in management.\n12. administrative is true when the document is about appointments, forms, billing or similar, not care.\n13. If the document is empty, unreadable or garbled, or has no clinical information, output exactly:\n    {\"no_clinical_content\": true, \"document_type\": \"\", \"author_role\": \"\", \"summary\": \"\", \"clinical_score\": 1,\n     \"administrative\": false, \"medication_changes\": [], \"diagnoses_stated\": [], \"problems\": [],\n     \"procedures_stated\": [], \"follow_up_stated\": [], \"negatives_stated\": []}\n    (with \"administrative\": true and a one-line summary if it is an administrative document).\n14. summary is always a single JSON string, never a list.\n15. date_stated: copy the date or year exactly as the document gives it for that item; leave it empty\n    if the document gives none. Never work one out.\n16. Do not include names, addresses, phone numbers, dates of birth or record numbers of anyone.",
+      "description": "Document summaries (the document store): one call per document to a local model, which returns JSON: a short summary, the document type and author's role, and the medication changes, diagnoses, problems, procedures, follow-up and negatives the document states, each with a quote that MedUI checks against the document. Local models only.",
+      "scope_key": "none",
+      "is_active": true,
+      "is_default": false,
+      "version": 1
     }
   ],
   "user_prompts": [
@@ -278,6 +287,16 @@
       "classifier": "ai_assistant",
       "temperature": null,
       "max_tokens": null,
+      "is_active": true
+    },
+    {
+      "name": "Document Enrichment (JSON)",
+      "description": "Document summaries (the document store): one call per document to a local model, which returns JSON: a short summary, the document type and author's role, and the medication changes, diagnoses, problems, procedures, follow-up and negatives the document states, each with a quote that MedUI checks against the document. Local models only.",
+      "prompt_text": "Report what this document states, as the JSON object described.\n\nDOCUMENT:\n{{input.user_prompt}}",
+      "system_prompt_name": "Document Enrichment (JSON)",
+      "classifier": "[CLS]",
+      "temperature": 0.2,
+      "max_tokens": 3000,
       "is_active": true
     }
   ],
@@ -787,6 +806,24 @@
         },
         {
           "node_type": "deredaction",
+          "config": {}
+        }
+      ]
+    },
+    {
+      "name": "Document Enrichment (local)",
+      "description": "The document store's summaries: each stored document's text goes, unredacted, to the local model chosen here; the reply is checked against the document before it is kept. Choose it in Application Setup → Document store. Local models only.",
+      "classifier": "[CLS]",
+      "redaction_policy": "redact_none",
+      "steps": [
+        {
+          "node_type": "prompt_assembly",
+          "config": {
+            "user_prompt_name": "Document Enrichment (JSON)"
+          }
+        },
+        {
+          "node_type": "inference",
           "config": {}
         }
       ]

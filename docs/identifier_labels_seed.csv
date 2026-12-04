@@ -16,3 +16,4 @@ Request No,,true,Pathology / imaging request number
 Request Number,,true,
 Client ID,,true,Community services client ID
 Client No,,true,
+Financial ID,,true,Hospital financial or account number

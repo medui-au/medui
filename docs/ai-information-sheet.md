@@ -4,7 +4,7 @@
 anyone reviewing them. **You'll know:** every AI function MedUI ships, what each is for, what it
 reads, where it can run, its limits, and where it sits against MedUI's intended purpose.
 
-**Version:** MedUI 0.63 (pre-release, December 2026). This sheet changes with any release that adds,
+**Version:** MedUI 0.64 (pre-release, December 2026). This sheet changes with any release that adds,
 removes or rewords a shipped AI function; see the [changelog](../CHANGELOG.md).
 **Support:** [getting help](support.md), or an issue at
 [github.com/medui-au/medui/issues](https://github.com/medui-au/medui/issues), without patient details.
@@ -71,8 +71,22 @@ things that aren't recorded, or misread a date or value: check it against the re
 | *Summarise Document* | A document summary with the patient's record for orientation only | The document's text and the record |
 
 *Summarise Document* is the workflow behind the **[EXP]** link, which is hidden in this release and
-starts nothing. **Limits:** the text of a scanned document comes from text recognition (OCR), which
-can misread; check the summary against the document.
+starts nothing. With the document store on, **[SUM]** first shows the document's stored summary
+(below) when it has one, marked as such, with a button to run *Document Summary* instead.
+**Limits:** the text of a scanned document comes from text recognition (OCR), which can misread;
+check the summary against the document.
+
+### Document store summaries (optional, local models only)
+
+| Workflow | What it is for | Reads |
+|---|---|---|
+| *Document Enrichment (local)* | With the document store on and summaries switched on, a short summary of each stored document and the items it states (medication changes, diagnoses, problems, procedures, follow-up, things it says are absent), each with a quote; shown by [SUM] and in the document blocks | One document's text, unredacted: **local models only**, and MedUI refuses a cloud model |
+
+It runs in the hours set in Application Setup → Document store, never for a cloud model. MedUI
+checks each reply before keeping it: an item whose quote isn't found in the document is dropped,
+and a summary with figures the document doesn't contain is marked for review or held back. A doctor
+can review a sample of them (Application Setup → Document store → Review enrichments). **Limits:** an item can still be misread or
+missed, and a summary is not the document: check it against the document before relying on it.
 
 ### Chatbots
 

@@ -27,6 +27,9 @@
    "8ac67764c4fda5239e0c5fb7d6f2357a07ca4d41156a04bf9f7186d76319561c",
    "3b4d2d05c2998607aece67b30ae2c8e5c137ba75399c436467e7b5bf103cca67"
   ],
+  "Document Enrichment (JSON)": [
+   "945ce595c21d2a3eb92db8d5fb5a55b33008d580ffc3fa52c3a1dbe43f432729"
+  ],
   "LLM Speaker Diarization": [
    "0c53cc2eccd52dbc5e6955c525e5978848e21ba37bbdfc233b8d431e5df4c9aa"
   ],
@@ -86,6 +89,9 @@
   ],
   "Diabetes Education - Medications": [
    "2c0f404f8efebd9b0e784d1fe97ecb9590e18eea8d1b0f9d036a44bdded663eb"
+  ],
+  "Document Enrichment (JSON)": [
+   "2eb3b83362148f54cb8003154e853228782292b7cdc2146c591dd19903bb882b"
   ],
   "Exercise Plan Detailed": [
    "445b5b4254892a5923801d0f7d8063e3c2d9fda88c0fb079989d17703e13f70f"
@@ -180,6 +186,9 @@
   ],
   "Diabetes Education - Medication": [
    "d50d3ac55e10b37c841d98f01776a0a0b722538becc03c60885d0c24b118c176"
+  ],
+  "Document Enrichment (local)": [
+   "618600a22981f35a777c22e88fc20599eff12636d634365da826a1e68e708ddc"
   ],
   "Document Summary": [
    "1213a8f04a8eb76f5fece595a2e97186ed38e51113471fdd5fca3849ef950958"

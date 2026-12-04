@@ -110,7 +110,136 @@
     "shape": "",
     "active": "true",
     "note": ""
+   },
+   {
+    "label": "Financial ID",
+    "shape": "",
+    "active": "true",
+    "note": "Hospital financial or account number"
    }
   ]
+ },
+ "doc_exclusion_signatures": {
+  "label": "Document exclusion signatures",
+  "description": "Documents whose title (or, per row, summary) contains a signature are left out of the document blocks and listed as filtered. match_in: title (default), summary or any. MedUI's own saved outputs start on; the care plans and forms start off: switch on the ones your practice wants left out. See docs/redaction-lists.md.",
+  "columns": [
+   "signature",
+   "match_in",
+   "label",
+   "active"
+  ],
+  "rows": [
+   {
+    "signature": "[CHATBOT]",
+    "match_in": "title",
+    "label": "MedUI chatbot replies saved to BP",
+    "active": "true"
+   },
+   {
+    "signature": "Pathology Results - Explainer",
+    "match_in": "title",
+    "label": "MedUI's pathology explainer saved to BP",
+    "active": "true"
+   },
+   {
+    "signature": "Summary of Referrals, Documents and Investigations",
+    "match_in": "title",
+    "label": "MedUI's document summary saved to BP",
+    "active": "true"
+   },
+   {
+    "signature": "GPMP",
+    "match_in": "any",
+    "label": "GP management plan",
+    "active": "false"
+   },
+   {
+    "signature": "Chronic Conditions Management Plan",
+    "match_in": "any",
+    "label": "Chronic conditions care plan",
+    "active": "false"
+   },
+   {
+    "signature": "GP Chronic Condition Management Plan",
+    "match_in": "title",
+    "label": "GP chronic condition management plan",
+    "active": "false"
+   },
+   {
+    "signature": "Health Assessment",
+    "match_in": "title",
+    "label": "Health assessment",
+    "active": "false"
+   },
+   {
+    "signature": "Referral form for Allied Health Services under Medicare",
+    "match_in": "title",
+    "label": "Allied health referral form",
+    "active": "false"
+   },
+   {
+    "signature": "Work capacity certificate",
+    "match_in": "title",
+    "label": "Work capacity certificate",
+    "active": "false"
+   },
+   {
+    "signature": "Appointment Notification",
+    "match_in": "any",
+    "label": "Appointment letter",
+    "active": "false"
+   },
+   {
+    "signature": "Appointment Confirmation",
+    "match_in": "any",
+    "label": "Appointment letter",
+    "active": "false"
+   },
+   {
+    "signature": "IFOBT GP REPORT",
+    "match_in": "title",
+    "label": "Bowel screening report link",
+    "active": "false"
+   },
+   {
+    "signature": "Weekly Meal Planner",
+    "match_in": "title",
+    "label": "Meal planner",
+    "active": "false"
+   }
+  ]
+ },
+ "always_redact": {
+  "label": "Always redact",
+  "description": "Strings redacted from every prompt: an outside specialist, an organisation, a place. label = one word, the token type (HCP, Org, Place); fixed_text = optional plain replacement, not restored. Whole words, at least 3 characters. Starts empty. See docs/redaction-lists.md.",
+  "columns": [
+   "string",
+   "label",
+   "fixed_text",
+   "active",
+   "note"
+  ],
+  "rows": []
+ },
+ "first_names": {
+  "label": "First names (sweep)",
+  "description": "Adds a first name to the common first-names sweep (include = true) or takes one out (include = false). Names that are also English words (John, Mark…) are left out unless added here. Starts empty. See docs/redaction-lists.md.",
+  "columns": [
+   "name",
+   "include",
+   "note"
+  ],
+  "rows": []
+ },
+ "name_variants": {
+  "label": "Name variants",
+  "description": "Short forms of a given name that MedUI's built-in list doesn't have (name, form): redacted for every patient with that first or middle name. Set active to false to switch one off. Starts empty. See docs/redaction-lists.md.",
+  "columns": [
+   "name",
+   "form",
+   "active",
+   "note"
+  ],
+  "rows": []
  }
 }

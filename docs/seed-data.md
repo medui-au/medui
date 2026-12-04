@@ -6,9 +6,9 @@ The installer reads only these packaged files, never `.legacy/` or its database.
 
 | Package | Contents |
 | --- | --- |
-| Starter | 12 system prompts, 17 user prompts, 4 data bundles, 12 draft pipelines, 6 inactive message templates |
-| Optional reference | 402 unapproved drug mappings, 57 vaccine mappings, 2 NIP risk mappings |
-| Admin lists | 17 identifier labels (`identifier_labels`), installed with the starter package |
+| Starter | 13 system prompts, 18 user prompts, 4 data bundles, 13 draft pipelines, 6 inactive message templates |
+| Optional reference | 402 unapproved drug mappings, 59 vaccine mappings, 2 NIP risk mappings |
+| Admin lists | 18 identifier labels, 13 document exclusion signatures, and three empty lists (`always_redact`, `first_names`, `name_variants`), installed with the starter package |
 
 The source is a read-only extraction of legacy MedUI reference/configuration
 records on 1 October 2026. No patients, users, run history, credentials, AI accounts,
@@ -103,7 +103,7 @@ the seed resync fills a scope or notice only where none has been chosen.
 
 System/user prompts are available for selection, but are not global defaults and
 are not added to assistant quick-select menus. Workflows are drafts with
-`redact_all` (except PII Erasure, below); review their prompts and bundle contents, configure a provider/model,
+`redact_all` (except PII Erasure and Document Enrichment, below); review their prompts and bundle contents, configure a provider/model,
 and activate only the workflows the practice wants. Some standalone prompts are
 provided as library material without a corresponding workflow. Clinical wording
 is inherited and has not been clinically validated by the packaging tests.
@@ -118,6 +118,13 @@ guideline library (new rows only, matched by title; an edited guideline is never
 wizard's options, example condition wording (from a general practice's care-plan library,
 de-identified) and prevention lines are in `app/services/protocol_catalogue.py` and are used only
 when an administrator runs the wizard.
+
+The **Document Enrichment (local)** workflow (classifier `[CLS]`) is what the document store
+uses for its stored summaries. It is a draft with `redact_none` and no model: it reads one
+document's text unredacted, so it runs only on a local model, and the pipeline's security check
+refuses a cloud one. To use it: switch the document store on, then in Application Setup →
+Document store choose this workflow and a local model with a context long enough for your
+documents. MedUI checks each reply before keeping it (quotes must be found in the document).
 
 Message templates are inactive. Review their text and configure this practice's
 identity and delivery settings before activating them. Practice-specific phone,
@@ -150,10 +157,16 @@ belongs to the practice: a later `install seeds` run never adds, changes or
 restores rows in it, so a label switched off or deleted stays that way. An
 installation made before this list existed gets it on its next `install seeds` run.
 
-The one list so far is `identifier_labels`: labels such as UR, URN, MRN,
-Accession and Patient ID, all switched on. The value written after one becomes
-`[ID Removed]` in AI prompts. See [redaction-lists.md](redaction-lists.md) for
-what they catch, and review them in Admin → Mapping Tables.
+| List | Starting rows |
+| --- | --- |
+| `identifier_labels` | 18 labels such as UR, URN, MRN, Accession, Patient ID and Financial ID, all switched on. The value written after one becomes `[ID Removed]` in AI prompts. |
+| `doc_exclusion_signatures` | 13 title signatures. MedUI's own outputs (chatbot replies, pathology explainers, document summaries filed back to the record) are switched on; common care-plan, form and appointment titles are present but switched off. |
+| `always_redact` | Empty: strings this practice always wants removed. |
+| `first_names` | Empty: first names to add to, or keep out of, the first-name sweep. |
+| `name_variants` | Empty: extra nickname or spelling pairs beyond the built-in lists. |
+
+See [redaction-lists.md](redaction-lists.md) for what each catches, and review them
+in Admin → Mapping Tables.
 
 ## Maintaining the package
 

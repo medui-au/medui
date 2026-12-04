@@ -3,6 +3,26 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.64.0 — public pre-release (December 2026)
+
+**Upgrade from 0.63.0**: `./upgrade.sh`; its seed step adds the new workflow, prompts and admin
+lists (an admin list that already exists is left as it is).
+
+- **The document store's reader follows `.env`**: `./medui.sh start`, `restart`, `reload` and
+  `./upgrade.sh` start the `worker` container when `DOCUMENT_STORE_ENABLED` is on and remove it
+  when it is off, so a switch set by editing `.env` takes effect. `./medui.sh status` warns when
+  the store is on but its reader isn't running.
+- **Seeded stored-summary workflow**: *Document Enrichment (local)* (`[CLS]`, `redact_none`, no
+  model) with its system and user prompts, for Application Setup → Document store. Local models
+  only. See [seed data](docs/seed-data.md) and the [AI information sheet](docs/ai-information-sheet.md).
+- **Admin lists**: `install seeds` now also creates `doc_exclusion_signatures` (13 title
+  signatures: MedUI's own outputs switched on, common care-plan and form titles switched off),
+  and empty `always_redact`, `first_names` and `name_variants` tables. `identifier_labels` gains
+  *Financial ID* for new installations (existing lists are never changed: add it in Admin →
+  Mapping Tables if wanted).
+- **Reference data**: two COVID-19 vaccine mappings added (59 rows), for
+  `--include-reference-data`.
+
 ## 0.63.0 — public pre-release (December 2026)
 
 **Upgrade from 0.62.1**: `./upgrade.sh`. Nothing changes until the document store is switched on.
