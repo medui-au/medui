@@ -694,8 +694,9 @@ def tab_document_store():
 @login_required
 @_require_admin
 def tab_app_monitor():
-    from app.services import app_monitor_service
-    return render_template('setup/partials/tab_app_monitor.html', m=app_monitor_service.documents())
+    from app.services import app_monitor_service, offhost_backup
+    return render_template('setup/partials/tab_app_monitor.html', m=app_monitor_service.documents(),
+                           b=offhost_backup.status())
 
 
 @bp.get('/monitor/documents')

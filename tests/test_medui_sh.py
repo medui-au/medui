@@ -99,6 +99,12 @@ def test_medui_sh_parses_and_lists_every_menu_command():
 
 def test_medui_sh_never_prints_env_secrets():
     text = (ROOT / 'medui.sh').read_text()
+    # Restore (0.67.0) names the two keys it carries over from a backup's .env; it reads their
+    # values into a variable, writes them with env_edit.py and prints only the names.
+    restore = text[text.index('cmd_restore() {'):text.index('\n}\n', text.index('cmd_restore() {'))]
+    assert 'for k in MEDUI_ENCRYPTION_KEY SECRET_KEY; do' in restore
+    assert not re.search(r'(echo|printf|ok|warn)[^\n]*\$v\b', restore)
+    text = text.replace(restore, '')
     for secret in ('SECRET_KEY', 'MEDUI_ENCRYPTION_KEY', 'POSTGRES_PASSWORD'):
         assert secret not in text
     assert not re.search(r'(echo|printf|ok|warn)[^\n]*env_get BPSDB_PASSWORD', text)

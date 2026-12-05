@@ -176,7 +176,7 @@ LiteParse OCR is a local container, used without any setup. See [OCR](docs/ocr.m
 | An Ubuntu WSL2 instance you already have | `./install.sh` as on any Ubuntu ([Ubuntu live installation recipe](docs/install/ubuntu-live.md)); it gets none of the Windows side the Windows installation recipe arranges |
 | After installation, whichever installation recipe: BP, HTTPS, OCR, AI, workflows, backups, updating | [Administrator setup guide](docs/setup-guide.md) (also in the app at Admin → Application Setup → Administrator setup guide) |
 | HTTPS for workstations, certificates | [HTTPS](docs/https.md) |
-| Backups, restore, upgrades, removing MedUI | [operations](docs/operations.md); `./upgrade.sh --dry-run` first, then `./upgrade.sh` (Windows: [upgrade_medui_wsl2.ps1](scripts/windows/README.md#upgrading)) |
+| Backups, restore, upgrades, removing MedUI | [operations](docs/operations.md); nightly encrypted backup to a NAS: `./medui.sh backup-setup` (the backup key is shown once: the practice keeps it, never print or store it anywhere else); `./medui.sh restore --check <file>`; `./upgrade.sh --dry-run` first, then `./upgrade.sh` (Windows: [upgrade_medui_wsl2.ps1](scripts/windows/README.md#upgrading)) |
 | Every switch and everyday command on one page | [cheat sheet](docs/cheatsheet.md) |
 | Running an installed MedUI: status, start/stop, `.env` changes, BP connection, HTTPS, backups | `./medui.sh` (a menu; `./medui.sh help` for one-line commands an agent can run; [cheat sheet](docs/cheatsheet.md#the-medui-menu)) |
 | Something isn't working | [troubleshooting](docs/troubleshooting.md) |
@@ -226,6 +226,7 @@ this edition has (installer, seeds, docs, tests, `app/features.py`,
 `app/services/seed_resync_service.py`, `app/services/seed_fingerprint.py`,
 `app/models/user_prompt_version.py`, `app/templates/about.html`,
 `app/services/install_status.py`, `app/templates/install_status.html`,
+`app/services/offhost_backup.py`, `app/templates/setup/partials/monitor_backups.html`,
 `app/services/guide_docs.py`, `app/templates/setup/guide.html`, `migrations/`)
 are maintained here. Example data in code, comments, tests and docs must be
 invented: no real patients, practitioners, practices or places. In-app help for the people

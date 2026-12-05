@@ -328,5 +328,11 @@ open it again to refresh. It shows counts and times only, never a patient or a d
   withheld, and the model's working time. A period longer than the store has been running is
   marked * and shows the same figures as the shorter one.
 
+Where the nightly backup to a network share is set up (`./medui.sh backup-setup` on the MedUI
+computer), a **Backup to the share** line above the tabs shows when a backup last reached the
+share, its size, whether it was read back from the share and matched (or only checked before
+sending, for a login that can only write), and a warning when none has for 36 hours or the last night failed, with the
+reason.
+
 Amber marks something to look at: a reader not seen for over 2 minutes (check its service), a
 request waiting over an hour, or more than 2% of the last 24 hours' summaries failed.

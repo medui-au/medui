@@ -315,9 +315,22 @@ would attach to real patients.
 It backs up the database (and reads the dump back to check it), a copy of `.env`, the app's data
 and, with HTTPS on, the `https` folder, into `backups/` in the MedUI folder. `./medui.sh backups`
 lists them. `.env` holds the encryption key: encrypted records can't be recovered without it, so
-keep the backups as safe as the database itself. A backup on the same computer is not enough:
-**store another copy off the computer**, and rehearse a restore before you need one
-([operations](operations.md#backup)). `./upgrade.sh` makes its own backup before every upgrade.
+keep the backups as safe as the database itself. `./upgrade.sh` makes its own backup before every
+upgrade.
+
+A backup on the same computer is not enough. To send an encrypted backup to a network share (a
+NAS) every night:
+
+```bash
+./medui.sh backup-setup
+```
+
+It asks for the share and a login that can write to it, whether the share or MedUI keeps older
+copies, and the time, then makes the **backup key** and shows it once: store it in the practice's
+password manager or print it and lock it away, because no backup can be opened without it.
+Setup → App Monitor shows the last backup that reached the share. Test the key now and then with
+`./medui.sh restore --check <file>`, and rehearse a restore before you need one
+([operations](operations.md#backup), with a worked example for a Synology NAS).
 
 ## A demo installation
 

@@ -88,7 +88,9 @@ the command it runs, so it can be repeated by hand, and nothing in it prints `.e
 | `features` | Turn OCR, AI, messaging, PIT export or the document store on or off, then reload (`features AI_ENABLED=on`) |
 | `pit` | Connect Best Practice's PIT folder (its incoming share) as `/pit`; `pit status`, `pit test`, `pit off` |
 | `https` | HTTPS for workstations (`./install.sh --https`, with its options); on WSL2 it shows the Windows firewall step |
-| `backup` / `backups` | Back up now into `backups/<date>-<version>-manual/`, or list the backups |
+| `backup` / `backups` | Back up now into `backups/<date>-<version>-manual/`, or list the backups and the nightly backup |
+| `backup-setup` (`status`, `off`) | Nightly encrypted backup to a network share: share, mode, time, the key (shown once), first backup |
+| `restore` (`--check`, `--key-file F`) `<file or folder>` | Check a backup opens, or restore it (same release; safety backup first) |
 | `upgrade` | `./upgrade.sh --dry-run`, then the upgrade after a yes |
 | `logs` (`-f`) (`worker`) | The app's last 200 log lines, or follow them; `worker`: the document store's reader |
 | `admin` / `password` | Add a local administrator, or set a new password for one |
@@ -129,8 +131,10 @@ hand ([upgrades](operations.md#upgrades)). With
 
 `./medui.sh backup` backs up the database (read back to check it), `.env`, the app data and, with
 HTTPS on, the `https` folder into `backups/`; `./medui.sh backups` lists them. Keep another copy off the
-computer: `.env` holds `MEDUI_ENCRYPTION_KEY`. Doing it by hand, and restoring into an
-**empty** database only: [operations](operations.md#backup).
+computer: `.env` holds `MEDUI_ENCRYPTION_KEY`. `./medui.sh backup-setup` sends an encrypted one to a
+network share every night (the key is shown once; keep it safe). `./medui.sh restore --check <file>`
+tests a backup and the key; `./medui.sh restore <file>` restores it into the same release:
+[operations](operations.md#backup).
 
 ## MedUI's own commands
 

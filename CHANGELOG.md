@@ -3,6 +3,26 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.67.0 — public pre-release (December 2026)
+
+**Upgrade from 0.66.2**: `./upgrade.sh`. Nothing changes until `./medui.sh backup-setup` is run.
+
+- **Nightly encrypted backup to a network share**: `./medui.sh backup-setup` connects a shared
+  folder on another computer (a NAS), makes a backup key and shows its private half once, and sets
+  a nightly timer. Each night MedUI backs itself up as `./medui.sh backup` does, encrypts it with
+  age into one file and copies it to the share with a checksum, then reads it back from the share and compares (where
+  the login may read; a copy that differs fails the night); the share is connected only for the
+  run. Older copies are kept by the share (NAS versioning or snapshots; MedUI only adds files,
+  so a write-only login is enough) or by MedUI (7 daily, 4 weekly, 12 monthly). Setup → App
+  Monitor shows the last backup that reached the share and warns after 36 hours or a failed night.
+  `backup-setup status` and `backup-setup off`.
+- **Restore**: `./medui.sh restore --check <file>` opens a backup with the key and reads its
+  database back, changing nothing; `./medui.sh restore <file or folder>` restores into the same
+  release, after a safety backup, taking only the encryption and session keys from the backup's
+  `.env`, with messaging and PIT export off until checked.
+- **Docs**: operations (backup and restore rewritten, with a Synology example: a write-only login,
+  Hyper Backup to a second drive, a clean-up task), setup guide, cheat sheet.
+
 ## 0.66.2 — public pre-release (December 2026)
 
 **Upgrade from 0.66.1**: `./upgrade.sh`. Documentation only.

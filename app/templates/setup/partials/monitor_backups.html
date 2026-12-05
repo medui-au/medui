@@ -1,0 +1,21 @@
+{# App Monitor: the nightly encrypted backup to a network share (medui_os 0.67.0).
+   b = offhost_backup.status(); shown only where ./medui.sh backup-setup has set it up. #}
+{% if b %}
+{% set warn = 'color:var(--warning, #b7791f); font-weight:600;' %}
+{% set muted = 'color:var(--text-muted);' %}
+<div class="setup-section" style="margin-bottom:0.6rem;">
+    <div style="font-size:var(--text-sm); line-height:1.7;">
+        <div><span style="{{ muted }}">Backup to the share:</span>
+            nightly at {{ b.time or '—' }} to {{ b.share or '—' }} ({{ b.mode }})</div>
+        <div><span style="{{ muted }}">Last reached the share:</span>
+            {% if b.last_ok %}<span {% if b.overdue %}style="{{ warn }}"{% endif %}>{{ b.last_ok.ago }} ago</span>,
+                {{ b.last_ok.file }} ({{ b.last_ok.size }}),
+                {{ 'read back from the share and matched' if b.last_ok.verified else 'checked before sending (the login can only write)' }}
+            {% else %}<span style="{{ warn }}">not yet</span>{% endif %}
+            {% if b.overdue %}<span style="{{ warn }}"> — overdue: a backup should reach the share every night</span>{% endif %}
+        </div>
+        {% if b.failed %}<div><span style="{{ warn }}">Last run failed ({{ b.failed_ago }} ago): {{ b.error }}</span>
+            <span style="{{ muted }}">On the MedUI computer: <code>sudo journalctl -u medui-backup-…</code></span></div>{% endif %}
+    </div>
+</div>
+{% endif %}

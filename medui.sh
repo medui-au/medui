@@ -16,7 +16,9 @@
 #   features [KEY=on|off ...]   optional features (OCR, AI, messaging, PIT export, document store), then reload
 #   https [options]      HTTPS for workstations: runs ./install.sh --https [options]
 #   backup               back up the database, .env, app data and HTTPS folder now
-#   backups              list the backups
+#   backups              list the backups, and the nightly backup to a share
+#   backup-setup [status|off]   nightly encrypted backup to a network share (a NAS)
+#   restore [--check] [--key-file F] <file|folder>   check or restore a backup
 #   upgrade [options]    ./upgrade.sh --dry-run, then (after a yes) ./upgrade.sh [options]
 #   logs [-f] [worker]   the app's last 200 log lines (worker: the document store's reader); -f follows them
 #   admin                add a local administrator
@@ -356,26 +358,48 @@ cmd_https() {
   fi
 }
 
-cmd_backup() {
-  local dir; dir="backups/$(date +%Y-%m-%d-%H%M)-$(version)-manual"
-  say "Backup to $dir"
-  running db || die "The database isn't running: ./medui.sh start"
+backup_to() {   # backup_to <folder>: database (read back), .env, app data, HTTPS folder, version
+  local dir="$1"
+  running db || { warn "The database isn't running: ./medui.sh start"; return 1; }
   local free; free=$(( $(df -Pk "$APP_DIR" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
-  [ "$free" -ge 1 ] || die "Less than 1 GB free here."
-  mkdir -p "$dir" && chmod 700 backups "$dir"
+  [ "$free" -ge 1 ] || { warn "Less than 1 GB free here."; return 1; }
+  mkdir -p "$dir" && chmod 700 backups "$dir" || { warn "Couldn't make $dir."; return 1; }
   (umask 077; compose_q exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$dir/medui.dump") \
-    || die "The database dump failed."
+    || { warn "The database dump failed."; return 1; }
   local tables; tables="$(compose_q exec -T db pg_restore --list < "$dir/medui.dump" | grep -c ' TABLE ' || true)"
-  [ "${tables:-0}" -gt 0 ] || die "The dump in $dir couldn't be read back."
+  [ "${tables:-0}" -gt 0 ] || { warn "The dump in $dir couldn't be read back."; return 1; }
   ok "Database: medui.dump ($(du -h "$dir/medui.dump" | cut -f1), $tables tables, read back)"
-  install -m 600 .env "$dir/env"
+  install -m 600 .env "$dir/env" || { warn "Couldn't copy .env."; return 1; }
   ok "Settings: env (a copy of .env, mode 600; it holds the encryption key)"
   "${DOCKER[@]}" run --rm -v "${PROJECT}_app_data:/data:ro" -v "$APP_DIR/$dir:/backup" postgres:17-bookworm \
     sh -c "tar -C /data -czf /backup/app_data.tgz . && chown $(id -u):$(id -g) /backup/app_data.tgz && chmod 600 /backup/app_data.tgz" \
-    && ok "App data: app_data.tgz"
+    || { warn "App data couldn't be copied."; return 1; }
+  ok "App data: app_data.tgz"
   if [ -d https ]; then (umask 077; tar -czf "$dir/https.tgz" https) && ok "HTTPS: https.tgz (keep it private)"; fi
   git rev-parse HEAD > "$dir/commit" 2>/dev/null
-  warn "The backup is on this computer only. Copy it somewhere else as well (docs/operations.md)."
+  version > "$dir/version"
+  return 0
+}
+
+cmd_backup() {
+  case "${1:-}" in
+    "") ;;
+    --nightly) backup_nightly; return ;;
+    *) die "Use: ./medui.sh backup   (the nightly backup to a share: ./medui.sh backup-setup)" ;;
+  esac
+  local dir; dir="backups/$(date +%Y-%m-%d-%H%M)-$(version)-manual"
+  say "Backup to $dir"
+  backup_to "$dir" || die "The backup didn't finish; $dir may be incomplete."
+  bk_paths
+  if bk_configured; then
+    ok "This copy stays on this computer. The nightly backup sends one to $(bk_share) at $(env_get BACKUP_TIME)."
+    if [ -t 0 ] && confirm "Send a backup to the share now as well (runs the nightly backup now)?" n; then
+      show sudo systemctl start "$BK_UNIT.service" && ok "Sent." || warn "It didn't go: sudo journalctl -u $BK_UNIT -n 40"
+    fi
+  else
+    warn "The backup is on this computer only. Copy it somewhere else as well, or set up the nightly"
+    warn "encrypted backup to a network share: ./medui.sh backup-setup"
+  fi
 }
 
 cmd_backups() {
@@ -386,7 +410,469 @@ cmd_backups() {
     n=$((n + 1)); printf '  %s  %s\n' "$(du -sh "$d" | cut -f1)" "${d%/}"
   done
   [ $n -gt 0 ] || warn "None yet: ./medui.sh backup"
-  echo "  Restoring one is in docs/operations.md (Restore rehearsal)."
+  echo "  Restoring one: ./medui.sh restore <folder or file> (docs/operations.md, Restore)."
+  bk_paths; bk_status
+}
+
+# ---- nightly encrypted backups to a network share (0.67.0) ----------------------------------------------------
+# The share is in /etc/fstab with noauto: a systemd timer's service mounts it (as root) only for the
+# run, runs `./medui.sh backup --nightly` as this user, and unmounts it again. Each backup is one
+# file encrypted with age to BACKUP_AGE_RECIPIENT (the public key, in .env); the private key is
+# shown once at setup and kept by the practice, never on this computer. BACKUP_MODE: versions =
+# the share keeps older copies (NAS versioning or snapshots; MedUI only adds files, so a
+# write-only login is enough), set = MedUI keeps 7 daily, 4 weekly and 12 monthly and prunes.
+BK_KEEP=(daily:7 weekly:4 monthly:12)
+bk_paths() {
+  BK_MNT="${MEDUI_TEST_MNT:-/mnt}/${PROJECT}_backup"
+  BK_CRED="${MEDUI_TEST_ETC:-/etc/medui}/${PROJECT}_backup.credentials"
+  BK_FSTAB="${MEDUI_TEST_FSTAB:-/etc/fstab}"
+  BK_UNITS="${MEDUI_TEST_SYSTEMD:-/etc/systemd/system}"
+  BK_UNIT="medui-backup-${PROJECT}"
+}
+bk_mounted() { mountpoint -q "$BK_MNT" 2>/dev/null; }
+bk_share() { awk -v m="$BK_MNT" '$2 == m && $3 == "cifs" { gsub(/\\040/, " ", $1); print $1; exit }' "$BK_FSTAB" 2>/dev/null; }
+bk_configured() { [ -f "$BK_UNITS/$BK_UNIT.timer" ]; }
+bk_mode_label() { [ "$1" = set ] && echo "MedUI keeps 7 daily, 4 weekly, 12 monthly" || echo "the share keeps older copies"; }
+
+bk_record() {   # bk_record <file name> <size> <error or empty> <verified yes|no>: the result, for App Monitor
+  local code
+  code="$(BK_NAME="$1" BK_SIZE="$2" BK_ERR="$3" BK_VER="${4:-no}" BK_MODE="$(env_get BACKUP_MODE)" python3 -c '
+import json, os
+r = {"file": os.environ["BK_NAME"], "size": int(os.environ["BK_SIZE"] or 0), "verified": os.environ["BK_VER"] == "yes",
+     "error": os.environ["BK_ERR"], "mode": os.environ["BK_MODE"] or "versions"}
+print("RESULT = " + repr(json.dumps(r)))')"
+  app_python bk_record "
+import json
+$code
+from wsgi import app
+from app.services import offhost_backup
+with app.app_context():
+    offhost_backup.record(json.loads(RESULT))
+" >/dev/null 2>&1 || warn "Couldn't record the result for App Monitor (is the database running?)"
+}
+
+bk_configure_app() {   # bk_configure_app on|off: tell App Monitor whether nightly backups are set up
+  local code
+  code="$(BK_ON="$1" BK_MODE="$(env_get BACKUP_MODE)" BK_TIME="$(env_get BACKUP_TIME)" BK_SHARE="$(bk_share)" python3 -c '
+import json, os
+c = {"enabled": os.environ["BK_ON"] == "on", "mode": os.environ["BK_MODE"] or "versions",
+     "time": os.environ["BK_TIME"], "share": os.environ["BK_SHARE"]}
+print("CONFIG = " + repr(json.dumps(c)))')"
+  app_python bk_configure_app "
+import json
+$code
+from wsgi import app
+from app.services import offhost_backup
+with app.app_context():
+    offhost_backup.configure(**json.loads(CONFIG))
+" >/dev/null 2>&1 || warn "Couldn't tell App Monitor (is the database running?)"
+}
+
+bk_seal() {   # bk_seal <folder> <recipient> <out file>: one tar, encrypted; its checksum beside it
+  local out="$3"
+  mkdir -p "$(dirname "$out")" && chmod 700 "$(dirname "$out")" || return 1
+  (umask 077; tar -C "$1" -cf - . | age -r "$2" -o "$out") || return 1
+  [ "$(head -c 21 "$out")" = "age-encryption.org/v1" ] || return 1
+  (cd "$(dirname "$out")" && sha256sum "$(basename "$out")" > "$(basename "$out").sha256")
+}
+
+bk_send() {   # bk_send <file> <mode>: final names only (no rename: on SMB that needs delete rights)
+  # Returns 1 when a copy can't be written, 2 when one reads back different. Sets BK_VERIFIED:
+  # yes when every copy was read back from the share and matched, no when the login can't read.
+  local f="$1" base d sum want dests=(.)
+  base="$(basename "$f")"
+  want="$(cut -d' ' -f1 "$f.sha256")"
+  BK_VERIFIED=yes
+  if [ "$2" = set ]; then
+    dests=(daily)
+    [ "${MEDUI_TEST_DOW:-$(date +%u)}" = 7 ] && dests+=(weekly)
+    [ "${MEDUI_TEST_DOM:-$(date +%d)}" = 01 ] && dests+=(monthly)
+  fi
+  # Written with a plain redirect (create and write, nothing else): cp looks at the destination
+  # first, which a login that can only write may not be allowed to do.
+  for d in "${dests[@]}"; do
+    [ "$d" = . ] || mkdir -p "$BK_MNT/$d" || return 1
+    cat "$f" > "$BK_MNT/$d/$base" || return 1
+    cat "$f.sha256" > "$BK_MNT/$d/$base.sha256" || return 1
+    local label="${d/#./}"
+    ok "Copied to the share: ${label:+$label/}$base"
+    # Read it back from the share, where the login may read: a copy that differs is a failure;
+    # one that can't be read (a write-only login) is left as checked before sending.
+    if sum="$(sha256sum "$BK_MNT/$d/$base" 2>/dev/null)"; then
+      [ "${sum%% *}" = "$want" ] || { warn "The copy on the share reads back different: ${label:+$label/}$base"; return 2; }
+      ok "Read back from the share: it matches"
+    else
+      BK_VERIFIED=no
+      warn "Couldn't read it back from the share (a login that can only write): checked before sending"
+    fi
+  done
+  [ "$2" = set ] && bk_prune_share
+  return 0
+}
+
+bk_prune_share() {   # MedUI keeps the set: the newest N in each folder, this installation's only
+  local k folder keep old
+  for k in "${BK_KEEP[@]}"; do
+    folder="$BK_MNT/${k%%:*}"; keep="${k#*:}"
+    [ -d "$folder" ] || continue
+    while read -r old; do
+      [ -n "$old" ] || continue
+      rm -f "$old" "$old.sha256" && ok "Pruned ${k%%:*}/$(basename "$old")"
+    done < <(ls -1 "$folder"/medui-"$PROJECT"-*.tar.age 2>/dev/null | sort -r | tail -n +$((keep + 1)))
+  done
+}
+
+bk_prune_local() {   # the last 2 nightly folders stay on this computer; manual and upgrade ones are left alone
+  local old
+  while read -r old; do
+    [ -n "$old" ] && rm -rf "$old"
+  done < <(ls -1d backups/*-nightly 2>/dev/null | sort -r | tail -n +3)
+}
+
+backup_nightly() {   # run by the timer's service, with the share already mounted
+  bk_paths
+  local stamp name dir out err="" size=""
+  stamp="$(date +%Y-%m-%d-%H%M)"
+  name="medui-${PROJECT}-${stamp}-$(version).tar.age"
+  dir="backups/${stamp}-$(version)-nightly"
+  out="backups/.outgoing/$name"
+  local recipient mode; recipient="$(env_get BACKUP_AGE_RECIPIENT)"; mode="$(env_get BACKUP_MODE)"
+  say "Nightly backup: $name"
+  if [ -z "$recipient" ]; then err="no backup key in .env (BACKUP_AGE_RECIPIENT): run ./medui.sh backup-setup"
+  elif ! command -v age >/dev/null; then err="age isn't installed: sudo apt-get install age"
+  elif ! backup_to "$dir"; then err="the backup on this computer failed (see the log: sudo journalctl -u $BK_UNIT)"
+  elif ! bk_seal "$dir" "$recipient" "$out"; then err="encrypting the backup failed"
+  elif ! bk_mounted; then err="the share isn't mounted: check the server is on, and the login and its password (./medui.sh backup-setup)"
+  else
+    bk_send "$out" "$mode"
+    case $? in
+      0) ;;
+      2) err="the copy on the share read back different from what was sent (check the share and the network)" ;;
+      *) err="copying to the share failed (full, or the login can't write there)" ;;
+    esac
+  fi
+  [ -f "$out" ] && size="$(stat -c %s "$out")"
+  rm -f "$out" "$out.sha256"
+  bk_prune_local
+  bk_record "$name" "$size" "$err" "${BK_VERIFIED:-no}"
+  if [ -n "$err" ]; then warn "Not sent: $err"; return 1; fi
+  ok "Sent: $name ($(numfmt --to=iec "${size:-0}" 2>/dev/null || echo "$size bytes"), $([ "$BK_VERIFIED" = yes ] && echo 'read back from the share and matched' || echo 'checked before sending'))"
+}
+
+bk_status() {   # what is set up, for ./medui.sh backups and backup-setup status
+  if ! bk_configured; then
+    warn "Nightly backup to a share: not set up (./medui.sh backup-setup)"
+    return 0
+  fi
+  local next; next="$(systemctl show -p NextElapseUSecRealtime --value "$BK_UNIT.timer" 2>/dev/null)"
+  ok "Nightly backup: at $(env_get BACKUP_TIME) to $(bk_share) ($(bk_mode_label "$(env_get BACKUP_MODE)"))${next:+; next $next}"
+  ok "Last result: Setup → App Monitor, or: sudo journalctl -u $BK_UNIT -n 40"
+}
+
+cmd_backup_setup() {
+  bk_paths
+  case "${1:-}" in
+    "") ;;
+    status) say "Nightly backup to a network share"; bk_status; return ;;
+    off|--off) bk_off; return ;;
+    *) die "Use: ./medui.sh backup-setup (set it up or change it), backup-setup status or backup-setup off" ;;
+  esac
+  say "Nightly encrypted backup to a network share"
+  cat <<EOF
+  Each night MedUI backs itself up (database, .env, app data, HTTPS folder), encrypts the
+  backup, and copies it to a shared folder on another computer, such as a NAS. You need:
+   - the share's path, and a login that can write to it. Its password is kept in
+     $BK_CRED, readable by root only. The share is connected only while a backup runs;
+   - somewhere safe for the backup key, which is shown once: the practice's password
+     manager, or printed and locked away. Without it no backup can be opened.
+  Older copies are best kept by the share itself (NAS versioning or snapshots), out of this
+  computer's reach: anything this computer can delete, an attacker on it can delete too.
+  It uses sudo, and installs cifs-utils and age if they are missing.
+EOF
+  [ -t 0 ] || die "This asks questions: run it in a terminal."
+  local share cur user dom="" pass mode time
+  cur="$(bk_share)"
+  read -rp $'\n'"  Share (\\\\SERVER\\share\\folder or //SERVER/share/folder)${cur:+ [$cur]}: " share
+  share="${share:-$cur}"; share="${share//\\//}"; share="${share%/}"
+  [[ "$share" =~ ^//[^/]+/[^/]+ ]] || die "That isn't a share path like //SERVER/share. Nothing was changed."
+  read -rp "  Login (user, or DOMAIN\\user): " user
+  [ -n "$user" ] || die "No login given. Nothing was changed."
+  if [[ "$user" == *\\* ]]; then dom="${user%%\\*}"; user="${user#*\\}"; fi
+  read -rsp "  Its password: " pass; echo
+  [ -n "$pass" ] || die "No password given. Nothing was changed."
+  cur="$(env_get BACKUP_MODE)"
+  echo ""
+  echo "  Who keeps older copies?"
+  echo "    1  The share (NAS versioning or snapshots). MedUI only adds files: a write-only login is enough."
+  echo "    2  MedUI: 7 daily, 4 weekly, 12 monthly, in daily/, weekly/, monthly/. The login must be able to delete."
+  read -rp "  1 or 2 [$([ "$cur" = set ] && echo 2 || echo 1)]: " mode
+  mode="${mode:-$([ "$cur" = set ] && echo 2 || echo 1)}"
+  case "$mode" in 1) mode=versions ;; 2) mode=set ;; *) die "Answer 1 or 2. Nothing was changed." ;; esac
+  cur="$(env_get BACKUP_TIME)"; cur="${cur:-00:30}"
+  read -rp "  Time each night, 24-hour HH:MM [$cur]: " time
+  time="${time:-$cur}"
+  [[ "$time" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || die "That isn't a time like 00:30. Nothing was changed."
+
+  command -v age >/dev/null || show sudo apt-get install -y age || die "Couldn't install age. Nothing was changed."
+  command -v mount.cifs >/dev/null || show sudo apt-get install -y cifs-utils || die "Couldn't install cifs-utils. Nothing was changed."
+
+  local recipient secret="" gen typed tries
+  recipient="$(env_get BACKUP_AGE_RECIPIENT)"
+  if [ -n "$recipient" ] && confirm "Keep the existing backup key? (No makes a new one: new backups need the new key, older ones still need the old)" y; then
+    ok "Keeping the backup key (public half: $recipient)"
+  else
+    gen="$(age-keygen 2>/dev/null)" || die "age-keygen failed. Nothing was changed."
+    secret="$(printf '%s\n' "$gen" | grep -m1 '^AGE-SECRET-KEY-')"
+    recipient="$(printf '%s\n' "$gen" | sed -n 's/^# public key: //p')"
+    gen=""
+    [ -n "$secret" ] && [ -n "$recipient" ] || die "Couldn't make a key. Nothing was changed."
+    say "The backup key: store it now"
+    cat <<EOF
+  This opens every backup made with it. It is shown this once and not kept on this computer.
+  Put it in the practice's password manager, or print it and lock it away, with a note that
+  it is "the MedUI backup key ($PROJECT)".
+
+      $secret
+
+  Without it, no backup can be opened, by anyone.
+EOF
+    for tries in 1 2 3; do
+      read -rp $'\n'"  To show it is stored, type its last 6 characters: " typed
+      [ "${typed^^}" = "${secret: -6}" ] && break
+      warn "That doesn't match."
+      [ "$tries" = 3 ] && { secret=""; die "Nothing was changed. Run ./medui.sh backup-setup again when you can store the key."; }
+    done
+    secret=""
+    ok "Key stored. Clear the screen when you're done (clear), so it isn't left showing."
+  fi
+
+  show sudo mkdir -p "$BK_MNT" "$(dirname "$BK_CRED")" || die "Couldn't make $BK_MNT."
+  bk_mounted && { show sudo umount "$BK_MNT" || die "$BK_MNT is in use and won't unmount. Nothing else was changed."; }
+  show sudo chown root:root "$BK_MNT" && show sudo chmod 755 "$BK_MNT"
+  printf '  \033[2m$ sudo sh -c "umask 077; cat > %s"   (the login and password, shown nowhere else)\033[0m\n' "$BK_CRED"
+  {
+    printf 'username=%s\npassword=%s\n' "$user" "$pass"
+    if [ -n "$dom" ]; then printf 'domain=%s\n' "$dom"; fi
+  } | sudo sh -c 'umask 077 && cat > "$1"' sh "$BK_CRED" || die "Couldn't write $BK_CRED."
+  pass=""
+  show sudo chmod 600 "$BK_CRED" && show sudo chown root:root "$BK_CRED"
+  # noauto: mounted only by the backup's service, for the run (not at start-up, not left browsable).
+  local opts="credentials=$BK_CRED,uid=$(id -u),forceuid,gid=$(id -g),forcegid,dir_mode=0700,file_mode=0600,iocharset=utf8"
+  show sudo sed -i "\\# $BK_MNT cifs #d" "$BK_FSTAB"
+  printf '%s %s cifs %s,noauto,_netdev,nofail,x-systemd.mount-timeout=30 0 0\n' \
+    "${share// /\\040}" "$BK_MNT" "$opts" | show sudo tee -a "$BK_FSTAB" >/dev/null || die "Couldn't add the share to $BK_FSTAB."
+  command -v systemctl >/dev/null && sudo systemctl daemon-reload 2>/dev/null
+  if ! show sudo mount "$BK_MNT"; then
+    warn "The share didn't mount. Check its path, the login and its password, and that this computer"
+    warn "can reach the server (port 445). Messages from the mount above say more."
+    die "Fix it and run ./medui.sh backup-setup again (or ./medui.sh backup-setup off)."
+  fi
+  ok "The share mounts"
+  if [ "$mode" = set ]; then
+    local probe="$BK_MNT/.medui_delete_test_$$"
+    if ! { : > "$probe" && rm -f "$probe"; }; then
+      show sudo umount "$BK_MNT"
+      die "This login can't write and delete there, which 'MedUI keeps the set' needs. Run setup again with a login that can, or choose 1."
+    fi
+    ok "The login can write and delete there"
+  fi
+  show sudo umount "$BK_MNT"
+
+  MEDUI_SET_BACKUP_AGE_RECIPIENT="$recipient" MEDUI_SET_BACKUP_MODE="$mode" MEDUI_SET_BACKUP_TIME="$time" \
+    python3 scripts/env_edit.py set BACKUP_AGE_RECIPIENT BACKUP_MODE BACKUP_TIME >/dev/null || die "Couldn't save the backup settings in .env."
+  ok "Saved in .env: BACKUP_AGE_RECIPIENT (the public half of the key), BACKUP_MODE=$mode, BACKUP_TIME=$time"
+
+  # The service mounts as root (+), runs the backup as this user, and unmounts even after a failure.
+  sudo tee "$BK_UNITS/$BK_UNIT.service" >/dev/null <<EOF || die "Couldn't write $BK_UNITS/$BK_UNIT.service."
+[Unit]
+Description=MedUI nightly encrypted backup to the network share ($PROJECT)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=$(id -un)
+Group=$(id -gn)
+WorkingDirectory=$APP_DIR
+ExecStartPre=-+/usr/bin/mount $BK_MNT
+ExecStart="$APP_DIR/medui.sh" backup --nightly
+ExecStopPost=-+/usr/bin/umount $BK_MNT
+TimeoutStartSec=3h
+Nice=10
+EOF
+  sudo tee "$BK_UNITS/$BK_UNIT.timer" >/dev/null <<EOF || die "Couldn't write $BK_UNITS/$BK_UNIT.timer."
+[Unit]
+Description=MedUI nightly encrypted backup ($PROJECT)
+
+[Timer]
+OnCalendar=*-*-* $time:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+  ok "Wrote $BK_UNIT.service and $BK_UNIT.timer in $BK_UNITS (a missed night runs at the next start-up)"
+  show sudo systemctl daemon-reload
+  show sudo systemctl enable --now "$BK_UNIT.timer" || die "Couldn't start the timer."
+  bk_configure_app on
+
+  say "The first backup, now"
+  if show sudo systemctl start "$BK_UNIT.service"; then
+    ok "The first backup reached the share. From now on: every night at $time."
+  else
+    warn "The first backup didn't reach the share. What happened: sudo journalctl -u $BK_UNIT -n 40"
+    warn "App Monitor shows it too. Fix it, then: sudo systemctl start $BK_UNIT.service"
+    return 1
+  fi
+  echo "  Now and then, test the key on a backup copied back from the share:"
+  echo "    ./medui.sh restore --check <file>"
+}
+
+bk_off() {
+  say "Stop the nightly backup to the share"
+  confirm "Stop it, disconnect the share and delete its saved password? (Files on the share and the key in .env stay.)" \
+    || { ok "Nothing was changed."; return 0; }
+  show sudo systemctl disable --now "$BK_UNIT.timer" 2>/dev/null
+  show sudo rm -f "$BK_UNITS/$BK_UNIT.timer" "$BK_UNITS/$BK_UNIT.service"
+  show sudo systemctl daemon-reload
+  bk_mounted && show sudo umount "$BK_MNT"
+  show sudo sed -i "\\# $BK_MNT cifs #d" "$BK_FSTAB"
+  show sudo rm -f "$BK_CRED"
+  bk_configure_app off
+  ok "Stopped. ./medui.sh backup still makes a backup on this computer."
+}
+
+# ---- restore ---------------------------------------------------------------------------------------------------
+bk_version_of() {   # the release a backup was made by: its version file, else its name
+  local v; v="$(cat "$1/version" 2>/dev/null)"
+  [ -n "$v" ] || v="$(printf '%s' "$2" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)"
+  printf '%s' "$v"
+}
+
+cmd_restore() {
+  local check="" yes="" key_file="" file=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --check) check=1 ;;
+      --yes) yes=1 ;;
+      --key-file) key_file="${2:-}"; shift ;;
+      -*) die "Use: ./medui.sh restore [--check] [--key-file FILE] <medui-….tar.age file, or a folder in backups/>" ;;
+      *) file="$1" ;;
+    esac
+    shift
+  done
+  [ -n "$file" ] || die "Use: ./medui.sh restore [--check] [--key-file FILE] <medui-….tar.age file, or a folder in backups/>"
+  [ -e "$file" ] || die "No such file or folder: $file"
+  say "$([ -n "$check" ] && echo 'Check' || echo 'Restore') $file"
+  mkdir -p backups && chmod 700 backups
+  RESTORE_WORK="$(mktemp -d "$APP_DIR/backups/.restore-XXXXXX")" || die "Couldn't make a working folder."
+  trap 'rm -rf "$RESTORE_WORK"' EXIT
+  local work="$RESTORE_WORK"
+  if [ -d "$file" ]; then
+    cp -a "$file"/. "$work"/ || die "Couldn't read $file."
+    ok "A backup folder (not encrypted)"
+  else
+    command -v age >/dev/null || die "age is needed to open it: sudo apt-get install age"
+    if [ -f "$file.sha256" ]; then
+      (cd "$(dirname "$file")" && sha256sum -c --quiet "$(basename "$file").sha256" >/dev/null 2>&1) \
+        && ok "The checksum matches" || die "The file doesn't match its .sha256: it is damaged or incomplete."
+    else
+      warn "No .sha256 beside it: the file can't be checked for completeness first."
+    fi
+    local key=""
+    if [ -n "$key_file" ]; then
+      [ -r "$key_file" ] || die "Can't read $key_file."
+      key="$(grep -m1 -i '^AGE-SECRET-KEY-' "$key_file")"
+    else
+      [ -t 0 ] || die "Give the key with --key-file FILE, or run this in a terminal."
+      read -rsp "  The backup key (AGE-SECRET-KEY-1…, not shown): " key; echo
+    fi
+    key="${key//[[:space:]]/}"; key="${key^^}"
+    [[ "$key" =~ ^AGE-SECRET-KEY-1[0-9A-Z]+$ ]] || die "That isn't a backup key: it starts AGE-SECRET-KEY-1."
+    if ! age -d -i <(printf '%s\n' "$key") "$file" 2>/dev/null | tar -C "$work" -xf - 2>/dev/null; then
+      key=""
+      die "Couldn't open it: the wrong key, or the file is damaged."
+    fi
+    key=""
+    ok "The key opens it"
+  fi
+  local f; for f in medui.dump env; do [ -f "$work/$f" ] || die "There is no $f in it: not a MedUI backup."; done
+  local bver; bver="$(bk_version_of "$work" "$(basename "$file")")"
+  ok "Made by MedUI ${bver:-(release unknown)}$( [ -f "$work/commit" ] && printf ', commit %.7s' "$(cat "$work/commit")")"
+  for f in medui.dump env app_data.tgz https.tgz; do
+    [ -f "$work/$f" ] && ok "  $f ($(du -h "$work/$f" | cut -f1))"
+  done
+  if running db; then
+    local tables; tables="$(compose_q exec -T db pg_restore --list < "$work/medui.dump" | grep -c ' TABLE ' || true)"
+    [ "${tables:-0}" -gt 0 ] || die "The database dump in it doesn't read back."
+    ok "The database dump reads back ($tables tables)"
+  else
+    warn "The database isn't running, so the dump wasn't read back (./medui.sh start)."
+  fi
+  if [ -n "$check" ]; then ok "Checked. Nothing was changed."; return 0; fi
+
+  [ "$bver" = "$(version)" ] || die "This backup is from MedUI ${bver:-(unknown)}; this installation is $(version).
+Restore into the same release, then upgrade: see docs/operations.md, Restore."
+  cat <<EOF
+
+  This replaces this installation's database and app data with the backup's, and takes from
+  its .env only MEDUI_ENCRYPTION_KEY and SECRET_KEY (what the data needs). A safety backup of
+  what is here now is made first. Messaging and PIT export are switched off until you have
+  checked the restored MedUI.
+EOF
+  [ -n "$yes" ] || { [ -t 0 ] && confirm "Restore it?" n; } || { ok "Nothing was changed."; return 0; }
+
+  local stamp; stamp="$(date +%Y-%m-%d-%H%M)"
+  say "Safety backup of what is here now"
+  backup_to "backups/${stamp}-$(version)-before-restore" || die "The safety backup failed. Nothing was changed."
+  say "Restore"
+  has_container worker && compose stop worker
+  has_container app && compose stop app
+  compose_q exec -T db sh -c 'dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" "$POSTGRES_DB"' \
+    || die "Couldn't recreate the database. The safety backup is in backups/${stamp}-$(version)-before-restore."
+  compose_q exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error --no-owner --no-acl' < "$work/medui.dump" \
+    || die "The database restore stopped part-way. Restore the safety backup: ./medui.sh restore backups/${stamp}-$(version)-before-restore"
+  ok "Database restored"
+  if [ -f "$work/app_data.tgz" ]; then
+    "${DOCKER[@]}" run --rm -v "${PROJECT}_app_data:/data" -v "$work:/backup:ro" postgres:17-bookworm \
+      sh -c 'find /data -mindepth 1 -delete && tar -C /data -xzf /backup/app_data.tgz' && ok "App data restored" \
+      || warn "App data wasn't restored."
+  fi
+  if [ -f "$work/https.tgz" ]; then
+    [ -d https ] && mv https "https.before-restore-$stamp"
+    (umask 077; tar -xzf "$work/https.tgz") && ok "HTTPS folder restored (workstations that trusted the old root still do)"
+  fi
+  local k v keys=()
+  for k in MEDUI_ENCRYPTION_KEY SECRET_KEY; do
+    v="$(MEDUI_ENV_FILE="$work/env" python3 scripts/env_edit.py get "$k")"
+    [ -n "$v" ] || continue
+    env "MEDUI_SET_$k=$v" python3 scripts/env_edit.py set "$k" >/dev/null || die "Couldn't save $k in .env."
+    keys+=("$k")
+  done
+  v=""
+  ok "From the backup's .env: ${keys[*]:-nothing}"
+  local others; others="$(MEDUI_ENV_FILE="$work/env" python3 - <<'PY'
+import os, sys
+sys.path.insert(0, 'scripts')
+from pathlib import Path
+from env_edit import read_values
+old, new = read_values(Path(os.environ['MEDUI_ENV_FILE'])), read_values(Path('.env'))
+skip = {'MEDUI_ENCRYPTION_KEY', 'SECRET_KEY'}
+print(' '.join(sorted(k for k in set(old) | set(new) if k not in skip and old.get(k) != new.get(k))))
+PY
+)"
+  [ -n "$others" ] && warn "Left as this installation has them (they differ from the backup's): $others"
+  local held=()
+  for k in MESSAGING_ENABLED PIT_EXPORT_ENABLED; do
+    if [[ "$(env_get $k)" =~ ^(1|true|yes)$ ]]; then
+      env "MEDUI_SET_$k=false" python3 scripts/env_edit.py set "$k" >/dev/null && held+=("$k")
+    fi
+  done
+  [ ${#held[@]} -gt 0 ] && warn "Switched off until you have checked the restored MedUI: ${held[*]} (./medui.sh features)"
+  cmd_reload || return 1
+  ok "Restored from MedUI $bver. Check: log in, the practice's settings, and a patient's record."
+  echo "  Then switch messaging and PIT back on if they were off for the restore, and set up the"
+  echo "  nightly backup on this computer: ./medui.sh backup-setup"
 }
 
 cmd_upgrade() {
@@ -777,6 +1263,8 @@ MENU=(
   https    "Open MedUI to workstations (HTTPS)"
   backup   "Back up now"
   backups  "List backups"
+  backup-setup "Nightly encrypted backup to a network share"
+  restore  "Check or restore a backup"
   upgrade  "Upgrade (shows what changes first)"
   logs     "App log: last 200 lines"
   logs-f   "App log: follow (Ctrl+C to stop)"
@@ -808,7 +1296,7 @@ choose() {   # choose "title" tag text ...  -> prints the tag picked
 
 menu() {
   [ -t 0 ] && [ -t 1 ] || die "The menu needs a terminal. Commands: ./medui.sh help"
-  local pick sub
+  local pick sub f
   local items=("${MENU[@]}")
   [ -n "$DEMO" ] && items+=(demo "Demo data: dates, users' password")
   while pick="$(choose "MedUI $(version) — $PROJECT$([ -n "$DEMO" ] && echo ' (demo)')" "${items[@]}")"; do
@@ -818,6 +1306,11 @@ menu() {
       ocr) sub="$(choose "OCR" start "Start OCR" stop "Stop OCR")" && ( cmd_ocr "$sub" ) ;;
       pit) sub="$(choose "PIT folder" connect "Connect the share (or change it)" status "What is connected" \
               test "Check MedUI can write to it" off "Disconnect it")" && { [ "$sub" = connect ] && sub=""; ( cmd_pit $sub ); } ;;
+      restore) sub="$(choose "Restore" check "Check a backup opens (changes nothing)" restore "Restore a backup")" && {
+                 read -rp "  Backup file (medui-….tar.age) or folder in backups/: " f
+                 if [ "$sub" = check ]; then ( cmd_restore --check "$f" ); else ( cmd_restore "$f" ); fi; } ;;
+      backup-setup) sub="$(choose "Nightly backup to a share" setup "Set it up (or change it)" status "What is set up" \
+              off "Stop it")" && { [ "$sub" = setup ] && sub=""; ( cmd_backup_setup $sub ); } ;;
       remove) cmd_remove ;;   # not in a subshell: it ends this menu with the folder (exec)
       demo) sub="$(choose "Demo data" status "What is there" refresh "Bring the dates up to today" \
               password "Set the demo users' password")" && ( cmd_demo "$sub" ) ;;
@@ -834,7 +1327,8 @@ dispatch() {
   case "$c" in
     status) cmd_status ;; start) cmd_start ;; stop) cmd_stop "$@" ;; restart) cmd_restart ;;
     reload) cmd_reload ;; bp) cmd_bp ;; bp-check) cmd_bp_check ;; bp-clear) cmd_bp_clear ;;
-    features) cmd_features "$@" ;; https) cmd_https "$@" ;; backup) cmd_backup ;; backups) cmd_backups ;;
+    features) cmd_features "$@" ;; https) cmd_https "$@" ;; backup) cmd_backup "$@" ;; backups) cmd_backups ;;
+    backup-setup) cmd_backup_setup "$@" ;; restore) cmd_restore "$@" ;;
     upgrade) cmd_upgrade "$@" ;; logs) cmd_logs "$@" ;; admin) cmd_admin ;; password) cmd_password ;;
     seeds) cmd_seeds ;; ocr) cmd_ocr "$@" ;; pit) cmd_pit "$@" ;; installs) cmd_installs ;; use) cmd_use ;;
     windows) cmd_windows ;; support) cmd_support ;; demo) cmd_demo "$@" ;; remove) cmd_remove ;;
@@ -843,7 +1337,7 @@ dispatch() {
 }
 
 case "${1:-}" in
-  -h|--help|help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help|help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   "") setup; menu ;;
   *) setup; dispatch "$@" ;;
 esac

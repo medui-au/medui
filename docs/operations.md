@@ -12,6 +12,91 @@ PostgreSQL uses the Compose `postgres_data` volume. Container recreation does no
 replace this volume. Never run `docker compose down -v` against an installation
 whose data you need.
 
+A MedUI backup is the database dump (read back to check it), a copy of `.env`, the
+`app_data` volume, the `https` folder when HTTPS is on, and the release it was made by.
+`.env` holds `MEDUI_ENCRYPTION_KEY`: encrypted records cannot be recovered without it,
+and with HTTPS on, losing the `https` folder means installing a new root on every
+workstation ([HTTPS](https.md)). The PIT folder (`./medui.sh pit`) is Best Practice's
+share, backed up with the BP server, not here.
+
+```bash
+./medui.sh backup      # now, into backups/<date>-<version>-manual/ on this computer
+./medui.sh backups     # list them, and the nightly backup's settings
+```
+
+`./upgrade.sh` makes one before every upgrade. A backup on the same computer is not
+enough: if the computer fails or is encrypted by ransomware, its backups go with it.
+
+### Nightly encrypted backup to a network share
+
+```bash
+./medui.sh backup-setup          # once: share, who keeps older copies, time, key, first backup
+./medui.sh backup-setup status   # what is set up
+./medui.sh backup-setup off      # stop it (files on the share and the key in .env stay)
+```
+
+Each night MedUI makes the backup above, encrypts it into one file,
+`medui-<installation>-<date>-<time>-<version>.tar.age`, and copies it to a shared folder
+on another computer, such as a NAS, with a `.sha256` file beside it. It keeps the last
+two nightly backups on this computer as well.
+
+- **The share** is connected only while the backup runs (in `/etc/fstab` with `noauto`;
+  a systemd timer, `medui-backup-<installation>`, mounts it, runs the backup as your user
+  and unmounts it). Its login and password are in `/etc/medui/<installation>_backup.credentials`,
+  readable by root only. A night the computer was off runs at the next start-up.
+- **The key.** Backups are encrypted with [age](https://age-encryption.org) to a key pair
+  made at setup. This computer keeps only the public half (`BACKUP_AGE_RECIPIENT` in
+  `.env`), which can lock backups but not open them. The private half
+  (`AGE-SECRET-KEY-1…`) is shown once: keep it in the practice's password manager, or
+  printed and locked away. **Without it no backup can be opened**, by anyone. Someone who
+  takes this computer or the share can't open the backups either.
+- **Who keeps older copies.** Anything this computer can delete, an attacker on it can
+  delete too, so older copies are safest kept by the share itself:
+  - *The share keeps versions* (the default): MedUI only adds files, never renames or
+    deletes, so a login that can only write is enough. The NAS keeps older versions out of
+    this computer's reach, by snapshots or by a versioned backup to another drive, and
+    clears old files from the share (below).
+  - *MedUI keeps the set*: 7 daily, 4 weekly and 12 monthly, in `daily/`, `weekly/` and
+    `monthly/`, pruned by MedUI. The login must be able to delete, so these copies are only
+    as safe as the share.
+- **Checks.** The dump is read back and the encrypted file checked before it leaves. Then
+  MedUI reads the copy back from the share and compares its checksum: a copy that differs
+  fails the night. A login that can only write can't read it back, so that copy stays
+  *checked before sending*; a login that can read and write (with or without delete) gets
+  *read back from the share and matched*. **Setup → App Monitor** shows which, and the last
+  backup that reached the share, and warns when none has for 36 hours or
+  the last night failed (with the reason). On the computer: `sudo journalctl -u medui-backup-<installation>`.
+- **Test the key now and then** on a file copied back from the NAS:
+  `./medui.sh restore --check <file>`. It opens the backup and reads the dump back, and
+  changes nothing.
+
+#### Example: a Synology NAS
+
+1. **A shared folder and a login for MedUI.** Control Panel → Shared Folder: create one (say
+   `medui_backup`). Control Panel → User: create a user for MedUI's backups only, with
+   *Read/Write* on that folder and nothing else. MedUI only adds files, so you can also take
+   away that user's delete rights in the folder's advanced permissions (keep *Create files* and
+   *Write*); the versions on the other drive are what keep older copies safe either way.
+2. **Versions on another drive.** Hyper Backup: a task that backs up the `medui_backup`
+   folder to another drive (a second volume or a USB drive), scheduled about two hours after
+   MedUI's backup, with rotation (for example *Smart Recycle*, or 30 daily and 12 monthly
+   versions). Hyper Backup copies; it never removes anything from the folder.
+3. **Clear the folder.** Control Panel → Task Scheduler → Create → Scheduled Task →
+   User-defined script, daily, run as a user that may delete there:
+   `find /volume1/medui_backup/ -name 'medui-*' -mtime +14 -delete`
+   (14 days stay on the share; older ones are in Hyper Backup's versions.)
+4. **On the MedUI computer:** `./medui.sh backup-setup`, share `//<NAS>/medui_backup`, the
+   MedUI user, answer **1** (the share keeps versions).
+
+To restore, open the version you want in Hyper Backup Explorer, copy the `medui-….tar.age`
+file and its `.sha256` to the MedUI computer, and use `./medui.sh restore` (below).
+
+**Other NAS brands:** the same three parts. A login that can write to one folder; older
+versions kept by the NAS where that login can't reach them (snapshots, or a versioned backup
+to another drive); and, if those copies stay in the folder, a clean-up on the NAS.
+
+### By hand
+
 ```bash
 mkdir -p backups
 chmod 700 backups
@@ -19,28 +104,47 @@ chmod 700 backups
 ```
 
 The brackets keep `umask 077` (dump readable only by you) to that one command. Left
-set in the shell, it makes files from a later `git pull` unreadable to the app.
+set in the shell, it makes files from a later `git pull` unreadable to the app. Copy
+`.env`, the `https` folder and the `app_data` volume as well. A Docker volume alone is
+not a backup.
 
-Back up `.env` securely alongside the database, especially `MEDUI_ENCRYPTION_KEY`.
-With HTTPS on, also back up the `https` folder: it holds the MedUI root and its key, and a
-new root means installing it on every workstation again ([HTTPS](https.md)).
-Encrypted records cannot be recovered without the original key. Also back up the
-`app_data` volume. The PIT folder (`./medui.sh pit`) is Best Practice's share, backed up with the BP server, not here. A Docker
-volume alone is not a backup. Store another copy off the host.
+## Restore
 
-## Restore rehearsal
+```bash
+./medui.sh restore --check <file or folder>   # opens it and reads the dump back; changes nothing
+./medui.sh restore <file or folder>           # replaces this installation's data with it
+```
 
-Restore into a separate empty database before attempting a production recovery.
-For a new destination container initialised with matching installation settings:
+`<file>` is a `medui-….tar.age` from the share (it asks for the key, or `--key-file FILE`);
+a folder is one in `backups/`. A restore must run on the **same release** the backup was
+made by (the file name says which); it refuses another. It:
+
+1. makes a safety backup of what is there now, into `backups/<date>-<version>-before-restore/`;
+2. stops the app and the reader, recreates the database and restores the dump, and restores
+   the app data and the `https` folder;
+3. takes from the backup's `.env` only `MEDUI_ENCRYPTION_KEY` and `SECRET_KEY`, which the data
+   needs; this computer's own settings (ports, addresses, BP connection, database password,
+   PIT folder) stay, and those that differ are listed by name;
+4. switches messaging and PIT export off until you have checked the restored MedUI, and
+   starts the app.
+
+Then check: log in, the practice's settings, and a patient's record. Switch messaging and PIT
+back on (`./medui.sh features`), and set up the nightly backup on this computer.
+
+**On a replacement computer:** install the release the backup was made by, with its
+installation recipe (`git checkout v<version>` after cloning, before `./install.sh`), then
+restore, then `./upgrade.sh` to the current release. Rehearse this once on a spare computer
+before you need it.
+
+**By hand**, into a new, empty database only:
 
 ```bash
 docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error --no-owner --no-acl' < backups/medui.dump
 ```
 
-This expects an empty destination; it deliberately does not drop existing tables.
-Restore the encryption key and any app files before starting the restored app.
-Verify login, encrypted records, and practice configuration. Keep the restored
-instance disconnected from outbound messaging/PIT until its configuration is checked.
+This deliberately does not drop existing tables. Restore the encryption key and any app
+files before starting the restored app, and keep it disconnected from outbound
+messaging/PIT until its configuration is checked.
 
 ## Upgrades
 
