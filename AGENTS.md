@@ -169,12 +169,12 @@ LiteParse OCR is a local container, used without any setup. See [OCR](docs/ocr.m
 
 | Situation | Read |
 |---|---|
-| Dedicated Ubuntu server (tested on 24.04 and 26.10) | [Ubuntu live recipe](docs/install/ubuntu-live.md) (Docker). An installation without Docker isn't supported: ask the maintainers |
-| Windows: a new WSL2 instance with MedUI in it | [Windows live recipe](docs/install/windows-live.md): [create_medui_wsl2.ps1](scripts/windows/README.md) runs `install.sh` for you |
-| Ubuntu, native or WSL2, with the code cloned | `./install.sh` ([Ubuntu live recipe](docs/install/ubuntu-live.md)); `--dry-run` first, `--help` for options |
-| A demo or training installation (invented data, never BP) | `./install.sh --demo` in a folder of its own ([Ubuntu demo recipe](docs/install/ubuntu-demo.md)); on Windows, answer `d` in `create_medui_wsl2.ps1` ([Windows demo recipe](docs/install/windows-demo.md)) |
-| An Ubuntu WSL2 instance you already have | `./install.sh` as on any Ubuntu ([Ubuntu live recipe](docs/install/ubuntu-live.md)); it gets none of the Windows side the Windows recipe arranges |
-| After installation, whichever recipe: BP, HTTPS, OCR, AI, workflows, backups, updating | [Administrator setup guide](docs/setup-guide.md) (also in the app at Admin → Application Setup → Administrator setup guide) |
+| Dedicated Ubuntu server (tested on 24.04 and 26.10) | [Ubuntu live installation recipe](docs/install/ubuntu-live.md) (Docker). An installation without Docker isn't supported: ask the maintainers |
+| Windows: a new WSL2 instance with MedUI in it | [Windows live installation recipe](docs/install/windows-live.md): [create_medui_wsl2.ps1](scripts/windows/README.md) runs `install.sh` for you |
+| Ubuntu, native or WSL2, with the code cloned | `./install.sh` ([Ubuntu live installation recipe](docs/install/ubuntu-live.md)); `--dry-run` first, `--help` for options |
+| A demo or training installation (invented data, never BP) | `./install.sh --demo` in a folder of its own ([Ubuntu demo installation recipe](docs/install/ubuntu-demo.md)); on Windows, answer `d` in `create_medui_wsl2.ps1` ([Windows demo installation recipe](docs/install/windows-demo.md)) |
+| An Ubuntu WSL2 instance you already have | `./install.sh` as on any Ubuntu ([Ubuntu live installation recipe](docs/install/ubuntu-live.md)); it gets none of the Windows side the Windows installation recipe arranges |
+| After installation, whichever installation recipe: BP, HTTPS, OCR, AI, workflows, backups, updating | [Administrator setup guide](docs/setup-guide.md) (also in the app at Admin → Application Setup → Administrator setup guide) |
 | HTTPS for workstations, certificates | [HTTPS](docs/https.md) |
 | Backups, restore, upgrades, removing MedUI | [operations](docs/operations.md); `./upgrade.sh --dry-run` first, then `./upgrade.sh` (Windows: [upgrade_medui_wsl2.ps1](scripts/windows/README.md#upgrading)) |
 | Every switch and everyday command on one page | [cheat sheet](docs/cheatsheet.md) |

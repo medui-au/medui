@@ -74,17 +74,19 @@ always say which release it runs.
 
 ## Wording
 
-The TGA reads intended purpose from everything we say about MedUI — the app, its help, its prompts, docs,
-release notes and website — and identical functions can become a medical device through claims
-alone. In all of these:
+The TGA takes a product's intended purpose from everything said about it, so how we describe
+MedUI is part of what it is for: the app, its help, its prompts, docs, release notes and
+website. Everything we write says accurately what MedUI does, and claims no more. In all of
+these:
 
-- **Avoid:** "clinical decision support", "insights", "key/significant issues", "abnormal",
-  "critical", "overdue", "consider repeating", "improves patient outcomes", "supports diagnosis",
-  "detects", "explains your results".
-- **Say instead** what MedUI saves, organises or shows: "saves documentation time", "keeps the
-  record in one place", "outside the laboratory's reference range", "draft for review".
+- **Say what MedUI saves, organises or shows:** "saves documentation time", "keeps the record
+  in one place", "outside the laboratory's reference range", "draft for review".
+- **Don't describe it by functions it doesn't have,** or with words that imply them: "clinical
+  decision support", "insights", "key/significant issues", "abnormal", "critical", "overdue"
+  (of a patient's care), "consider repeating", "improves patient outcomes", "supports
+  diagnosis", "detects", "explains your results".
 - **Describe AI output as a draft** for the health professional to review, edit and approve.
-- **Nothing is aimed at patients or the public**; MedUI drafts communication, a person sends it.
+- **Nothing is aimed at patients;** a qualified health professional sends any communication.
 
 ## Publishing
 

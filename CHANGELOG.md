@@ -3,6 +3,18 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.66.2 — public pre-release (December 2026)
+
+**Upgrade from 0.66.1**: `./upgrade.sh`. Documentation only.
+
+- **Installing MedUI**: the opening says who should install (comfortable with Windows WSL2 or the
+  Linux command line) and that the practice keeps the host computer updated and secured; the
+  Ubuntu paragraph is clearer about existing WSL2 instances; "recipe" reads "installation recipe"
+  where it could be mistaken for a care-plan recipe.
+- **Releasing, Wording**: reframed to describe accurately what MedUI does, rather than as a list of
+  words to avoid; nothing is aimed at patients, and a qualified health professional sends any
+  communication.
+
 ## 0.66.1 — public pre-release (December 2026)
 
 **Upgrade from 0.66.0**: `./upgrade.sh`.

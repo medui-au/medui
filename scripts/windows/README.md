@@ -41,7 +41,7 @@ installed and you are not an administrator, it prints the command for one to run
 | Question | Default | Notes |
 |---|---|---|
 | Instances to delete | none | Each deletion needs the exact name typed. Deleting an instance deletes any MedUI database in it. |
-| Live or demo | live | A demo ([recipe](../../docs/install/windows-demo.md)) has invented patients in a SQL Server of its own and never reads Best Practice. It gets its own defaults: instance `medui_demo`, folder `~/medui_demo`, ports 5006, 55433, 5708, so it can sit beside a live instance. A token for a private copy must also read its demo data. `install.sh` then asks you to accept Microsoft's SQL Server licence terms and for the demo users' password. |
+| Live or demo | live | A demo ([installation recipe](../../docs/install/windows-demo.md)) has invented patients in a SQL Server of its own and never reads Best Practice. It gets its own defaults: instance `medui_demo`, folder `~/medui_demo`, ports 5006, 55433, 5708, so it can sit beside a live instance. A token for a private copy must also read its demo data. `install.sh` then asks you to accept Microsoft's SQL Server licence terms and for the demo users' password. |
 | Name of the new instance | `medui` | Must not exist already. |
 | Linux username and password | `medui`, generated | A generated password is shown once at the end: store it. |
 | Ports for MedUI, PostgreSQL, OCR | 5005, 55432, 5707 | Checked against Windows, since mirrored networking shares one network: a port in use gets the next free one suggested. All three listen on localhost only. |

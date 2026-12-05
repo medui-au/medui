@@ -110,7 +110,7 @@ the application database.
 | Guide | Covers |
 |---|---|
 | [Installing MedUI](install/README.md) | The four installation recipes, and other ways to install |
-| [Administrator setup guide](setup-guide.md) | First-time setup after any recipe, a demo installation, updating |
+| [Administrator setup guide](setup-guide.md) | First-time setup after any installation recipe, a demo installation, updating |
 | [Operations](operations.md) | Backups, restore, upgrades, removing MedUI |
 | [Cheat sheet](cheatsheet.md) | Every installer switch and everyday command |
 | [HTTPS](https.md) | Workstation access and certificates |

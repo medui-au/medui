@@ -3,7 +3,7 @@
 **For:** whoever sets MedUI up for the practice and looks after it: the practice's IT provider
 or administrator. **When:** after any [installation recipe](install/README.md) has finished. The
 steps are the same whether MedUI runs in a WSL2 instance on a Windows PC or on an Ubuntu
-computer; the recipe pages cover the few parts that differ. An administrator can also open this
+computer; the installation recipe pages cover the few parts that differ. An administrator can also open this
 guide in MedUI: **Admin → Application Setup → Administrator setup guide**.
 
 **The home page shows where the installation stands.** After signing in, an administrator's home
@@ -153,7 +153,7 @@ the patient page (the ✓ beside it) and corrects it there if it doesn't match.
 MedUI answers only on its own computer until HTTPS is on. If the installation didn't turn it on,
 `./medui.sh https` does; opening its ports to the practice network differs by platform (the
 [Windows](install/windows-live.md#6-what-is-particular-to-windows) and
-[Ubuntu](install/ubuntu-live.md#5-what-is-particular-to-ubuntu) recipes say how).
+[Ubuntu](install/ubuntu-live.md#5-what-is-particular-to-ubuntu) installation recipes say how).
 
 Then, on each workstation, open the setup page once: `http://<MedUI computer's name>`. It offers
 a one-file setup that makes the workstation trust MedUI's certificate, then goes on to
@@ -321,7 +321,7 @@ keep the backups as safe as the database itself. A backup on the same computer i
 
 ## A demo installation
 
-For demonstrations, training and screen recordings; the recipes are
+For demonstrations, training and screen recordings; the installation recipes are
 [Windows PC, demo](install/windows-demo.md) and [Ubuntu, demo](install/ubuntu-demo.md). A demo installation reads MedUI's invented
 demo databases ([medui_demodata](https://github.com/medui-au/medui_demodata): a fictional
 practice in Sampleford, with 43 patients, their results, letters and bookings; every row is

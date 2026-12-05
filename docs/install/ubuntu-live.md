@@ -124,7 +124,7 @@ offers. See [HTTPS](../https.md).
 
 **An Ubuntu WSL2 instance you made yourself** gets none of what the Windows script arranges on
 the Windows side: mirrored networking, the task that keeps the instance running, and the firewall
-rules. If you want those, the [Windows recipe](windows-live.md) is the easier route. Clone into
+rules. If you want those, the [Windows installation recipe](windows-live.md) is the easier route. Clone into
 the instance's own filesystem (`~`, under `/home`), not a Windows folder under `/mnt/c`.
 
 **Running `./install.sh` again is safe:** it keeps data, settings and secrets.

@@ -1,5 +1,5 @@
 name: The documentation is wrong or unclear
-description: A guide, recipe or help page that didn't match what you saw, or left you guessing.
+description: A guide, installation recipe or help page that didn't match what you saw, or left you guessing.
 labels: [documentation]
 body:
   - type: markdown
