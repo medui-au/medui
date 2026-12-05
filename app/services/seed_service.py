@@ -243,6 +243,83 @@ def _create_admin_lists(admin_lists, counts):
         counts[name] = {'added': len(spec['rows']), 'skipped': 0}
 
 
+NIP_LABEL = 'NIP condition codes (pneumococcal, shingles, COVID-19)'
+
+
+def _codes_text(codes):
+    return ', '.join(str(c) for c in sorted(codes))
+
+
+def _code_changes(label, old, new):
+    removed, added = sorted(old - new), sorted(new - old)
+    parts = ([f'removed {", ".join(map(str, removed))}'] if removed else []) + \
+            ([f'added {", ".join(map(str, added))}'] if added else [])
+    return f'{label}: ' + '; '.join(parts) if parts else ''
+
+
+def sync_nip_condition_codes(*, overwrite):
+    """The NIP condition codes table (upstream ADR-203), in the open transaction. Created with
+    the release lists when absent. With overwrite (the resync after an upgrade), each vaccine's
+    row is brought to the release lists even if it was edited here: the practice relies on the
+    release for these, and the report names every code removed or added so an edit can be put
+    back. Rows for other vaccine types, and further rows for the same one, are left alone.
+    Returns [(name, outcome, detail)]."""
+    from app.models.mapping_table import MappingTable
+    from app.services import nip_conditions as nc
+    connection = db.session.connection()
+    physical = 'mapdata_' + nc.TABLE
+    registry = MappingTable.query.filter_by(name=nc.TABLE).first()
+    exists = inspect(connection).has_table(physical)
+    if exists != bool(registry):
+        raise ValueError(f'Inconsistent existing mapping registry: {nc.TABLE}')
+
+    def release_row(vax):
+        eligible, possibly, note = nc.DEFAULTS[vax]
+        return {'vax_type': vax, 'eligible_codes': ', '.join(map(str, eligible)),
+                'possibly_eligible_codes': ', '.join(map(str, possibly)), 'note': note}
+
+    if not exists:
+        table = Table(physical, MetaData(), Column('id', Integer, primary_key=True),
+                      *(Column(c, Text) for c, _type in nc.COLUMNS))
+        table.create(connection)
+        connection.execute(table.insert(), [release_row(v) for v in nc.DEFAULTS])
+        db.session.add(MappingTable(name=nc.TABLE, label=NIP_LABEL, description=nc.DESCRIPTION,
+                                    row_count=len(nc.DEFAULTS)))
+        nc.reset_cache()
+        return [(nc.TABLE, 'added', f'{len(nc.DEFAULTS)} rows')]
+    if not overwrite:
+        return []
+    table = Table(physical, MetaData(), autoload_with=connection)
+    missing = [c for c, _type in nc.COLUMNS if c not in table.c]
+    if missing:
+        return [(nc.TABLE, 'skipped', 'columns missing here: ' + ', '.join(missing))]
+    rows = connection.execute(select(table).order_by(table.c.id)).mappings().all()
+    results = []
+    for vax in nc.DEFAULTS:
+        want = release_row(vax)
+        name = f'{nc.TABLE}: {vax}'
+        same = [r for r in rows if (r['vax_type'] or '').strip().lower() == vax.lower()]
+        if not same:
+            connection.execute(table.insert(), [want])
+            results.append((name, 'added', 'release row'))
+            continue
+        row = same[0]
+        changes = [c for c in (
+            _code_changes('eligible', nc._parse(row['eligible_codes']), nc._parse(want['eligible_codes'])),
+            _code_changes('possibly eligible', nc._parse(row['possibly_eligible_codes']),
+                          nc._parse(want['possibly_eligible_codes']))) if c]
+        if not changes and (row['note'] or '') == want['note'] and row['vax_type'] == vax:
+            continue
+        connection.execute(table.update().where(table.c.id == row['id']).values(**want))
+        detail = '; '.join(changes) or 'note updated'
+        if len(same) > 1:
+            detail += f' (another {vax} row here is also read, left as it is)'
+        results.append((name, 'updated', detail))
+    registry.row_count = connection.execute(select(func.count()).select_from(table)).scalar()
+    nc.reset_cache()
+    return results
+
+
 def approve_unchanged_seeded_drugs(reference):
     """Approve drug rows an earlier release seeded unapproved and nobody has changed since.
     A row whose name or code differs from the starter list is the practice's and left alone."""
@@ -271,6 +348,10 @@ def install_seeds(*, dry_run=False, include_reference_data=True):
         # for older callers.
         _install_reference(reference, counts)
         _create_admin_lists(admin_lists, counts)
+        from app.services import nip_conditions
+        made = bool(sync_nip_condition_codes(overwrite=False))
+        rows = len(nip_conditions.DEFAULTS)
+        counts[nip_conditions.TABLE] = {'added': rows if made else 0, 'skipped': 0 if made else rows}
         db.session.flush()
         if dry_run:
             db.session.rollback()

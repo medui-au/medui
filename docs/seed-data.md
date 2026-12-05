@@ -68,7 +68,8 @@ after rebuilding the image and running `db upgrade`.)
   settings; each prompt's model, assistant listing and active flag; everything the
   practice created.
 - **Edited here:** a seeded item the practice has changed is listed and left alone.
-  To take the release version anyway: `--replace "<name>"` (repeatable).
+  To take the release version anyway: `--replace "<name>"` (repeatable). The exception is
+  the NIP condition codes, which follow the release (below).
 - **Added:** seeded items new in the release, as `install seeds` would.
 - **Given new settings:** a setting a release adds (a system prompt's scope, a workflow's
   notice) is filled only where the item has none; a choice already made is kept.
@@ -140,12 +141,16 @@ approved here are never changed by a later install or resync.
 installed with it, so the NIP funding-eligibility line is assessed from the start. Five vaccine
 rows with no numeric BP identifier were omitted. The **NIP condition codes** (which Past History
 codes make a patient below the age groups eligible, or possibly eligible, for a funded
-pneumococcal, shingles or COVID-19 vaccine) aren't a seed: MedUI creates that table the first time
-the line is shown, from lists that follow the Australian Immunisation Handbook's funding tables,
+pneumococcal, shingles or COVID-19 vaccine) are installed too (or made the first time the line is
+shown), from lists that follow the Australian Immunisation Handbook's funding tables,
 mapped to BP condition codes by the maintainer and clinical lead. Only active Past History items
 count; an "eligible" code shows as funded, a "possibly eligible" one as *possibly eligible, the
-doctor decides*, and each says to confirm eligibility against the NIP schedule. Once there, both
-tables are the practice's, edited in Admin → Mapping Tables; a resync never changes them. The NIP
+doctor decides*, and each says to confirm eligibility against the NIP schedule. Both are edited in
+Admin → Mapping Tables. The vaccine mapping is then the practice's: a resync never changes it. The
+NIP condition codes **follow the release**: a resync brings the Pneumococcal, Shingles and COVID-19
+rows to the release's lists **even if they were edited here**, and lists every code it removed or
+added, so a code the practice wants can be put back; a row for another vaccine type is left alone.
+The NIP
 risk mapping of earlier releases is no longer read or installed; an installation that has it
 keeps it, unused.
 

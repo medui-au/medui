@@ -152,7 +152,8 @@ LiteParse OCR is a local container, used without any setup. See [OCR](docs/ocr.m
   pipelines. Re-running them is safe. `scripts/init_env.py` refuses to replace
   an existing `.env`. After an upgrade, `flask install resync-seeds` (always
   `--dry-run` first, and show the user the list) updates only seeded items the
-  practice hasn't edited.
+  practice hasn't edited, except the NIP condition codes, which follow the release (the
+  list names any codes it removed).
 - **Nothing enabled by default.** Seeded pipelines are drafts with no model
   selected. Provider presets (`flask seed providers`) are templates without
   credentials. The practice reviews prompts, chooses models and activates what

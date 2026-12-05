@@ -20,7 +20,8 @@ from app.extensions import db
 from app.services import seed_fingerprint as fp
 from app.services.seed_service import (ASSETS, _create_admin_lists, _insert_starter, _install_reference,
                                        approve_unchanged_seeded_drugs, _manifest,
-                                       load_admin_lists, load_package, step_config)
+                                       load_admin_lists, load_package, step_config,
+                                       sync_nip_condition_codes)
 
 _CATEGORIES = ('system_prompts', 'user_prompts', 'pipelines')
 
@@ -289,6 +290,9 @@ def resync_seeds(*, dry_run=False, archive_dropped=False, replace=()):
         approved = approve_unchanged_seeded_drugs(reference)
         if approved:
             note('reference', 'drug_mappings', 'approved', f'{approved} unchanged starter-list rows')
+        # The NIP condition codes follow the release even where edited here (0.66.1).
+        for name, outcome, detail in sync_nip_condition_codes(overwrite=True):
+            note('reference', name, outcome, detail)
         counts = {}
         _create_admin_lists(admin_lists, counts)
         for name, result in counts.items():

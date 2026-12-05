@@ -3,6 +3,16 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.66.1 — public pre-release (December 2026)
+
+**Upgrade from 0.66.0**: `./upgrade.sh`.
+
+- **NIP condition codes follow each release**: the install makes the NIP condition codes table
+  (Admin → Mapping Tables), and the seed resync after an upgrade brings its Pneumococcal,
+  Shingles and COVID-19 rows to the release's lists, even where edited here, so a change to the
+  funding tables reaches every installation. The resync lists each code it removed or added; a
+  row for another vaccine type is left alone.
+
 ## 0.66.0 — public pre-release (December 2026)
 
 **Upgrade from 0.65.0**: `./upgrade.sh`; its seed step adds the reference data.

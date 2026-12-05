@@ -273,6 +273,7 @@ def test_seed_install_rollback_preservation_and_links(installed_app):
         assert UserPrompt.query.count() == before
         assert not inspect(db.engine).has_table('mapdata_vaccine_mapping')
         assert not inspect(db.engine).has_table('mapdata_identifier_labels')
+        assert not inspect(db.engine).has_table('mapdata_nip_condition_codes')
         assert DrugMapping.query.count() == 0
         # A late error must also undo earlier inserts and reference-table DDL.
         db.session.execute(text('CREATE TABLE mapdata_vaccine_mapping (id integer PRIMARY KEY)'))
@@ -338,7 +339,7 @@ def test_seed_install_rollback_preservation_and_links(installed_app):
         from app.services import nip_conditions
         from app.services.vaccine_eligibility_service import _build_vaccine_lookup
         assert len(_build_vaccine_lookup()) == 59
-        # The NIP condition codes (upstream ADR-203) make themselves on first use: three rows.
+        # The NIP condition codes (upstream ADR-203): made by the install, three rows.
         nip_conditions.reset_cache()
         assert set(nip_conditions.codes()) == {'Pneumococcal', 'Shingles', 'COVID-19'}
         nip_conditions.reset_cache()
@@ -949,3 +950,51 @@ def test_resync_brings_in_the_reference_data(installed_app):
         db.session.refresh(changed)
         assert unchanged.approved and not changed.approved
         assert db.session.execute(text('SELECT count(*) FROM mapdata_vaccine_mapping')).scalar() == 58
+
+
+def test_resync_brings_the_nip_condition_codes_to_the_release(installed_app):
+    """0.66.1: the install makes the NIP condition codes table; an upgrade brings each vaccine's
+    row to the release lists even where edited here, naming the codes it removed or added, and
+    leaves a row for another vaccine type alone. Invented codes only (9999xx)."""
+    from sqlalchemy import text
+    from app.extensions import db
+    from app.models.mapping_table import MappingTable
+    from app.services import nip_conditions as nc
+    from app.services.seed_service import install_seeds
+    from app.services.seed_resync_service import resync_seeds
+
+    def rows():
+        return {r.vax_type: r for r in db.session.execute(text(
+            'SELECT vax_type, eligible_codes, possibly_eligible_codes, note FROM mapdata_nip_condition_codes'))}
+
+    with installed_app.app_context():
+        install_seeds()
+        assert set(rows()) == {'Pneumococcal', 'Shingles', 'COVID-19'}
+        assert not [r for r in resync_seeds() if r['name'].startswith('nip_condition_codes')]
+
+        first_shingles = nc.DEFAULTS[nc.SHINGLES][0][0]
+        edited = ', '.join(str(c) for c in nc.DEFAULTS[nc.SHINGLES][0][1:]) + ', 999901'
+        db.session.execute(text("UPDATE mapdata_nip_condition_codes SET eligible_codes = :e "
+                                "WHERE vax_type = 'Shingles'"), {'e': edited})
+        db.session.execute(text("DELETE FROM mapdata_nip_condition_codes WHERE vax_type = 'COVID-19'"))
+        db.session.execute(text("INSERT INTO mapdata_nip_condition_codes (vax_type, eligible_codes) "
+                                "VALUES ('Invented vaccine', '999902')"))
+        db.session.commit()
+
+        preview = resync_seeds(dry_run=True)
+        assert '999901' in rows()['Shingles'].eligible_codes            # a dry run changes nothing
+        report = {r['name']: r for r in resync_seeds() if r['name'].startswith('nip_condition_codes')}
+        shingles = report['nip_condition_codes: Shingles']
+        assert shingles['outcome'] == 'updated'
+        assert shingles['note'] == f'eligible: removed 999901; added {first_shingles}'
+        assert report['nip_condition_codes: COVID-19']['outcome'] == 'added'
+        assert [r['outcome'] for r in preview if r['name'].startswith('nip_condition_codes')] == ['updated', 'added']
+        now = rows()
+        assert nc._parse(now['Shingles'].eligible_codes) == set(nc.DEFAULTS[nc.SHINGLES][0])
+        assert nc._parse(now['COVID-19'].possibly_eligible_codes) == set(nc.DEFAULTS[nc.COVID][1])
+        assert now['Invented vaccine'].eligible_codes == '999902'
+        assert MappingTable.query.filter_by(name='nip_condition_codes').one().row_count == 4
+        assert not [r for r in resync_seeds() if r['name'].startswith('nip_condition_codes')]
+        db.session.execute(text("DELETE FROM mapdata_nip_condition_codes WHERE vax_type = 'Invented vaccine'"))
+        db.session.commit()
+        nc.reset_cache()
