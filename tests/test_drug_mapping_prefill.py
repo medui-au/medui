@@ -33,8 +33,18 @@ def test_nothing_known_asks_pbs_as_before():
     assert 'pbs-suggest' in html and 'starter list' not in html
 
 
+def test_seeded_mapping_in_use_says_where_it_came_from():
+    seeded = SimpleNamespace(generic_name='exampline', atc_code='Z99ZZ01',
+                             source='reference_seed', approved_by_id=None)
+    html = render(existing=seeded)
+    assert "From MedUI's starter list, in use." in html and 'value="exampline"' in html
+    checked = SimpleNamespace(**{**vars(seeded), 'approved_by_id': 3})
+    assert 'starter list' not in render(existing=checked)
+
+
 def test_approved_mapping_shown_as_before():
-    html = render(existing=SimpleNamespace(generic_name='exampline', atc_code=None),
+    html = render(existing=SimpleNamespace(generic_name='exampline', atc_code=None,
+                                           source='manual', approved_by_id=3),
                   suggested_atc='Z99ZZ02')
     assert 'value="exampline"' in html and 'value="Z99ZZ02"' in html
     assert 'pbs-suggest' not in html and 'starter list' not in html

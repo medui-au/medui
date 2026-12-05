@@ -4,7 +4,7 @@
 anyone reviewing them. **You'll know:** every AI function MedUI ships, what each is for, what it
 reads, where it can run, its limits, and where it sits against MedUI's intended purpose.
 
-**Version:** MedUI 0.65 (pre-release, December 2026). This sheet changes with any release that adds,
+**Version:** MedUI 0.66 (pre-release, December 2026). This sheet changes with any release that adds,
 removes or rewords a shipped AI function; see the [changelog](../CHANGELOG.md).
 **Support:** [getting help](support.md), or an issue at
 [github.com/medui-au/medui/issues](https://github.com/medui-au/medui/issues), without patient details.
@@ -151,6 +151,10 @@ All three diagrams, on a page of their own: [how data moves](how-data-moves.md).
 - **Drafts only.** AI can leave things out, add things that aren't there, or get a number, date or
   name wrong. The health professional checks every draft against the record, the document or the
   consultation before using it, and remains responsible for what is filed or sent.
+- **Medicine names come from a starter list.** The patient's medicines go to the AI with their
+  Best Practice name and, where MedUI has one, a generic name and ATC code from its starter list
+  or the practice's own mappings. A wrong mapping can give a wrong generic name beside the right
+  product name; an administrator corrects it in the medication's form.
 - **The seeded wording is a starting point.** The seeded prompts and workflows come from MedUI's
   earlier versions, written for one practice. They have not been clinically validated for others. A practice
   reviews each one, and the data it reads, before switching it on.

@@ -7,7 +7,7 @@ The installer reads only these packaged files, never `.legacy/` or its database.
 | Package | Contents |
 | --- | --- |
 | Starter | 13 system prompts, 18 user prompts, 4 data bundles, 13 draft pipelines, 6 inactive message templates |
-| Optional reference | 402 unapproved drug mappings, 59 vaccine mappings, 2 NIP risk mappings |
+| Reference | 402 drug mappings (generic name and ATC code, in use), 59 vaccine mappings, installed with the starter package |
 | Admin lists | 18 identifier labels, 13 document exclusion signatures, and three empty lists (`always_redact`, `first_names`, `name_variants`), installed with the starter package |
 
 The source is a read-only extraction of legacy MedUI reference/configuration
@@ -26,15 +26,11 @@ Apply schema migrations and installation defaults first. In the host venv:
 .venv/bin/flask --app wsgi install seeds
 ```
 
-To include the reference tables after reviewing `reference.json`:
-
-```bash
-.venv/bin/flask --app wsgi install seeds --include-reference-data --dry-run
-.venv/bin/flask --app wsgi install seeds --include-reference-data
-```
+The reference data (`reference.json`) is part of every installation since 0.66.0;
+`--include-reference-data` is still accepted and changes nothing.
 
 For Docker, rebuild the app image to include the assets, then use the equivalent
-command (add `--include-reference-data` when wanted):
+command:
 
 ```bash
 docker compose --profile app build app
@@ -130,19 +126,32 @@ Message templates are inactive. Review their text and configure this practice's
 identity and delivery settings before activating them. Practice-specific phone,
 website and facility references have been removed or generalised.
 
-Drug approvals are deliberately reset. Review and approve mappings through the
-application before they are used by its approved-mapping lookup: an administrator opens a
-medication's mapping form on the patient page, which is filled from the seeded row and marked
-"From MedUI's starter list: check before approving". Existing local approvals are preserved
-on reruns.
+**Drug names.** The 402 drug mappings are installed in use: each gives the generic name and
+ATC code for a Best Practice product, shown beside the product's own name on the patient page
+and in the AI data blocks (it adds to the product name, never replaces it). They come from the
+maintainer and clinical lead's practice, keyed by BP product identifier; a practice on a
+different BP drug-database version can find a product that doesn't match. An administrator opens
+a medication's mapping form on the patient page to check or correct one: a seeded row says
+"From MedUI's starter list, in use", and **Approve** records the check. A product not on the
+list gets its form filled from the PBS listing, to check before approving. Mappings changed or
+approved here are never changed by a later install or resync.
 
-Vaccine/risk tables have no approval flag in the existing app. **Importing the
-optional reference package makes those tables available to the eligibility
-service immediately.** These two risk rows are a legacy snapshot, not a complete
-or current NIP schedule. Validate both identifiers and the application's clinical
-rules before relying on eligibility output. Five vaccine rows with no numeric BP
-identifier were omitted. Without reference installation, missing tables continue
-to report that eligibility has not been assessed.
+**Vaccine tables.** The vaccine mapping (each BP vaccine's name and the disease it covers) is
+installed with it, so the NIP funding-eligibility line is assessed from the start. Five vaccine
+rows with no numeric BP identifier were omitted. The **NIP condition codes** (which Past History
+codes make a patient below the age groups eligible, or possibly eligible, for a funded
+pneumococcal, shingles or COVID-19 vaccine) aren't a seed: MedUI creates that table the first time
+the line is shown, from lists that follow the Australian Immunisation Handbook's funding tables,
+mapped to BP condition codes by the maintainer and clinical lead. Only active Past History items
+count; an "eligible" code shows as funded, a "possibly eligible" one as *possibly eligible, the
+doctor decides*, and each says to confirm eligibility against the NIP schedule. Once there, both
+tables are the practice's, edited in Admin → Mapping Tables; a resync never changes them. The NIP
+risk mapping of earlier releases is no longer read or installed; an installation that has it
+keeps it, unused.
+
+**Upgrading.** The seed resync (run by `./upgrade.sh`) adds the reference data an installation
+lacks and puts into use the seeded drug rows an earlier release installed unapproved, where
+nobody has changed them since.
 
 Private summary-server blocks and workflows, experimental workflows, duplicate
 local workflows, unredacted pipelines and the old external screening chain are

@@ -142,6 +142,12 @@ BPSDB_TRUST_SERVER_CERTIFICATE=true
 The second line is the usual setting for BP's self-signed certificate on a practice
 network. More in [troubleshooting](troubleshooting.md#best-practice-connection).
 
+**Medicine and vaccine names.** MedUI arrives with a starter list of generic names for
+Best Practice products, in use straight away beside each medication's own name, and the vaccine
+tables the NIP funding-eligibility line reads ([seed data](seed-data.md#review-before-use)). They
+come from another practice's BP: an administrator checks a medicine's generic name in its form on
+the patient page (the ✓ beside it) and corrects it there if it doesn't match.
+
 ### 3. HTTPS for the workstations
 
 MedUI answers only on its own computer until HTTPS is on. If the installation didn't turn it on,

@@ -16,7 +16,7 @@
 #   --no-ocr             don't build or start LiteParse OCR
 #   --no-apt             skip system packages (Docker, git, curl: install them yourself)
 #   --no-admin           don't create the local administrator (run 'flask install admin' later)
-#   --reference-data     also import the optional drug and vaccine reference snapshots
+#   --reference-data     (no longer needed: the drug and vaccine reference data is always installed)
 #   --demo               a demo installation: its own SQL Server (Express) with MedUI's invented
 #                        demo databases (medui_demodata) instead of Best Practice. Needs a folder of
 #                        its own, e.g. ~/medui_demo; never pointed at BP. Remembered afterwards
@@ -521,7 +521,7 @@ flask_cmd() { compose --profile app run --rm app flask --app wsgi "$@"; }
 flask_cmd db upgrade
 flask_cmd install defaults
 flask_cmd seed providers
-if [ "$REFERENCE" = 1 ]; then flask_cmd install seeds --include-reference-data; else flask_cmd install seeds; fi
+flask_cmd install seeds
 ok "Schema current; defaults, provider templates and starter seeds present (existing records kept)"
 
 # ---- demo databases ------------------------------------------------------------------------------------------------

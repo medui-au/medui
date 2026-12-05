@@ -22,7 +22,7 @@ def test_schedule_names_version_and_source():
 
 
 def test_every_row_carries_the_schedule():
-    row = v._eval_zoster(70, False, set(), {}, set(), date(2026, 10, 24), [])
+    row = v._eval_zoster(70, False, set(), {}, set(), set(), date(2026, 10, 24), [])
     assert row['schedule'] == v.SCHEDULE_TEXT
 
 
@@ -46,3 +46,9 @@ def test_tooltip_repeats_the_line():
     title = re.search(r'title="([^"]*)"', html).group(1)
     assert title.startswith("NIP-funded for this age or risk group")
     assert 'Influenza (last recorded 01/04/2025)' in title and v.SCHEDULE_TEXT in title
+
+
+def test_possibly_eligible_is_said_on_the_line():
+    html = render([{'vaccine': 'Pneumococcal', 'last_dose_date': None, 'possibly_eligible': True}])
+    assert 'Pneumococcal (possibly eligible, the doctor decides; none recorded)' in html
+    assert 'confirm eligibility against the NIP schedule' in html

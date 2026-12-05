@@ -3,6 +3,30 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.66.0 — public pre-release (December 2026)
+
+**Upgrade from 0.65.0**: `./upgrade.sh`; its seed step adds the reference data.
+
+- **Reference data installed by default**: the starter list of generic names and ATC codes for
+  402 Best Practice products is installed in use, so medicines show and go to the AI with a
+  generic name beside their own from the start; the vaccine mapping comes with it, so the NIP
+  funding-eligibility line is assessed. `--reference-data` (install.sh) and
+  `--include-reference-data` are no longer needed. On upgrade, seeded drug rows an earlier
+  release installed unapproved are put into use where nobody has changed them; an existing vaccine
+  table is left as the practice has it.
+- **NIP eligibility from condition codes, eligible or possibly eligible**: pneumococcal, shingles
+  and COVID-19 funding below the age groups now comes from one table, NIP condition codes (Admin →
+  Mapping Tables), created on first use with a row per vaccine: codes the Australian Immunisation
+  Handbook's funding tables list without conditions show as funded; edge cases, and conditions
+  funded only at a stage, within a time or on a listed therapy, show as *possibly eligible, the
+  doctor decides*. COVID-19 counts severe immunocompromise only. Only active Past History items
+  count, and each condition-based result says to confirm eligibility against the NIP schedule.
+  The NIP risk mapping of earlier releases is no longer read or installed.
+- **Where a medicine name came from**: a medication's mapping form says when its generic name is
+  from MedUI's starter list; **Approve** records an administrator's check.
+- The [AI information sheet](docs/ai-information-sheet.md) lists the starter list among the
+  limits that apply to every function.
+
 ## 0.65.0 — public pre-release (December 2026)
 
 **Upgrade from 0.64.1**: `./upgrade.sh`.

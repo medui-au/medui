@@ -195,19 +195,31 @@ whose condition is recorded only as free text, or as inactive, isn't in the filt
 For patients aged 50 and over (and Aboriginal and Torres Strait Islander people for influenza),
 MedUI works out funded eligibility under the National Immunisation Program for influenza,
 COVID-19, pneumococcal, shingles (Shingrix) and RSV, from age, Aboriginal and Torres Strait
-Islander status (as recorded; *not recorded* counts as no), the at-risk conditions listed in
-Admin → Mapping Tables (nip_risk_mapping), and the doses recorded at this practice.
+Islander status (as recorded; *not recorded* counts as no), the condition codes in
+Admin → Mapping Tables (nip_condition_codes), and the doses recorded at this practice. Medicines
+aren't read.
+
+- **Pneumococcal, shingles and COVID-19 below the age groups:** an *active* Past History item whose code is
+  in the table's **eligible** list (a condition the Australian Immunisation Handbook's funding table
+  lists without conditions, such as a haematological malignancy) shows as funded. A code in the
+  **possibly eligible** list (an edge case, or a condition funded only at a stage, within a time or
+  on a listed immunosuppressive therapy) shows as *possibly eligible, the doctor decides*. Inactive
+  items don't count. Each condition-based result says to confirm eligibility against the NIP
+  schedule. The table has one row per vaccine; an administrator can add or move codes there.
 
 - **COVID-19** follows the NIP criteria (health.gov.au): free for adults 75+ (two doses a year,
   about 6 months apart); 65–74 and Aboriginal and Torres Strait Islander adults 50–74 (one a year,
   and the schedule allows a second in the year with a medical risk condition); and adults 18–64
-  with severe immunocompromise (one a year, and a second in the year allowed; a recorded condition
-  from the immunocompromise list, which you confirm). A Medicare card or eligibility is needed.
+  with severe immunocompromise (one a year, and a second in the year allowed). Severe
+  immunocompromise comes from the table's COVID-19 row: its starting list holds conditions that are
+  severe only during or soon after treatment (blood cancers, transplants, chemotherapy), so they show
+  as *possibly eligible, the doctor decides*. Autoimmune conditions aren't on it. A Medicare card or eligibility is needed.
   Adults 18–64 without severe immunocompromise aren't funded: the schedule lists a dose each year
   as an option. Under 18, the Australian Immunisation Handbook has the recommendations.
 - Beside Immunisations, a small grey line, **"NIP-funded for this age or risk group; no dose
   recorded within the schedule's interval: …"**, names those vaccines, each with the last dose
-  recorded here (or *none recorded*). Hover over it for the schedule it follows (the 2026 NIP
+  recorded here (or *none recorded*); a condition-based result says *possibly eligible, the doctor
+  decides* where it is one. Hover over it for the schedule it follows (the 2026 NIP
   schedule, from 1 July 2026, with COVID-19 as updated 1 October 2026) and its source
   (health.gov.au). It states the schedule and the record; it isn't a reminder.
 - The **Vaccine Eligibility (NIP)** data block (for AI workflows) gives, per vaccine, the basis, the
@@ -215,8 +227,8 @@ Admin → Mapping Tables (nip_risk_mapping), and the doses recorded at this prac
   schedule's version and source. The notes don't advise the patient.
 
 What you stay responsible for: vaccines given elsewhere may not be recorded here (check the
-Australian Immunisation Register), and an at-risk condition counts only if it meets the NIP
-criteria, which you confirm.
+Australian Immunisation Register), and a condition counts only if it meets the NIP criteria: you
+confirm eligibility against the schedule, and decide the *possibly eligible* ones.
 
 ## Results Rollup {#results-rollup}
 
@@ -236,4 +248,6 @@ mapping, which MedUI then uses for that product wherever it lists medicines by g
 
 The form is filled for you where MedUI can: from MedUI's starter list when the product is on
 it (the form says so), otherwise from the PBS public listing. Either way it is a suggestion:
-check the generic name and code against the product before approving.
+check the generic name and code against the product before approving. A medicine already
+mapped from MedUI's starter list is in use straight away; its form says so. Correct it there if
+it's wrong; **Approve** records that an administrator has checked it.

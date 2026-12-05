@@ -5,22 +5,23 @@ Implements the 2026 NIP eligibility ruleset (effective
 Varicella Zoster (Shingles) and RSV (COVID-19 on the NIP from 2026: health.gov.au,
 updated 1 October 2026). Age/ATSI/recency gates are fully
 deterministic. Disease-based "at risk condition" eligibility (which also
-drops the default age gate to 18+) is resolved via two curated Postgres
-lookup tables maintained by admins through the mapping-table UI:
+drops the default age gate to 18+) is resolved from two admin tables (Mapping Tables):
 
-  mapdata_vaccine_mapping   — brand_name / generic_name / diseases / bpsdb_vaccine_id
-  mapdata_nip_risk_mapping  — bpsdb_vaccine_id / vaccine_name / eligible_condition_codes
+  mapdata_vaccine_mapping     — brand_name / generic_name / diseases / bpsdb_vaccine_id
+  mapdata_nip_condition_codes — vax_type / eligible_codes / possibly_eligible_codes (ADR-203)
 
-A PASTHISTORY.ItemCode match against nip_risk_mapping is not proof of
-current qualifying severity (e.g. a bare "Immunosuppression" diagnosis code
-doesn't reveal drug/dose) — by design it always resolves to
-eligible=True + confirm_with_gp=True rather than a hard/soft distinction.
+Only ACTIVE Past History items count. An "eligible" code is a condition the NIP funds without
+question; a "possibly eligible" code is an edge case, or a condition funded only on a listed
+therapy, at a stage or within a time: shown as possibly funded, the doctor decides
+(confirm_with_gp). Medicines are not read. COVID-19's severe immunocompromise has its own row
+(funded for severe only); the RSV 50-59 note uses the pneumococcal lists.
 """
 
 import time
 from datetime import date, datetime, timedelta
 
 from app.repositories.patient_json_repository import PatientJsonRepository
+from app.services import nip_conditions
 
 _MAPPING_CACHE: dict[str, tuple[list[dict], float]] = {}
 
@@ -37,6 +38,8 @@ _NOT_FUNDED = 'Not funded for this age or risk group under the NIP; available pr
 _NOT_ASSESSED = ('Funded eligibility not assessed for this age group (this check covers age 50+, and '
                  'Aboriginal and Torres Strait Islander people for influenza).')
 _MAPPING_TTL = 300  # seconds
+# Beside every condition-based result (ADR-203).
+_CONFIRM_SCHEDULE = 'Confirm eligibility against the NIP schedule.'
 
 
 def _get_mapping_rows(table_name: str) -> list[dict]:
@@ -75,23 +78,6 @@ def _build_vaccine_lookup() -> dict[int, dict]:
             'diseases':     (row.get('diseases') or '').strip(),
         }
     return lookup
-
-
-def _build_risk_codes_by_disease(vaccine_lookup: dict[int, dict]) -> dict[str, set[int]]:
-    """diseases string -> union of at-risk condition codes for that disease."""
-    by_disease: dict[str, set[int]] = {}
-    for row in _get_mapping_rows('nip_risk_mapping'):
-        vid = row.get('bpsdb_vaccine_id')
-        if vid is None:
-            continue
-        info = vaccine_lookup.get(int(vid))
-        if not info:
-            continue
-        disease = info['diseases']
-        by_disease.setdefault(disease, set()).update(
-            _parse_condition_codes(row.get('eligible_condition_codes'))
-        )
-    return by_disease
 
 
 def _parse_dose_date(vac_date: str | None) -> date | None:
@@ -133,7 +119,7 @@ def _matched_conditions(item_codes: set[int], item_text_by_code: dict[int, str],
 
 
 def _row(vaccine, product, eligible, basis, confirm_with_gp, matched_conditions,
-         doses, due_now, note) -> dict:
+         doses, due_now, note, possibly=False) -> dict:
     last = doses[0] if doses else None
     return {
         'vaccine':                vaccine,
@@ -141,6 +127,7 @@ def _row(vaccine, product, eligible, basis, confirm_with_gp, matched_conditions,
         'eligible_for_funded_dose': eligible,
         'eligibility_basis':      basis,
         'confirm_with_gp':        confirm_with_gp,
+        'possibly_eligible':      possibly,
         'matched_conditions':     matched_conditions,
         'last_dose_date':         last['date'].strftime('%d/%m/%Y') if last else None,
         'last_dose_product':      (last['brand_name'] or last['generic_name']) if last else None,
@@ -172,16 +159,20 @@ def _eval_influenza(age: int, is_atsi: bool, today: date, doses: list[dict]) -> 
 
 
 def _eval_covid(age: int, is_atsi: bool, item_codes: set[int], item_text_by_code: dict[int, str],
-                risk_codes: set[int], today: date, doses: list[dict]) -> dict:
+                eligible_codes: set[int], possibly_codes: set[int], today: date,
+                doses: list[dict]) -> dict:
     """COVID-19 on the NIP (ADR-186). Funded: adults 75+ (two doses a year, about 6 months apart);
     65–74 and Aboriginal and Torres Strait Islander adults 50–74 (one a year; the schedule allows a
     second in the year with a medical risk condition); adults 18–64 with severe immunocompromise (one
     a year; a second in the year allowed). Adults 18–64 without severe immunocompromise: not funded;
     the schedule lists a dose each year as an option. Medicare card or eligibility needed.
-    risk_codes: the NIP risk mapping for COVID-19 if there is one, else the shingles
-    immunocompromise list; a match is confirmed by the doctor."""
-    matched = _matched_conditions(item_codes, item_text_by_code, risk_codes)
-    confirm = False
+    Severe immunocompromise comes from the COVID-19 row of nip_condition_codes (ADR-203): an
+    eligible code is funded; a possibly eligible one (severe only during or soon after treatment)
+    is shown as possibly funded, the doctor decides."""
+    definite = _matched_conditions(item_codes, item_text_by_code, eligible_codes)
+    possible = _matched_conditions(item_codes, item_text_by_code, possibly_codes)
+    matched = definite or possible
+    confirm = possibly = False
     second = ''
     if age >= 75:
         basis, interval_months, per_year = 'Age 75+', 6, 'two doses a year, about 6 months apart'
@@ -194,7 +185,9 @@ def _eval_covid(age: int, is_atsi: bool, item_codes: set[int], item_text_by_code
     elif age >= 18 and matched:
         basis, interval_months, per_year = 'Severe immunocompromise, age 18–64', 12, 'one dose a year'
         second = ' The schedule allows a second dose in the year.'
-        confirm = True
+        if not definite:
+            basis = 'Possible severe immunocompromise, age 18–64'
+            confirm = possibly = True
     elif age >= 18:
         return _row('COVID-19', 'COVID-19 vaccine', False, 'Age 18–64 without severe immunocompromise',
                     False, [], doses, False,
@@ -215,28 +208,38 @@ def _eval_covid(age: int, is_atsi: bool, item_codes: set[int], item_text_by_code
         note = (f'Funded under the NIP ({basis}): {per_year}.{second} Last COVID-19 dose recorded '
                 f'{months_since} months ago.')
     note += ' Medicare card or eligibility needed.'
-    if confirm:
-        note = (f'Funded if a recorded condition ({", ".join(matched)}) is a severe immunocompromise under the '
-                f'NIP specified medical risk conditions; the doctor confirms. {note}')
-    return _row('COVID-19', 'COVID-19 vaccine', True, basis, confirm, matched if confirm else [],
-                doses, due_now, note)
+    condition_based = basis.endswith('immunocompromise, age 18–64')
+    if possibly:
+        note = (f'Possibly funded: a recorded condition ({", ".join(matched)}) is a severe '
+                f'immunocompromise only during or soon after treatment; the doctor decides. {note} '
+                f'{_CONFIRM_SCHEDULE}')
+    elif condition_based:
+        note = (f'Funded: a recorded condition ({", ".join(matched)}) is a severe immunocompromise. '
+                f'{note} {_CONFIRM_SCHEDULE}')
+    return _row('COVID-19', 'COVID-19 vaccine', True, basis, confirm,
+                matched if condition_based else [], doses, due_now, note, possibly)
 
 
 def _eval_pneumococcal(age: int, is_atsi: bool, item_codes: set[int], item_text_by_code: dict[int, str],
-                        risk_codes: set[int], today: date, doses: list[dict]) -> dict:
+                        eligible_codes: set[int], possibly_codes: set[int], today: date,
+                        doses: list[dict]) -> dict:
     last = doses[0] if doses else None
     if last and (today - last['date']).days <= 365:
         return _row('Pneumococcal', 'Capvaxive', True, 'Recent pneumococcal vaccine on record', False, [],
                      doses, False, 'A pneumococcal vaccine is recorded within the last 12 months.')
 
-    matched = _matched_conditions(item_codes, item_text_by_code, risk_codes)
+    definite = _matched_conditions(item_codes, item_text_by_code, eligible_codes)
+    possible = _matched_conditions(item_codes, item_text_by_code, possibly_codes)
+    matched, possibly = [], False
 
     if age >= 65:
         basis, confirm = 'Age 65+', False
     elif is_atsi:
         basis, confirm = 'ATSI, age 25+', False
-    elif matched:
-        basis, confirm = 'At-risk medical condition (funded from age 18+)', True
+    elif definite:
+        basis, confirm, matched = 'Specified medical risk condition (funded from age 18+)', False, definite
+    elif possible:
+        basis, confirm, matched, possibly = 'Possible medical risk condition (age 18+)', True, possible, True
     else:
         return _row('Pneumococcal', 'Capvaxive', False,
                      'Not currently funded for this age/risk group', False, [], doses, False,
@@ -246,11 +249,14 @@ def _eval_pneumococcal(age: int, is_atsi: bool, item_codes: set[int], item_text_
     if last:
         note += (f' {last["brand_name"] or last["generic_name"]} recorded {last["date"].strftime("%d/%m/%Y")}; '
                  'Capvaxive can be given 12 months or more after it.')
-    if confirm:
-        note = (f'Funded if a recorded condition ({", ".join(matched)}) meets the NIP at-risk criteria; '
-                f'the doctor confirms its current severity. {note}')
+    if possibly:
+        note = (f'Possibly funded: a recorded condition ({", ".join(matched)}) may meet the NIP '
+                f'specified medical risk criteria; the doctor decides. {note} {_CONFIRM_SCHEDULE}')
+    elif matched:
+        note = (f'Funded: a recorded condition ({", ".join(matched)}) is a NIP specified medical risk '
+                f'condition. {note} {_CONFIRM_SCHEDULE}')
 
-    return _row('Pneumococcal', 'Capvaxive', True, basis, confirm, matched if confirm else [], doses, True, note)
+    return _row('Pneumococcal', 'Capvaxive', True, basis, confirm, matched, doses, True, note, possibly)
 
 
 _SHINGRIX_MIN_INTERVAL = timedelta(days=60)   # 2 months
@@ -258,7 +264,8 @@ _SHINGRIX_MAX_INTERVAL = timedelta(days=183)  # ~6 months
 
 
 def _eval_zoster(age: int, is_atsi: bool, item_codes: set[int], item_text_by_code: dict[int, str],
-                  risk_codes: set[int], today: date, doses: list[dict]) -> dict:
+                  eligible_codes: set[int], possibly_codes: set[int], today: date,
+                  doses: list[dict]) -> dict:
     shingrix_doses = [d for d in doses if d['brand_name'] == 'Shingrix']
     zostavax_doses = [d for d in doses if d['brand_name'] == 'Zostavax']
 
@@ -266,14 +273,18 @@ def _eval_zoster(age: int, is_atsi: bool, item_codes: set[int], item_text_by_cod
         return _row('Varicella Zoster', 'Shingrix', True, 'Course complete', False, [],
                      doses, False, 'Two Shingrix doses are recorded: the course is complete.')
 
-    matched = _matched_conditions(item_codes, item_text_by_code, risk_codes)
+    definite = _matched_conditions(item_codes, item_text_by_code, eligible_codes)
+    possible = _matched_conditions(item_codes, item_text_by_code, possibly_codes)
+    matched, possibly = [], False
 
     if age >= 65:
         basis, confirm = 'Age 65+', False
     elif is_atsi and age >= 50:
         basis, confirm = 'ATSI, age 50+', False
-    elif matched:
-        basis, confirm = 'Immunocompromising condition (funded from age 18+)', True
+    elif definite:
+        basis, confirm, matched = 'Immunocompromising condition (funded from age 18+)', False, definite
+    elif possible:
+        basis, confirm, matched, possibly = 'Possible immunocompromising condition or therapy (age 18+)', True, possible, True
     else:
         return _row('Varicella Zoster', 'Shingrix', False,
                      'Not currently funded for this age/risk group', False, [], doses, False,
@@ -303,11 +314,15 @@ def _eval_zoster(age: int, is_atsi: bool, item_codes: set[int], item_text_by_cod
     else:
         due_now = True
         note = f'Shingrix (two doses, 2–6 months apart) is funded ({basis}).'
-    if confirm:
-        note = (f'Funded if a recorded condition ({", ".join(matched)}) meets the NIP immunocompromise criteria; '
-                f'the doctor confirms. {note}')
+    if possibly:
+        note = (f'Possibly funded: a recorded condition ({", ".join(matched)}) may meet the NIP criteria '
+                f'(some only with a listed immunosuppressive therapy now or within 6 months); the doctor '
+                f'decides. {note} {_CONFIRM_SCHEDULE}')
+    elif matched:
+        note = (f'Funded: a recorded condition ({", ".join(matched)}) is on the NIP list for shingles. '
+                f'{note} {_CONFIRM_SCHEDULE}')
 
-    return _row('Varicella Zoster', 'Shingrix', True, basis, confirm, matched if confirm else [], doses, due_now, note)
+    return _row('Varicella Zoster', 'Shingrix', True, basis, confirm, matched, doses, due_now, note, possibly)
 
 
 def _eval_rsv(age: int, is_atsi: bool, item_codes: set[int], pneumococcal_risk_codes: set[int],
@@ -344,9 +359,11 @@ def _eval_rsv(age: int, is_atsi: bool, item_codes: set[int], pneumococcal_risk_c
 
 def get_vaccine_eligibility(patient_id: int, repo: PatientJsonRepository) -> list[dict]:
     """Return the NIP funding-eligibility grid for the 5 target vaccines."""
+    # medui_os: the vaccine names must be installed; the condition table (ADR-203) creates itself.
     try:
-        if not all(_get_mapping_rows(name) for name in ('vaccine_mapping', 'nip_risk_mapping')):
+        if not _get_mapping_rows('vaccine_mapping'):
             return [{'Status': 'Unavailable', 'Reason': 'Vaccine reference tables are not configured; eligibility has not been assessed.'}]
+        lists = nip_conditions.codes()
     except ValueError:
         return [{'Status': 'Unavailable', 'Reason': 'Vaccine reference tables are not configured; eligibility has not been assessed.'}]
     demographics = repo.get_atomic_demographics(patient_id)
@@ -360,6 +377,8 @@ def get_vaccine_eligibility(patient_id: int, repo: PatientJsonRepository) -> lis
     item_codes: set[int] = set()
     item_text_by_code: dict[int, str] = {}
     for h in history:
+        if str(h.get('Status') or '').strip() != 'Active':
+            continue    # active Past History items only (ADR-203)
         code = str(h.get('ItemCode') or '').strip()
         if code.isdigit():
             code_int = int(code)
@@ -367,22 +386,22 @@ def get_vaccine_eligibility(patient_id: int, repo: PatientJsonRepository) -> lis
             item_text_by_code.setdefault(code_int, (h.get('ItemText') or '').strip())
 
     vaccine_lookup = _build_vaccine_lookup()
-    risk_codes_by_disease = _build_risk_codes_by_disease(vaccine_lookup)
     doses_by_disease = _build_dose_history(vaccine_history, vaccine_lookup)
 
     today = date.today()
-    pneumo_risk = risk_codes_by_disease.get('Pneumococcal Disease', set())
-    zoster_risk = risk_codes_by_disease.get('Shingles (Herpes Zoster)', set())
+    pneumo_e, pneumo_p = lists.get(nip_conditions.PNEUMOCOCCAL, (frozenset(), frozenset()))
+    zoster_e, zoster_p = lists.get(nip_conditions.SHINGLES, (frozenset(), frozenset()))
+    covid_e, covid_p = lists.get(nip_conditions.COVID, (frozenset(), frozenset()))
 
     return [
         _eval_influenza(age, is_atsi, today, doses_by_disease.get('Influenza', [])),
         _eval_covid(age, is_atsi, item_codes, item_text_by_code,
-                    risk_codes_by_disease.get('COVID-19') or zoster_risk, today,
+                    covid_e, covid_p, today,
                     doses_by_disease.get('COVID-19', [])),
-        _eval_pneumococcal(age, is_atsi, item_codes, item_text_by_code, pneumo_risk, today,
+        _eval_pneumococcal(age, is_atsi, item_codes, item_text_by_code, pneumo_e, pneumo_p, today,
                             doses_by_disease.get('Pneumococcal Disease', [])),
-        _eval_zoster(age, is_atsi, item_codes, item_text_by_code, zoster_risk, today,
+        _eval_zoster(age, is_atsi, item_codes, item_text_by_code, zoster_e, zoster_p, today,
                      doses_by_disease.get('Shingles (Herpes Zoster)', [])),
-        _eval_rsv(age, is_atsi, item_codes, pneumo_risk, today,
+        _eval_rsv(age, is_atsi, item_codes, pneumo_e | pneumo_p, today,
                   doses_by_disease.get('Respiratory Syncytial Virus (RSV)', [])),
     ]

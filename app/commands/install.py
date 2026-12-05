@@ -77,20 +77,20 @@ def admin(if_missing, username, password):
 
 @install_cli.command('seeds')
 @click.option('--dry-run', is_flag=True, help='Validate and simulate all writes, then roll back.')
-@click.option('--include-reference-data', is_flag=True,
-              help='Also import unapproved drug mappings and legacy vaccine/risk reference tables.')
+@click.option('--include-reference-data', is_flag=True, hidden=True,
+              help='No longer needed: the reference data is always installed (0.66.0).')
 def seeds(dry_run, include_reference_data):
-    """Add portable prompts, draft workflows, inactive message templates and the starting identifier labels."""
+    """Add portable prompts, draft workflows, inactive message templates, the admin lists and the drug and vaccine reference data."""
     from app.services.seed_service import install_seeds
     try:
-        counts = install_seeds(dry_run=dry_run, include_reference_data=include_reference_data)
+        counts = install_seeds(dry_run=dry_run)
     except Exception as exc:
         raise click.ClickException(f'Seed installation rolled back: {exc}') from exc
     for name, result in counts.items():
         click.echo(f"{name}: {result['added']} added, {result['skipped']} existing preserved")
     if not dry_run:
         _seed_gpccmp_pipeline()
-    click.echo('Dry run: all changes rolled back.' if dry_run else 'Seeds installed. Workflows remain drafts; messages inactive; drug mappings require approval.')
+    click.echo('Dry run: all changes rolled back.' if dry_run else 'Seeds installed. Workflows remain drafts; messages inactive; starter-list drug names in use (check them in each medication form).')
 
 
 def _seed_gpccmp_pipeline():
@@ -110,6 +110,7 @@ _RESYNC_HEADINGS = (
     ('replaced', 'Replaced although edited here (--replace)'),
     ('added', 'Added (new in this release)'),
     ('filled', 'Given settings new in this release (only where none was chosen)'),
+    ('approved', 'Starter-list drug names now in use (unchanged since seeded)'),
     ('customised', 'Edited here, left alone (to take the release version: --replace "<name>")'),
     ('dropped-archived', 'Dropped from this release, archived'),
     ('dropped', 'Dropped from this release, still here (archive with --archive-dropped)'),
@@ -139,7 +140,7 @@ def resync_seeds(dry_run, archive_dropped, replace):
         raise click.ClickException(f'Seed resync rolled back: {exc}') from exc
     labels = {'system_prompts': 'system prompt', 'user_prompts': 'prompt', 'pipelines': 'workflow',
               'data_bundles': 'data bundle', 'message_templates': 'message template',
-              'admin_lists': 'admin list'}
+              'admin_lists': 'admin list', 'reference': 'reference data'}
     current = sum(1 for r in report if r['outcome'] == 'current')
     click.echo(f'Already up to date: {current}')
     for outcome, heading in _RESYNC_HEADINGS:

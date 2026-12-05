@@ -24,7 +24,7 @@ MedUI folder (`~/medui_os` by default) as the install user, not root.
 | `--no-ocr` | Don't build or start OCR (`OCR_ENABLED=false`) |
 | `--no-apt` | Skip system packages (Docker, git, curl): install them yourself |
 | `--no-admin` | Don't create the local administrator now (`install admin` later) |
-| `--reference-data` | Also import the optional drug and vaccine reference snapshots |
+| `--reference-data` | No longer needed: the drug and vaccine reference data is always installed |
 | `--demo` | A demo installation: its own SQL Server with MedUI's invented demo databases, never BP ([Administrator setup guide](setup-guide.md#a-demo-installation)). Without it, a new installation asks live or demo (not with `--yes`) |
 | `--accept-sql-licence` | With `--demo`: accept Microsoft's SQL Server licence terms without being asked |
 | `--https` | HTTPS for workstations through Caddy ([HTTPS](https.md)); remembered afterwards |
@@ -141,7 +141,6 @@ Run each as `docker compose --profile app run --rm app flask --app wsgi <command
 | `install admin` | Create another local administrator (asks for a new username and password) |
 | `install defaults` | Add settings new in a release; never changes existing ones |
 | `install seeds --dry-run` / `install seeds` | Preview or install the starter prompts and workflows ([seed data](seed-data.md)) |
-| `install seeds --include-reference-data` | The same, plus the drug and vaccine reference snapshots |
 | `install resync-seeds --dry-run` / `install resync-seeds` | Bring seeded prompts and workflows up to this release; edited ones are kept |
 | `install resync-seeds --replace NAME` | Take the release version of an item edited here (repeatable) |
 | `install resync-seeds --archive-dropped` | Archive seeded items the release dropped (never deletes) |

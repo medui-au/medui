@@ -240,7 +240,7 @@ def test_portable_seed_package():
     from app.services.seed_service import load_package
     starter, reference = load_package()
     assert len(reference['drug_mappings']) == 402
-    assert all(not row['approved'] for row in reference['drug_mappings'])
+    assert all(row['approved'] and row['source'] == 'reference_seed' for row in reference['drug_mappings'])
     assert all(not row['is_active'] for row in starter['message_templates'])
     assert all(not row['is_default'] for row in starter['system_prompts'])
     import json
@@ -275,19 +275,20 @@ def test_seed_install_rollback_preservation_and_links(installed_app):
         assert not inspect(db.engine).has_table('mapdata_identifier_labels')
         assert DrugMapping.query.count() == 0
         # A late error must also undo earlier inserts and reference-table DDL.
-        db.session.execute(text('CREATE TABLE mapdata_nip_risk_mapping (id integer PRIMARY KEY)'))
+        db.session.execute(text('CREATE TABLE mapdata_vaccine_mapping (id integer PRIMARY KEY)'))
         db.session.commit()
         with pytest.raises(ValueError, match='Inconsistent'):
             install_seeds(include_reference_data=True)
         assert UserPrompt.query.count() == before
-        assert not inspect(db.engine).has_table('mapdata_vaccine_mapping')
         assert not inspect(db.engine).has_table('mapdata_identifier_labels')
         assert DrugMapping.query.count() == 0
-        db.session.execute(text('DROP TABLE mapdata_nip_risk_mapping'))
+        db.session.execute(text('DROP TABLE mapdata_vaccine_mapping'))
         db.session.commit()
         install_seeds()
-        assert DrugMapping.query.count() == 0
-        assert not inspect(db.engine).has_table('mapdata_vaccine_mapping')
+        # The reference data comes with every installation: drug names in use, vaccine tables made.
+        assert DrugMapping.query.filter_by(approved=True, source='reference_seed').count() == 402
+        assert MappingTable.query.filter_by(name='vaccine_mapping').one().row_count == 59
+        assert not MappingTable.query.filter_by(name='nip_risk_mapping').first()   # ADR-203: not seeded
         # The identifier labels come with the starter install, and redaction uses them.
         assert MappingTable.query.filter_by(name='identifier_labels').one().row_count == 18
         from app.services import redaction_core, redaction_service
@@ -299,7 +300,7 @@ def test_seed_install_rollback_preservation_and_links(installed_app):
         db.session.execute(text("UPDATE mapdata_identifier_labels SET active = 'false' WHERE label = 'UR'"))
         db.session.commit()
         result = install_seeds(include_reference_data=True)
-        assert result['drug_mappings']['added'] == 402
+        assert result['drug_mappings'] == {'added': 0, 'skipped': 402}
         unredacted = {'PII Erasure', 'Document Enrichment (local)'}
         for pipeline in Pipeline.query.all():
             assert pipeline.status == PipelineStatus.draft
@@ -318,7 +319,7 @@ def test_seed_install_rollback_preservation_and_links(installed_app):
         generic = Pipeline.query.filter_by(name='Chatbot Generic').one()
         assert [s.node_type for s in generic.steps] == ['prompt_assembly', 'inference', 'deredaction']
         assert json.loads(generic.steps[1].config_json) == {'default_setting_key': 'default_chatbot_model_id'}
-        assert not DrugMapping.query.filter_by(approved=True).count()
+        assert not DrugMapping.query.filter(DrugMapping.approved_by_id.isnot(None)).count()
         assert not MessageTemplate.query.filter_by(is_active=True).count()
         prompt = UserPrompt.query.first()
         prompt.prompt_text = 'Locally customised prompt'
@@ -334,10 +335,13 @@ def test_seed_install_rollback_preservation_and_links(installed_app):
         assert MappingTable.query.filter_by(name='vaccine_mapping').one().row_count == 59
         labels = dict(db.session.execute(text('SELECT label, active FROM mapdata_identifier_labels')).all())
         assert len(labels) == 17 and 'Episode' not in labels and labels['UR'] == 'false'
-        from app.services.vaccine_eligibility_service import _build_vaccine_lookup, _build_risk_codes_by_disease
-        lookup = _build_vaccine_lookup()
-        assert len(lookup) == 59
-        assert len(_build_risk_codes_by_disease(lookup)) == 2
+        from app.services import nip_conditions
+        from app.services.vaccine_eligibility_service import _build_vaccine_lookup
+        assert len(_build_vaccine_lookup()) == 59
+        # The NIP condition codes (upstream ADR-203) make themselves on first use: three rows.
+        nip_conditions.reset_cache()
+        assert set(nip_conditions.codes()) == {'Pneumococcal', 'Shingles', 'COVID-19'}
+        nip_conditions.reset_cache()
 
 
 def test_seed_checksum_rejects_modified_assets(tmp_path, monkeypatch):
@@ -923,3 +927,25 @@ def test_ai_information_sheet_covers_every_shipped_workflow():
     assert f'**Version:** MedUI {major_minor} ' in sheet, 'update the sheet\'s version line'
     for link in ('intended_purpose.md', 'support.md', '../SECURITY.md'):
         assert f']({link})' in sheet, link
+
+
+def test_resync_brings_in_the_reference_data(installed_app):
+    """0.66.0: an upgrade approves starter-list drug rows nobody changed, leaves changed ones and
+    an existing vaccine table as the practice has them. Invented product names only."""
+    from sqlalchemy import text
+    from app.extensions import db
+    from app.models.drug_mapping import DrugMapping
+    from app.services.seed_resync_service import resync_seeds
+    with installed_app.app_context():
+        unchanged, changed = DrugMapping.query.filter_by(source='reference_seed').order_by(DrugMapping.id).limit(2).all()
+        unchanged.approved = changed.approved = False
+        changed.generic_name = 'exampline (practice wording)'
+        db.session.execute(text('DELETE FROM mapdata_vaccine_mapping WHERE id = (SELECT min(id) FROM mapdata_vaccine_mapping)'))
+        db.session.commit()
+        report = resync_seeds()
+        assert {'category': 'reference', 'name': 'drug_mappings', 'outcome': 'approved',
+                'note': '1 unchanged starter-list rows'} in report
+        db.session.refresh(unchanged)
+        db.session.refresh(changed)
+        assert unchanged.approved and not changed.approved
+        assert db.session.execute(text('SELECT count(*) FROM mapdata_vaccine_mapping')).scalar() == 58

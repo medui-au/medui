@@ -5,7 +5,7 @@
       "brand_name": "PROGOUT 300 TABLET",
       "generic_name": "Allopurinol",
       "atc_code": "M04AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -13,7 +13,7 @@
       "brand_name": "FLIXOTIDE 125 CFC-FREE 125MCG",
       "generic_name": "fluticasone propionate",
       "atc_code": "R03AK11",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -21,7 +21,7 @@
       "brand_name": "TAMSULOSIN 400MCG TABLET",
       "generic_name": "Tamsulosin",
       "atc_code": "G04CA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -29,7 +29,7 @@
       "brand_name": "IRBESARTAN 75MG TABLET",
       "generic_name": "Irbesartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -37,7 +37,7 @@
       "brand_name": "ROSUVASTATIN 20MG TABLET",
       "generic_name": "Rosuvastatin",
       "atc_code": "C10AA07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -45,7 +45,7 @@
       "brand_name": "ARTHREXIN 25MG CAPSULE",
       "generic_name": "Indometacin",
       "atc_code": "M01AB01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -53,7 +53,7 @@
       "brand_name": "OZEMPIC 1.34MG/ML 1MG/DOSE PEN",
       "generic_name": "Semaglutide",
       "atc_code": "A10BJ06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -61,7 +61,7 @@
       "brand_name": "MICARDIS 40MG TABLET",
       "generic_name": "Telmisartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -69,7 +69,7 @@
       "brand_name": "HYLO FORTE 0.2% EYE DROPS",
       "generic_name": "hyaluronate sodium",
       "atc_code": "S01XA20",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -77,7 +77,7 @@
       "brand_name": "SERTRALINE 50MG TABLET",
       "generic_name": "Sertraline",
       "atc_code": "N06AB06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -85,7 +85,7 @@
       "brand_name": "RIVAROXABAN 20MG TABLET",
       "generic_name": "Rivaroxaban",
       "atc_code": "B01AF01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -93,7 +93,7 @@
       "brand_name": "VALTREX 500MG TABLET",
       "generic_name": "Valaciclovir",
       "atc_code": "J05AB11",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -101,7 +101,7 @@
       "brand_name": "CANDESARTAN 16MG TABLET",
       "generic_name": "Candesartan",
       "atc_code": "C09CA06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -109,7 +109,7 @@
       "brand_name": "NEO-B12 1MG/ML INJECTION",
       "generic_name": "Hydroxocobalamin",
       "atc_code": "B03BA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -117,7 +117,7 @@
       "brand_name": "PANADOL OSTEO 665MG TABLET",
       "generic_name": "Paracetamol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -125,7 +125,7 @@
       "brand_name": "ZYLOPRIM 100MG TABLET",
       "generic_name": "Allopurinol",
       "atc_code": "M04AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -133,7 +133,7 @@
       "brand_name": "ZOTON FASTABS 30MG ORALLY DISI",
       "generic_name": "Lansoprazole",
       "atc_code": "A02BC03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -141,7 +141,7 @@
       "brand_name": "ELOCON 0.1% ALCOHOL FREE CREAM",
       "generic_name": "Mometasone",
       "atc_code": "D07AC13",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -149,7 +149,7 @@
       "brand_name": "RIVAROXABAN 10MG TABLET",
       "generic_name": "Rivaroxaban",
       "atc_code": "B01AF01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -157,7 +157,7 @@
       "brand_name": "AMLODIPINE 5MG TABLET",
       "generic_name": "Amlodipine",
       "atc_code": "C08CA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -165,7 +165,7 @@
       "brand_name": "VENTOLIN CFC-FREE WITH COUNTER",
       "generic_name": "Salbutamol",
       "atc_code": "R03CC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -173,7 +173,7 @@
       "brand_name": "NEXIUM 20MG TABLETS",
       "generic_name": "Esomeprazole",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -181,7 +181,7 @@
       "brand_name": "IRBESARTAN 300MG TABLET",
       "generic_name": "Irbesartan",
       "atc_code": "C09CA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -189,7 +189,7 @@
       "brand_name": "LERCANIDIPINE 10MG TABLET",
       "generic_name": "Lercanidipine",
       "atc_code": "C08CA13",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -197,7 +197,7 @@
       "brand_name": "CARTIA 100MG TABLET",
       "generic_name": "Aspirin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -205,7 +205,7 @@
       "brand_name": "ATENOLOL 50MG TABLET",
       "generic_name": "Atenolol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -213,7 +213,7 @@
       "brand_name": "EZETIMIBE 10MG TABLET",
       "generic_name": "Ezetimibe",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -221,7 +221,7 @@
       "brand_name": "OZEMPIC 0.25, 0.5MG/DOSE PEN D",
       "generic_name": "Semaglutide",
       "atc_code": "A10BJ06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -229,7 +229,7 @@
       "brand_name": "SALBUTAMOL CFC-FREE WITH COUNT",
       "generic_name": "Salbutamol",
       "atc_code": "R03AC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -237,7 +237,7 @@
       "brand_name": "LEVOTHYROXINE 0.2MG TABLET",
       "generic_name": "Levothyroxine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -245,7 +245,7 @@
       "brand_name": "PANTOPRAZOLE 40MG TABLET",
       "generic_name": "Pantoprazole",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -253,7 +253,7 @@
       "brand_name": "LEVOTHYROXINE 50 MCG TABLET",
       "generic_name": "Levothyroxine",
       "atc_code": "H03AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -261,7 +261,7 @@
       "brand_name": "IRBESARTAN 150MG TABLET",
       "generic_name": "Irbesartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -269,7 +269,7 @@
       "brand_name": "JANUMET XR 100MG;1000MG EXTEND",
       "generic_name": "Sitagliptin + metformin",
       "atc_code": "A10BD07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -277,7 +277,7 @@
       "brand_name": "APIXABAN 5MG TABLET",
       "generic_name": "Apixaban",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -285,7 +285,7 @@
       "brand_name": "METFORMIN 500MG TABLET, EXTEND",
       "generic_name": "Metformin",
       "atc_code": "A10BA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -293,7 +293,7 @@
       "brand_name": "ATORVASTATIN 40MG TABLET",
       "generic_name": "Atorvastatin",
       "atc_code": "C10AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -301,7 +301,7 @@
       "brand_name": "PERINDOPRIL 10MG TABLET",
       "generic_name": "Perindopril",
       "atc_code": "C09AA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -309,7 +309,7 @@
       "brand_name": "HYDRALAZINE 25MG TABLET",
       "generic_name": "Hydralazine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -317,7 +317,7 @@
       "brand_name": "JARDIAMET 12.5/1000 12.5MG;100",
       "generic_name": "Empagliflozin + metformin",
       "atc_code": "A10BD20",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -325,7 +325,7 @@
       "brand_name": "GLICLAZIDE 30MG TABLET, MODIFI",
       "generic_name": "Gliclazide",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -333,7 +333,7 @@
       "brand_name": "AMLODIPINE 10MG TABLET",
       "generic_name": "Amlodipine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -341,7 +341,7 @@
       "brand_name": "ASPIRIN 100MG TABLET",
       "generic_name": "Aspirin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -349,7 +349,7 @@
       "brand_name": "METOPROLOL TARTRATE 100MG TABL",
       "generic_name": "METOPROLOL TARTRATE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -357,7 +357,7 @@
       "brand_name": "NITROLINGUAL PUMPSPRAY 400MCG/",
       "generic_name": "Glyceryl trinitrate",
       "atc_code": "C01DA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -365,7 +365,7 @@
       "brand_name": "EPIPEN 0.3MG/0.3ML PEN DEVICE",
       "generic_name": "Adrenaline (epinephrine)",
       "atc_code": "C01CA24",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -373,7 +373,7 @@
       "brand_name": "ATORVASTATIN 80MG TABLET",
       "generic_name": "Atorvastatin",
       "atc_code": "C10AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -381,7 +381,7 @@
       "brand_name": "QUESTRAN LITE 4G POWDER SACHET",
       "generic_name": "Colestyramine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -389,7 +389,7 @@
       "brand_name": "TIMOPTOL XE 0.5% EYE DROPS",
       "generic_name": "Timolol",
       "atc_code": "S01ED01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -397,7 +397,7 @@
       "brand_name": "CLOPIDOGREL 75MG TABLET",
       "generic_name": "Clopidogrel",
       "atc_code": "B01AC04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -405,7 +405,7 @@
       "brand_name": "ROSUVASTATIN 40MG TABLET",
       "generic_name": "Rosuvastatin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -413,7 +413,7 @@
       "brand_name": "RAMIPRIL 1.25MG TABLET",
       "generic_name": "Ramipril",
       "atc_code": "C09AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -421,7 +421,7 @@
       "brand_name": "OPTISULIN SOLOSTAR 100IU/ML PE",
       "generic_name": "Insulin glargine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -429,7 +429,7 @@
       "brand_name": "JARDIANCE 10MG TABLET",
       "generic_name": "Empagliflozin",
       "atc_code": "A10BK03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -437,7 +437,7 @@
       "brand_name": "SPIRONOLACTONE 25MG TABLET",
       "generic_name": "Spironolactone",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -445,7 +445,7 @@
       "brand_name": "ATORVASTATIN 10MG TABLET",
       "generic_name": "Atorvastatin",
       "atc_code": "C10AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -453,7 +453,7 @@
       "brand_name": "SPAN-K 600MG TABLET",
       "generic_name": "Potassium Chloride",
       "atc_code": "A12BA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -461,7 +461,7 @@
       "brand_name": "OMEPRAZOLE 20MG ENTERIC COATED",
       "generic_name": "Omeprazole",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -469,7 +469,7 @@
       "brand_name": "MYCOPHENOLATE 500MG TABLET",
       "generic_name": "Mycophenolate",
       "atc_code": "L04AA06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -477,7 +477,7 @@
       "brand_name": "FRUSEMIDE 40MG TABLET",
       "generic_name": "Furosemide",
       "atc_code": "C03CA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -485,7 +485,7 @@
       "brand_name": "METOPROLOL TARTRATE 50MG TABLE",
       "generic_name": "Metoprolol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -493,7 +493,7 @@
       "brand_name": "DIGOXIN 62.5MCG TABLET",
       "generic_name": "Digoxin",
       "atc_code": "C01AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -501,7 +501,7 @@
       "brand_name": "PARACETAMOL 665MG TABLET, MODI",
       "generic_name": "Paracetamol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -509,7 +509,7 @@
       "brand_name": "FRUSEMIDE 20MG TABLET",
       "generic_name": "Furosemide",
       "atc_code": "C03CA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -517,7 +517,7 @@
       "brand_name": "MAGNESIUM ASPARTATE 500MG TABL",
       "generic_name": "Magnesium Aspartate",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -525,7 +525,7 @@
       "brand_name": "APIXABAN 2.5MG TABLET",
       "generic_name": "Apixaban",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -533,7 +533,7 @@
       "brand_name": "ALENDRONATE 70MG TABLET",
       "generic_name": "Alendronate",
       "atc_code": "M05BA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -541,7 +541,7 @@
       "brand_name": "SIMVASTATIN 10MG TABLET",
       "generic_name": "Simvastatin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -549,7 +549,7 @@
       "brand_name": "BISOPROLOL 10MG TABLET",
       "generic_name": "Bisoprolol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -557,7 +557,7 @@
       "brand_name": "LASIX 40MG TABLET",
       "generic_name": "Furosemide",
       "atc_code": "C03CA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -565,7 +565,7 @@
       "brand_name": "TEMAZEPAM 10MG TABLET",
       "generic_name": "Temazepam",
       "atc_code": "N05CD07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -573,7 +573,7 @@
       "brand_name": "ELOCON 0.1% LOTION",
       "generic_name": "Mometasone",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -581,7 +581,7 @@
       "brand_name": "HYDROCORTISONE 1% CREAM",
       "generic_name": "Hydrocortisone",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -589,7 +589,7 @@
       "brand_name": "VENTOLIN CFC-FREE 100MCG/DOSE",
       "generic_name": "Salbutamol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -597,7 +597,7 @@
       "brand_name": "DOSTINEX 0.5MG TABLET",
       "generic_name": "Cabergoline",
       "atc_code": "G02CB03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -605,7 +605,7 @@
       "brand_name": "LENALIDOMIDE 10MG CAPSULE",
       "generic_name": "LENALIDOMIDE",
       "atc_code": "L04AX04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -613,7 +613,7 @@
       "brand_name": "DAPAGLIFLOZIN 10MG TABLETS",
       "generic_name": "DAPAGLIFLOZIN",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -621,7 +621,7 @@
       "brand_name": "CARBIMAZOLE 5MG TABLET",
       "generic_name": "CARBIMAZOLE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -629,7 +629,7 @@
       "brand_name": "METFORMIN 1G TABLET, EXTENDED",
       "generic_name": "METFORMIN",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -637,7 +637,7 @@
       "brand_name": "ACITRETIN 10MG CAPSULE",
       "generic_name": "Acitretin",
       "atc_code": "D10AD01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -645,7 +645,7 @@
       "brand_name": "SILDENAFIL 100MG TABLET",
       "generic_name": "SILDENAFIL",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -653,7 +653,7 @@
       "brand_name": "XARELTO 15MG TABLET",
       "generic_name": "Rivaroxaban",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -661,7 +661,7 @@
       "brand_name": "FUROSEMIDE 40MG TABLET",
       "generic_name": "FUROSEMIDE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -669,7 +669,7 @@
       "brand_name": "GLICLAZIDE 60MG TABLET, MODIFI",
       "generic_name": "GLICLAZIDE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -677,7 +677,7 @@
       "brand_name": "PARIET 20MG TABLET",
       "generic_name": "Rabeprazole",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -685,7 +685,7 @@
       "brand_name": "CRESTOR 5MG TABLET",
       "generic_name": "Rosuvastatin",
       "atc_code": "C10AA07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -693,7 +693,7 @@
       "brand_name": "MAREVAN 1MG TABLET",
       "generic_name": "Warfarin",
       "atc_code": "B01AA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -701,7 +701,7 @@
       "brand_name": "SLINDA 4MG TABLETS",
       "generic_name": "Drospirenone",
       "atc_code": "G03AC10",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -709,7 +709,7 @@
       "brand_name": "AMOXICILLIN 500MG CAPSULE",
       "generic_name": "Amoxicillin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -717,7 +717,7 @@
       "brand_name": "CIALIS 5MG TABLET",
       "generic_name": "Tadalafil",
       "atc_code": "G04BE08",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -725,7 +725,7 @@
       "brand_name": "ESOMEPRAZOLE 20MG TABLET",
       "generic_name": "Esomeprazole",
       "atc_code": "A02BC05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -733,7 +733,7 @@
       "brand_name": "ALLOPURINOL 300MG TABLET",
       "generic_name": "ALLOPURINOL",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -741,7 +741,7 @@
       "brand_name": "PREDNISOLONE 1MG TABLET",
       "generic_name": "PREDNISOLONE",
       "atc_code": "H02AB06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -749,7 +749,7 @@
       "brand_name": "PREDNISOLONE 5MG TABLET",
       "generic_name": "PREDNISOLONE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -757,7 +757,7 @@
       "brand_name": "LIPITOR 10MG TABLET",
       "generic_name": "Atorvastatin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -765,7 +765,7 @@
       "brand_name": "ASTRIX 100 100MG TABLET",
       "generic_name": "Aspirin",
       "atc_code": "B01AC06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -773,7 +773,7 @@
       "brand_name": "TACROLIMUS 1MG CAPSULE",
       "generic_name": "Tacrolimus",
       "atc_code": "L04AD02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -781,7 +781,7 @@
       "brand_name": "REANDRON 1000 INJECTION",
       "generic_name": "testosterone undecanoate",
       "atc_code": "G03BA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -789,7 +789,7 @@
       "brand_name": "RYZODEG PENFILL 70/30 70UNITS;",
       "generic_name": "Insulin degludec + insulin aspart",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -797,7 +797,7 @@
       "brand_name": "ROSUVASTATIN 10MG TABLET",
       "generic_name": "Rosuvastatin",
       "atc_code": "C10AA07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -805,7 +805,7 @@
       "brand_name": "DIABEX 1000 1,000MG TABLET",
       "generic_name": "Metformin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -813,7 +813,7 @@
       "brand_name": "SOMAC 40MG TABLET",
       "generic_name": "Pantoprazole",
       "atc_code": "A02BC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -821,7 +821,7 @@
       "brand_name": "LEVOTHYROXINE 100MCG TABLET",
       "generic_name": "Levothyroxine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -829,7 +829,7 @@
       "brand_name": "MAREVAN 3MG TABLET",
       "generic_name": "Warfarin",
       "atc_code": "B01AA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -837,7 +837,7 @@
       "brand_name": "MAREVAN 5MG TABLET",
       "generic_name": "Warfarin",
       "atc_code": "B01AA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -845,7 +845,7 @@
       "brand_name": "ASPIRIN 100MG CAPSULE",
       "generic_name": "aspirin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -853,7 +853,7 @@
       "brand_name": "SOTYKTU 6MG TABLETS",
       "generic_name": "deucravacitinib",
       "atc_code": "L04AF07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -861,7 +861,7 @@
       "brand_name": "XALATAN 0.005% 50MCG/ML EYE DR",
       "generic_name": "Latanoprost",
       "atc_code": "S01EE01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -869,7 +869,7 @@
       "brand_name": "CRESTOR 10MG TABLET",
       "generic_name": "Rosuvastatin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -877,7 +877,7 @@
       "brand_name": "TELMISARTAN 80MG TABLET",
       "generic_name": "Telmisartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -885,7 +885,7 @@
       "brand_name": "PEGASYS 135MCG/0.5ML SYRINGE",
       "generic_name": "Peginterferon alfa-2a",
       "atc_code": "L03AB11",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -893,7 +893,7 @@
       "brand_name": "DUTASTERIDE 500MCG CAPSULE",
       "generic_name": "Dutasteride",
       "atc_code": "G04CB02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -901,7 +901,7 @@
       "brand_name": "ACARBOSE 50MG TABLET",
       "generic_name": "Acarbose",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -909,7 +909,7 @@
       "brand_name": "CRESTOR 20MG TABLET",
       "generic_name": "Rosuvastatin",
       "atc_code": "C10AA07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -917,7 +917,7 @@
       "brand_name": "PANTOPRAZOLE 20MG TABLET",
       "generic_name": "Pantoprazole",
       "atc_code": "A02BC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -925,7 +925,7 @@
       "brand_name": "VAGIFEM LOW 10MCG PESSARIES",
       "generic_name": "Estradiol",
       "atc_code": "G03CA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -933,7 +933,7 @@
       "brand_name": "PROGESTERONE 100MG CAPSULES",
       "generic_name": "Progesterone",
       "atc_code": "G03DA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -941,7 +941,7 @@
       "brand_name": "TELMISARTAN 40MG TABLET",
       "generic_name": "Telmisartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -949,7 +949,7 @@
       "brand_name": "ENDEP 10 10MG TABLET",
       "generic_name": "Amitriptyline",
       "atc_code": "N06AA09",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -957,7 +957,7 @@
       "brand_name": "BREO ELLIPTA 200/25 200MCG;25M",
       "generic_name": "fluticasone furoate + vilanterol",
       "atc_code": "R03AK10",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -965,7 +965,7 @@
       "brand_name": "AIROMIR AUTOHALER CFC-FREE 100",
       "generic_name": "Salbutamol",
       "atc_code": "R03AC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -973,7 +973,7 @@
       "brand_name": "DUODART 500MCG; 400MCG CAPSULE",
       "generic_name": "Dutasteride + tamsulosin",
       "atc_code": "G04CA52",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -981,7 +981,7 @@
       "brand_name": "ONDANSETRON 4MG TABLET",
       "generic_name": "Ondansetron",
       "atc_code": "A04AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -989,7 +989,7 @@
       "brand_name": "SYSTANE 0.4%;0.3% EYE DROPS",
       "generic_name": "polyethylene glycol-400 + propylene glycol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -997,7 +997,7 @@
       "brand_name": "ZOLOFT 100MG TABLET",
       "generic_name": "Sertraline",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1005,7 +1005,7 @@
       "brand_name": "BREO ELLIPTA 100/25 100MCG;25M",
       "generic_name": "fluticasone furoate + vilanterol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1013,7 +1013,7 @@
       "brand_name": "PROLIA 60MG/ML INJECTION",
       "generic_name": "Denosumab",
       "atc_code": "M05BX04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1021,7 +1021,7 @@
       "brand_name": "VEDAFIL 100MG TABLET",
       "generic_name": "Sildenafil",
       "atc_code": "G04BE03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1029,7 +1029,7 @@
       "brand_name": "CELEBREX 200MG CAPSULE",
       "generic_name": "Celecoxib",
       "atc_code": "M01AH01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1037,7 +1037,7 @@
       "brand_name": "SYMBICORT 200/6 200MCG;6MCG/DO",
       "generic_name": "Budesonide + formoterol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1045,7 +1045,7 @@
       "brand_name": "MIRTAZAPINE 15MG TABLET",
       "generic_name": "Mirtazapine",
       "atc_code": "N06AX11",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1053,7 +1053,7 @@
       "brand_name": "ENDONE 5MG TABLET",
       "generic_name": "Oxycodone",
       "atc_code": "N02AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1061,7 +1061,7 @@
       "brand_name": "VENLAFAXINE 75MG CAPSULE, MODI",
       "generic_name": "Venlafaxine",
       "atc_code": "N06AX16",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1069,7 +1069,7 @@
       "brand_name": "EFEXOR XR 150MG CAPSULE, MODIF",
       "generic_name": "Venlafaxine",
       "atc_code": "N06AX16",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1077,7 +1077,7 @@
       "brand_name": "CREON 25000 25,000 BP UNITS CA",
       "generic_name": "pancreatic extract",
       "atc_code": "A09AA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1085,7 +1085,7 @@
       "brand_name": "QUETIAPINE 25MG TABLET",
       "generic_name": "Quetiapine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1093,7 +1093,7 @@
       "brand_name": "SYMBICORT 400/12 400MCG;12MCG/",
       "generic_name": "Budesonide + formoterol",
       "atc_code": "R03AK07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1101,7 +1101,7 @@
       "brand_name": "CATIONORM EYE DROPS",
       "generic_name": "liquid paraffin + glycerol + tyloxapol + poloxamer-188 + trometamol hydrochloride + trometamol + cetalkonium chloride",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1109,7 +1109,7 @@
       "brand_name": "MOBIC 15MG TABLET",
       "generic_name": "Meloxicam",
       "atc_code": "M01AC06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1117,7 +1117,7 @@
       "brand_name": "PROPRANOLOL 10MG TABLET",
       "generic_name": "Propranolol",
       "atc_code": "C07AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1125,7 +1125,7 @@
       "brand_name": "SILODOSIN 4MG CAPSULES",
       "generic_name": "Silodosin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1133,7 +1133,7 @@
       "brand_name": "IRBESARTAN/HYDROCHLOROTHIAZIDE",
       "generic_name": "Irbesartan and Hydrochlorothiazide",
       "atc_code": "C09DA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1141,7 +1141,7 @@
       "brand_name": "ROSUVASTATIN 5MG TABLET",
       "generic_name": "Rosuvastatin",
       "atc_code": "C10AA07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1149,7 +1149,7 @@
       "brand_name": "COLCHICINE 500MCG TABLET",
       "generic_name": "Colchicine",
       "atc_code": "M04AC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1157,7 +1157,7 @@
       "brand_name": "MELOXICAM 15MG TABLET",
       "generic_name": "Meloxicam",
       "atc_code": "M01AC06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1165,7 +1165,7 @@
       "brand_name": "GLYXAMBI 25MG;5MG TABLETS",
       "generic_name": "Empagliflozin with linagliptin",
       "atc_code": "A10BD19",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1173,7 +1173,7 @@
       "brand_name": "ONDANSETRON 8MG ORALLY DISINTE",
       "generic_name": "Ondansetron",
       "atc_code": "A04AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1181,7 +1181,7 @@
       "brand_name": "IMIGRAN 50MG TABLET",
       "generic_name": "Sumatriptan",
       "atc_code": "N02CC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1189,7 +1189,7 @@
       "brand_name": "LIPITOR 40MG TABLET",
       "generic_name": "Atorvastatin",
       "atc_code": "C10AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1197,7 +1197,7 @@
       "brand_name": "DIABEX XR 1000 1G TABLET, EXTE",
       "generic_name": "Metformin",
       "atc_code": "A10BA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1205,7 +1205,7 @@
       "brand_name": "EUTROXSIG 0.05MG TABLET",
       "generic_name": "Levothyroxine",
       "atc_code": "H03AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1213,7 +1213,7 @@
       "brand_name": "EUTROXSIG 0.2MG TABLET",
       "generic_name": "Levothyroxine",
       "atc_code": "H03AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1221,7 +1221,7 @@
       "brand_name": "DIAMICRON MR 60MG TABLET, MODI",
       "generic_name": "Gliclazide",
       "atc_code": "A10BB09",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1229,7 +1229,7 @@
       "brand_name": "HYDROXYCHLOROQUINE 200MG TABLE",
       "generic_name": "Hydroxychloroquine",
       "atc_code": "M01CA",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1237,7 +1237,7 @@
       "brand_name": "METHOTREXATE 10MG TABLET",
       "generic_name": "Methotrexate",
       "atc_code": "L01BA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1245,7 +1245,7 @@
       "brand_name": "MOBIC 7.5MG TABLET",
       "generic_name": "Meloxicam",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1253,7 +1253,7 @@
       "brand_name": "METFORMIN 500MG TABLET",
       "generic_name": "Metformin",
       "atc_code": "A10BA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1261,7 +1261,7 @@
       "brand_name": "VALSARTAN 160MG TABLET",
       "generic_name": "VALSARTAN",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1269,7 +1269,7 @@
       "brand_name": "LORATADINE 10MG TABLET",
       "generic_name": "LORATADINE",
       "atc_code": "R06AX13",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1277,7 +1277,7 @@
       "brand_name": "ZOLADEX 10 .8 10.8MG IMPLANT",
       "generic_name": "Goserelin",
       "atc_code": "L02AE03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1285,7 +1285,7 @@
       "brand_name": "GLICLAZIDE 80MG TABLET",
       "generic_name": "Gliclazide",
       "atc_code": "A10BB09",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1293,7 +1293,7 @@
       "brand_name": "FORXIGA 10MG TABLETS",
       "generic_name": "Dapagliflozin",
       "atc_code": "A10BK01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1301,7 +1301,7 @@
       "brand_name": "LYRICA 25MG CAPSULE",
       "generic_name": "Pregabalin",
       "atc_code": "N02BF02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1309,7 +1309,7 @@
       "brand_name": "LYRICA 75MG CAPSULE",
       "generic_name": "Pregabalin",
       "atc_code": "N02BF02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1317,7 +1317,7 @@
       "brand_name": "VALACICLOVIR 500MG TABLET",
       "generic_name": "Valaciclovir",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1325,7 +1325,7 @@
       "brand_name": "GLIMEPIRIDE 4MG TABLET",
       "generic_name": "Glimepiride",
       "atc_code": "A10BB12",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1333,7 +1333,7 @@
       "brand_name": "MIRTAZAPINE 30MG TABLET",
       "generic_name": "Mirtazapine",
       "atc_code": "N06AX11",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1341,7 +1341,7 @@
       "brand_name": "SIFROL 125MCG TABLET",
       "generic_name": "Pramipexole",
       "atc_code": "N04BC05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1349,7 +1349,7 @@
       "brand_name": "PARACETAMOL 500MG TABLET",
       "generic_name": "Paracetamol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1357,7 +1357,7 @@
       "brand_name": "NORVASC 10MG TABLET",
       "generic_name": "Amlodipine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1365,7 +1365,7 @@
       "brand_name": "XELJANZ 5MG TABLET",
       "generic_name": "Tofacitinib",
       "atc_code": "L04AF01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1373,7 +1373,7 @@
       "brand_name": "ASPIRIN 100MG TABLET",
       "generic_name": "Aspirin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1381,7 +1381,7 @@
       "brand_name": "DOXYCYCLINE 100MG TABLET",
       "generic_name": "Doxycycline",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1389,7 +1389,7 @@
       "brand_name": "MAXALT 10MG WAFER",
       "generic_name": "Rizatriptan",
       "atc_code": "N02CC04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1397,7 +1397,7 @@
       "brand_name": "AMITRIPTYLINE 10MG TABLET",
       "generic_name": "Amitriptyline",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1405,7 +1405,7 @@
       "brand_name": "CANDESARTAN 4MG TABLET",
       "generic_name": "Candesartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1413,7 +1413,7 @@
       "brand_name": "FLUOXETINE 20MG DISPERSIBLE TA",
       "generic_name": "Fluoxetine",
       "atc_code": "N06AB03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1421,7 +1421,7 @@
       "brand_name": "EFEXOR XR 75MG CAPSULE, MODIFI",
       "generic_name": "Venlafaxine",
       "atc_code": "N06AX16",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1429,7 +1429,7 @@
       "brand_name": "SIFROL 250MCG TABLET",
       "generic_name": "Pramipexole",
       "atc_code": "N04BC05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1437,7 +1437,7 @@
       "brand_name": "YASMIN TABLET",
       "generic_name": "Drospirenone + ethinylestradiol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1445,7 +1445,7 @@
       "brand_name": "DITROPAN 5MG TABLET",
       "generic_name": "Oxybutynin",
       "atc_code": "G04BD04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1453,7 +1453,7 @@
       "brand_name": "PHYSIOTENS 0.2MG TABLET",
       "generic_name": "Moxonidine",
       "atc_code": "C02AC05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1461,7 +1461,7 @@
       "brand_name": "KARVEA 300MG TABLET",
       "generic_name": "Irbesartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1469,7 +1469,7 @@
       "brand_name": "VYTORIN 10MG;80MG TABLET",
       "generic_name": "Ezetimibe + simvastatin",
       "atc_code": "C10BA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1477,7 +1477,7 @@
       "brand_name": "ESCITALOPRAM 20MG TABLET",
       "generic_name": "Escitalopram",
       "atc_code": "N06AB10",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1485,7 +1485,7 @@
       "brand_name": "SEROQUEL 100MG TABLET",
       "generic_name": "Quetiapine",
       "atc_code": "N05AH04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1493,7 +1493,7 @@
       "brand_name": "LITHIUM 250MG TABLET",
       "generic_name": "Lithium carbonate",
       "atc_code": "N06AX",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1501,7 +1501,7 @@
       "brand_name": "RAMIPRIL 10MG TABLET",
       "generic_name": "Ramipril",
       "atc_code": "C09AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1509,7 +1509,7 @@
       "brand_name": "PHYSIOTENS 0.4MG TABLET",
       "generic_name": "Moxonidine",
       "atc_code": "C02AC05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1517,7 +1517,7 @@
       "brand_name": "COVERAM 10/10 10MG; 10MG TABLE",
       "generic_name": "Perindopril + amlodipine",
       "atc_code": "C09BB04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1525,7 +1525,7 @@
       "brand_name": "EZETIMIBE /ATORVASTATIN 10MG;8",
       "generic_name": "ezetimibe (&) rosuvastatin",
       "atc_code": "C10BA06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1533,7 +1533,7 @@
       "brand_name": "AMLODIPINE/VALSARTAN 5MG;160MG",
       "generic_name": "Amlodipine + valsartan",
       "atc_code": "C09DB01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1541,7 +1541,7 @@
       "brand_name": "DENOSUMAB 60MG/ML INJECTION",
       "generic_name": "DENOSUMAB",
       "atc_code": "M05BX04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1549,7 +1549,7 @@
       "brand_name": "SOTALOL 80MG TABLET",
       "generic_name": "SOTALOL",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1557,7 +1557,7 @@
       "brand_name": "DOUBLUTS 500MCG;400MCG MODIFIE",
       "generic_name": "Dutasteride + tamsulosin",
       "atc_code": "G04CA52",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1565,7 +1565,7 @@
       "brand_name": "ROSUZET COMPOSITE PACK 10MG;40",
       "generic_name": "ezetimibe (&) rosuvastatin",
       "atc_code": "C10BA06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1573,7 +1573,7 @@
       "brand_name": "CANDESARTAN /HYDROCHLOROTHIAZI",
       "generic_name": "Candesartan + Hydrochlorothiazide",
       "atc_code": "C09DA06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1581,7 +1581,7 @@
       "brand_name": "KARVEA 150MG TABLET",
       "generic_name": "Irbesartan",
       "atc_code": "C09CA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1589,7 +1589,7 @@
       "brand_name": "VERAPAMIL 240MG TABLET, SLOW R",
       "generic_name": "VERAPAMIL",
       "atc_code": "C08DA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1597,7 +1597,7 @@
       "brand_name": "EZETIMIBE /ROSUVASTATIN 10MG;2",
       "generic_name": "ezetimibe (&) rosuvastatin",
       "atc_code": "C10BA06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1605,7 +1605,7 @@
       "brand_name": "RANITIDINE 300MG TABLET",
       "generic_name": "Ranitidine",
       "atc_code": "A02BA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1613,7 +1613,7 @@
       "brand_name": "GLIMEPIRIDE 1MG TABLET",
       "generic_name": "Glimepiride",
       "atc_code": "A10BB12",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1621,7 +1621,7 @@
       "brand_name": "SERTRALINE 100MG TABLET",
       "generic_name": "Sertraline",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1629,7 +1629,7 @@
       "brand_name": "OMEPRAZOLE 10MG TABLET",
       "generic_name": "Omeprazole",
       "atc_code": "A02BC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1637,7 +1637,7 @@
       "brand_name": "PANADOL 500MG TABLET",
       "generic_name": "Paracetamol",
       "atc_code": "N02BE01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1645,7 +1645,7 @@
       "brand_name": "TICAGRELOR 90MG TABLET",
       "generic_name": "Ticagrelor",
       "atc_code": "B01AC24",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1653,7 +1653,7 @@
       "brand_name": "PHENERGAN 10MG TABLET",
       "generic_name": "Promethazine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1661,7 +1661,7 @@
       "brand_name": "PHENERGAN 25MG TABLET",
       "generic_name": "Promethazine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1669,7 +1669,7 @@
       "brand_name": "TADALAFIL 20MG TABLET",
       "generic_name": "Tadalafil",
       "atc_code": "G04BE08",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1677,7 +1677,7 @@
       "brand_name": "PREGABALIN 75MG CAPSULE",
       "generic_name": "Pregabalin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1685,7 +1685,7 @@
       "brand_name": "MELATONIN 2MG TABLET, MODIFIED",
       "generic_name": "Melatonin",
       "atc_code": "N05CH01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1693,7 +1693,7 @@
       "brand_name": "PRISTIQ 50MG TABLET",
       "generic_name": "Desvenlafaxine",
       "atc_code": "N06AX23",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1701,7 +1701,7 @@
       "brand_name": "SALBUTAMOL CFC-FREE 100MCG/DOS",
       "generic_name": "Salbutamol",
       "atc_code": "R03AC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1709,7 +1709,7 @@
       "brand_name": "EXFORGE HCT 10/320/25 10MG; 32",
       "generic_name": "Amlodipine + valsartan + Hydrochlorothiazide",
       "atc_code": "C09DB01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1717,7 +1717,7 @@
       "brand_name": "CELECOXIB 100MG CAPSULE",
       "generic_name": "Celecoxib",
       "atc_code": "M01AH01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1725,7 +1725,7 @@
       "brand_name": "SUMATRAN 50MG TABLETS",
       "generic_name": "Sumatriptan",
       "atc_code": "N02CC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1733,7 +1733,7 @@
       "brand_name": "TELMISARTAN /AMLODIPINE 40MG;",
       "generic_name": "Telmisartan + Amlodipine",
       "atc_code": "C09CA07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1741,7 +1741,7 @@
       "brand_name": "OVESTIN VAGINAL 1MG/G CREAM",
       "generic_name": "Estriol",
       "atc_code": "G03CA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1749,7 +1749,7 @@
       "brand_name": "EFUDIX 5% CREAM",
       "generic_name": "Fluorouracil",
       "atc_code": "L01BC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1757,7 +1757,7 @@
       "brand_name": "PREDNISOLONE 25MG TABLET",
       "generic_name": "Prednisolone",
       "atc_code": "H02AB06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1765,7 +1765,7 @@
       "brand_name": "PREGABALIN 25MG CAPSULE",
       "generic_name": "Pregabalin",
       "atc_code": "N02BF02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1773,7 +1773,7 @@
       "brand_name": "DULOXECOR 60MG CAPSULE",
       "generic_name": "Duloxetine",
       "atc_code": "N06AX21",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1781,7 +1781,7 @@
       "brand_name": "DILTIAZEM 180MG CAPSULE",
       "generic_name": "Diltiazem",
       "atc_code": "C08DB01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1789,7 +1789,7 @@
       "brand_name": "WEGOVY 1.34MG/ML 1MG/DOSE FLEX",
       "generic_name": "Semaglutide",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1797,7 +1797,7 @@
       "brand_name": "ESOMEPRAZOLE 40MG TABLET",
       "generic_name": "Esomeprazole",
       "atc_code": "A02BC05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1805,7 +1805,7 @@
       "brand_name": "BETALOC 50MG TABLET",
       "generic_name": "METOPROLOL TARTRATE",
       "atc_code": "C07AB02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1813,7 +1813,7 @@
       "brand_name": "CELESTONE M 0.02% CREAM",
       "generic_name": "betamethasone valerate",
       "atc_code": "D07AC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1821,7 +1821,7 @@
       "brand_name": "CANESTEN CLOTRIMAZOLE THRUSH T",
       "generic_name": "Clotrimazone",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1829,7 +1829,7 @@
       "brand_name": "PREDNISONE 1MG TABLET",
       "generic_name": "Prednisone",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1837,7 +1837,7 @@
       "brand_name": "ATACAND 16MG TABLET",
       "generic_name": "Candesartan",
       "atc_code": "C09CA06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1845,7 +1845,7 @@
       "brand_name": "ZYLOPRIM 300MG TABLET",
       "generic_name": "Allopurinol",
       "atc_code": "M04AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1853,7 +1853,7 @@
       "brand_name": "ATACAND 8MG TABLET",
       "generic_name": "Candesartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1861,7 +1861,7 @@
       "brand_name": "LOSEC 20MG TABLETS",
       "generic_name": "Omeprazole",
       "atc_code": "A02BC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1869,7 +1869,7 @@
       "brand_name": "BISOPROLOL 5MG TABLET",
       "generic_name": "Bisoprolol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1877,7 +1877,7 @@
       "brand_name": "IPRATROPIUM 21MCG/DOSE INHALER",
       "generic_name": "IPRATROPIUM",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1885,7 +1885,7 @@
       "brand_name": "FUROSEMIDE 20MG TABLET",
       "generic_name": "Furosemide",
       "atc_code": "C03CA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1893,7 +1893,7 @@
       "brand_name": "VELTASSA POWDER FOR SUSPENSION",
       "generic_name": "Patiromer",
       "atc_code": "V03AE09",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1901,7 +1901,7 @@
       "brand_name": "SPIRIVA RESPIMAT 2.5MCG SOLUTI",
       "generic_name": "Tiotropium",
       "atc_code": "R03BB04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1909,7 +1909,7 @@
       "brand_name": "ENTRESTO 97/103 TABLETS",
       "generic_name": "Sacubitril + valsartan",
       "atc_code": "C09DX04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1917,7 +1917,7 @@
       "brand_name": "EMPAGLIFLOZIN 10MG TABLETS",
       "generic_name": "EMPAGLIFLOZIN",
       "atc_code": "A10BK03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1925,7 +1925,7 @@
       "brand_name": "WEGOVY 2.27MG/ML 1.7MG/DOSE FL",
       "generic_name": "Semaglutide",
       "atc_code": "A10BJ06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1933,7 +1933,7 @@
       "brand_name": "HYDROXO-B12 1MG/ML INJECTION",
       "generic_name": "Hydroxocobalamin",
       "atc_code": "B03BA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1941,7 +1941,7 @@
       "brand_name": "STEMETIL 5MG TABLET",
       "generic_name": "Prochlorperazine",
       "atc_code": "A04AD",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1949,7 +1949,7 @@
       "brand_name": "CLOTRIMAZOLE 1% CREAM",
       "generic_name": "Clotrimazole",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1957,7 +1957,7 @@
       "brand_name": "IMDUR 60MG DURULES",
       "generic_name": "Isosorbide Mononitrate",
       "atc_code": "C01DA14",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1965,7 +1965,7 @@
       "brand_name": "RAMIPRIL 2.5MG TABLET",
       "generic_name": "Ramipril",
       "atc_code": "C09AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1973,7 +1973,7 @@
       "brand_name": "ENTECAVIR 500MCG TABLET",
       "generic_name": "Entecavir",
       "atc_code": "J05AF10",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1981,7 +1981,7 @@
       "brand_name": "DOXYCYCLINE 50MG TABLET",
       "generic_name": "Doxycycline",
       "atc_code": "J01AA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1989,7 +1989,7 @@
       "brand_name": "CELEBREX 100MG CAPSULE",
       "generic_name": "Celecoxib",
       "atc_code": "M01AH01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -1997,7 +1997,7 @@
       "brand_name": "ASMOL CFC-FREE 100MCG/DOSE INH",
       "generic_name": "Salbutamol",
       "atc_code": "R03AC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2005,7 +2005,7 @@
       "brand_name": "THIAMINE 100MG TABLET",
       "generic_name": "Thiamine",
       "atc_code": "A11DA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2013,7 +2013,7 @@
       "brand_name": "HYDROXOCOBALAMIN 1MG/ML INJECT",
       "generic_name": "HYDROXOCOBALAMIN",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2021,7 +2021,7 @@
       "brand_name": "FERROUS SULFATE 325MG TABLET",
       "generic_name": "FERROUS SULFATE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2029,7 +2029,7 @@
       "brand_name": "GLYCERYL TRINITRATE 400MCG/DOS",
       "generic_name": "GLYCERYL TRINITRATE",
       "atc_code": "C01DA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2037,7 +2037,7 @@
       "brand_name": "LERCANIDIPINE 20MG TABLET",
       "generic_name": "Lercanidipine",
       "atc_code": "C08CA13",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2045,7 +2045,7 @@
       "brand_name": "DUPIXENT 300MG/2ML PREFILLED S",
       "generic_name": "Dupilumab",
       "atc_code": "D11AH05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2053,7 +2053,7 @@
       "brand_name": "CHLORSIG 1% EYE OINTMENT",
       "generic_name": "Chloramphenicol",
       "atc_code": "S01AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2061,7 +2061,7 @@
       "brand_name": "LEVOTHYROXINE 75MCG TABLET",
       "generic_name": "Levothyroxine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2069,7 +2069,7 @@
       "brand_name": "ADVANTAN 0.1% FATTY OINTMENT",
       "generic_name": "Methylprednisolone",
       "atc_code": "D07AC14",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2077,7 +2077,7 @@
       "brand_name": "PULMICORT 400MCG TURBUHALER",
       "generic_name": "Budesonide",
       "atc_code": "R03BA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2085,7 +2085,7 @@
       "brand_name": "OMEPRAZOLE 20MG TABLET",
       "generic_name": "Omeprazole",
       "atc_code": "A02BC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2093,7 +2093,7 @@
       "brand_name": "MICARDIS 80MG TABLET",
       "generic_name": "Telmisartan",
       "atc_code": "C09CA07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2101,7 +2101,7 @@
       "brand_name": "COLGOUT 500MCG TABLET",
       "generic_name": "Colchicine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2109,7 +2109,7 @@
       "brand_name": "MIRENA 52MG IUD",
       "generic_name": "Levonorgestrel",
       "atc_code": "G02BA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2117,7 +2117,7 @@
       "brand_name": "ASPALGIN 300MG;8MG EFFERVESCEN",
       "generic_name": "Aspirin + codeine",
       "atc_code": "N02AJ07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2125,7 +2125,7 @@
       "brand_name": "CITALOPRAM 20MG TABLET",
       "generic_name": "Citalopram",
       "atc_code": "N06AB04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2133,7 +2133,7 @@
       "brand_name": "PERINDOPRIL 2.5MG TABLET",
       "generic_name": "Perindopril",
       "atc_code": "C09AA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2141,7 +2141,7 @@
       "brand_name": "NICORANDIL 10MG TABLET",
       "generic_name": "NICORANDIL",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2149,7 +2149,7 @@
       "brand_name": "AMIODARONE 200MG TABLET",
       "generic_name": "Amiodarone",
       "atc_code": "C01BD01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2157,7 +2157,7 @@
       "brand_name": "ELIQUIS 2.5MG TABLET",
       "generic_name": "Apixban",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2165,7 +2165,7 @@
       "brand_name": "GLUCOSAMINE 500MG TABLET",
       "generic_name": "Glucosamine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2173,7 +2173,7 @@
       "brand_name": "TADALAFIL 5MG TABLET",
       "generic_name": "Tadalafil",
       "atc_code": "G04BE08",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2181,7 +2181,7 @@
       "brand_name": "GABAPENTIN 100MG CAPSULE",
       "generic_name": "Gabapentin",
       "atc_code": "N03AX",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2189,7 +2189,7 @@
       "brand_name": "GABAPENTIN 300MG CAPSULE",
       "generic_name": "Gabapentin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2197,7 +2197,7 @@
       "brand_name": "ANTROQUORIL 0.02% CREAM",
       "generic_name": "betamethasone valerate",
       "atc_code": "D07AC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2205,7 +2205,7 @@
       "brand_name": "MOXONIDINE 200MCG TABLET",
       "generic_name": "Moxonidine",
       "atc_code": "C02AC05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2213,7 +2213,7 @@
       "brand_name": "AVAPRO 300MG TABLET",
       "generic_name": "Irbesartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2221,7 +2221,7 @@
       "brand_name": "ATROVENT CFC FREE 21MCG/DOSE A",
       "generic_name": "Ipratropium",
       "atc_code": "R03BB01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2229,7 +2229,7 @@
       "brand_name": "MOXONIDINE 400MCG TABLET",
       "generic_name": "Moxonidine",
       "atc_code": "C02AC05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2237,7 +2237,7 @@
       "brand_name": "VALPROATE SODIUM 200MG ENTERIC",
       "generic_name": "valproate",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2245,7 +2245,7 @@
       "brand_name": "SOTALOL 160MG TABLET",
       "generic_name": "Sotalol",
       "atc_code": "C01BD",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2253,7 +2253,7 @@
       "brand_name": "DULOXETINE 30MG CAPSULE",
       "generic_name": "Duloxetine",
       "atc_code": "N06AX21",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2261,7 +2261,7 @@
       "brand_name": "DULOXETINE 60MG CAPSULE",
       "generic_name": "Duloxetine",
       "atc_code": "N06AX21",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2269,7 +2269,7 @@
       "brand_name": "PANAMAX 500MG TABLET",
       "generic_name": "Paracetamol",
       "atc_code": "N02BE01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2277,7 +2277,7 @@
       "brand_name": "ATORVASTATIN 20MG TABLET",
       "generic_name": "Atorvastatin",
       "atc_code": "C10AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2285,7 +2285,7 @@
       "brand_name": "CREON 10000 10,000 BP UNITS CA",
       "generic_name": "pancreatic extract",
       "atc_code": "A09AA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2293,7 +2293,7 @@
       "brand_name": "CITALOPRAM 40MG TABLET",
       "generic_name": "Citalopram",
       "atc_code": "N06AB04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2301,7 +2301,7 @@
       "brand_name": "HIPREX 1G TABLET",
       "generic_name": "methenamine hippurate",
       "atc_code": "J01XX05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2309,7 +2309,7 @@
       "brand_name": "BACTROBAN 2% OINTMENT",
       "generic_name": "Mupirocin",
       "atc_code": "D06AX09",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2317,7 +2317,7 @@
       "brand_name": "OROXINE 75MCG TABLET",
       "generic_name": "Levothyroxine",
       "atc_code": "H03AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2325,7 +2325,7 @@
       "brand_name": "ALLOPURINOL 100MG TABLET",
       "generic_name": "Allopurinol",
       "atc_code": "M04AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2333,7 +2333,7 @@
       "brand_name": "COMBIGAN EYE DROPS",
       "generic_name": "Brimonidine + timolol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2341,7 +2341,7 @@
       "brand_name": "VYVANSE 40MG CAPSULES",
       "generic_name": "Lisdexamfetamine",
       "atc_code": "N06BA12",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2349,7 +2349,7 @@
       "brand_name": "CAVERJECT IMPULSE 20MCG SYRING",
       "generic_name": "Alprostadil",
       "atc_code": "G04BE01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2357,7 +2357,7 @@
       "brand_name": "SPREN 100 100MG TABLET",
       "generic_name": "Aspirin",
       "atc_code": "B01AC06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2365,7 +2365,7 @@
       "brand_name": "XALACOM 0.005%;0.5% EYE DROPS",
       "generic_name": "Latanoprost + timolol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2373,7 +2373,7 @@
       "brand_name": "NORVASC 5MG TABLET",
       "generic_name": "Amlodipine",
       "atc_code": "C08CA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2381,7 +2381,7 @@
       "brand_name": "PRAVACHOL 40MG TABLET",
       "generic_name": "Pravastatin",
       "atc_code": "C10AA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2389,7 +2389,7 @@
       "brand_name": "NOTEN 50MG TABLET",
       "generic_name": "Atenolol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2397,7 +2397,7 @@
       "brand_name": "COLOFAC 135MG TABLET",
       "generic_name": "Mebeverine",
       "atc_code": "A03AA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2405,7 +2405,7 @@
       "brand_name": "ZOLOFT 50MG TABLET",
       "generic_name": "Sertraline",
       "atc_code": "N06AB06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2413,7 +2413,7 @@
       "brand_name": "FLIXOTIDE 250 CFC-FREE 250MCG",
       "generic_name": "fluticasone propionate",
       "atc_code": "R03BA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2421,7 +2421,7 @@
       "brand_name": "RISEDRONATE 5MG TABLET",
       "generic_name": "risedronate",
       "atc_code": "M05BA07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2429,7 +2429,7 @@
       "brand_name": "SIMVASTATIN 80MG TABLET",
       "generic_name": "Simvastatin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2437,7 +2437,7 @@
       "brand_name": "LISINOPRIL 20MG TABLET",
       "generic_name": "LISINOPRIL",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2445,7 +2445,7 @@
       "brand_name": "TRIMBOW 200MCG;6MCG;10MCG SOLU",
       "generic_name": "beclometasone + formoterol + glycopyrronium",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2453,7 +2453,7 @@
       "brand_name": "OZEMPIC 0.68MG/ML 0.25, 0.5MG/",
       "generic_name": "Semaglutide",
       "atc_code": "A10BJ06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2461,7 +2461,7 @@
       "brand_name": "NEO-MERCAZOLE 5MG TABLET",
       "generic_name": "Carbimazole",
       "atc_code": "H03BB01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2469,7 +2469,7 @@
       "brand_name": "AMITRIPTYLINE 50MG TABLET",
       "generic_name": "AMITRIPTYLINE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2477,7 +2477,7 @@
       "brand_name": "PERINDOPRIL 5MG TABLET",
       "generic_name": "Perindopril",
       "atc_code": "C09AA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2485,7 +2485,7 @@
       "brand_name": "LERCAN 10MG TABLET",
       "generic_name": "Lercanidipine",
       "atc_code": "C08CA13",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2493,7 +2493,7 @@
       "brand_name": "EZETROL 10MG TABLET",
       "generic_name": "Ezetimibe",
       "atc_code": "C10AX09",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2501,7 +2501,7 @@
       "brand_name": "GUANFACINE 1MG MODIFIED RELEAS",
       "generic_name": "Guanfacine",
       "atc_code": "N06B",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2509,7 +2509,7 @@
       "brand_name": "SODIBIC 840MG CAPSULE",
       "generic_name": "Sodium bicarbonate",
       "atc_code": "G04BX",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2517,7 +2517,7 @@
       "brand_name": "FELODUR ER 5MG TABLET",
       "generic_name": "Felodipine",
       "atc_code": "C08CA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2525,7 +2525,7 @@
       "brand_name": "HYLO FRESH 0.1% EYE DROPS",
       "generic_name": "hyaluronate sodium",
       "atc_code": "S01XA20",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2533,7 +2533,7 @@
       "brand_name": "MELOXICAM 7.5MG TABLET",
       "generic_name": "Meloxicam",
       "atc_code": "M01AC06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2541,7 +2541,7 @@
       "brand_name": "ASTRIX 100 100MG CAPSULE",
       "generic_name": "Aspirin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2549,7 +2549,7 @@
       "brand_name": "PROMETRIUM 100MG CAPSULES",
       "generic_name": "Progesterone",
       "atc_code": "G03DA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2557,7 +2557,7 @@
       "brand_name": "FLUOXETINE 20MG CAPSULE",
       "generic_name": "Fluoxetine",
       "atc_code": "N06AB03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2565,7 +2565,7 @@
       "brand_name": "LAMICTAL 25MG DISPERSIBLE TABL",
       "generic_name": "Lamotrigine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2573,7 +2573,7 @@
       "brand_name": "PREDMIX 5MG/ML SOLUTION",
       "generic_name": "prednisolone sodium phosphate",
       "atc_code": "H02AB06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2581,7 +2581,7 @@
       "brand_name": "KEPPRA 100MG/ML ORAL SOLUTION",
       "generic_name": "Levetiracetam",
       "atc_code": "N03AX14",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2589,7 +2589,7 @@
       "brand_name": "ACIMAX 20MG TABLETS",
       "generic_name": "Omeprazole",
       "atc_code": "A02BC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2597,7 +2597,7 @@
       "brand_name": "DICLOFENAC 50MG TABLET, ENTERI",
       "generic_name": "Diclofenac",
       "atc_code": "M01AB05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2605,7 +2605,7 @@
       "brand_name": "GALANTAMINE 8MG PROLONGED RELE",
       "generic_name": "GALANTAMINE",
       "atc_code": "N06DA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2613,7 +2613,7 @@
       "brand_name": "DIPROSONE 0.05% OINTMENT",
       "generic_name": "betamethasone dipropionate",
       "atc_code": "D07AC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2621,7 +2621,7 @@
       "brand_name": "ATOZET 10MG;40MG TABLET",
       "generic_name": "Ezetimibe + atorvastatin",
       "atc_code": "C10BA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2629,7 +2629,7 @@
       "brand_name": "LACTULOSE 3.34G/5ML SOLUTION",
       "generic_name": "Lactulose",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2637,7 +2637,7 @@
       "brand_name": "RAMIPRIL 5MG TABLET",
       "generic_name": "Ramipril",
       "atc_code": "C09AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2645,7 +2645,7 @@
       "brand_name": "HYDROCHLOROTHIAZIDE 25MG TABLE",
       "generic_name": "HYDROCHLOROTHIAZIDE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2653,7 +2653,7 @@
       "brand_name": "ETANERCEPT 50MG INJECTION SET",
       "generic_name": "ETANERCEPT",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2661,7 +2661,7 @@
       "brand_name": "COVERSYL 10MG TABLET",
       "generic_name": "Perindopril",
       "atc_code": "C09AA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2669,7 +2669,7 @@
       "brand_name": "ALPHAGAN 0.2% EYE DROPS",
       "generic_name": "Brimonidine",
       "atc_code": "S01EA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2677,7 +2677,7 @@
       "brand_name": "DUOTRAV 0.004%-0.5% EYE DROPS",
       "generic_name": "Travoprost + timolol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2685,7 +2685,7 @@
       "brand_name": "DIAZEPAM 2MG TABLET",
       "generic_name": "DIAZEPAM",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2693,7 +2693,7 @@
       "brand_name": "ATOZET 10MG;80MG TABLET",
       "generic_name": "Ezetimibe + atorvastatin",
       "atc_code": "C10BA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2701,7 +2701,7 @@
       "brand_name": "CIALIS 20MG TABLET",
       "generic_name": "Tadalafil",
       "atc_code": "G04BE08",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2709,7 +2709,7 @@
       "brand_name": "ESTROGEL 0.06% GEL",
       "generic_name": "Estradiol",
       "atc_code": "G03CA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2717,7 +2717,7 @@
       "brand_name": "COVERAM 5/10 5MG; 10MG TABLET",
       "generic_name": "Perindopril + amlodipine",
       "atc_code": "C09BB04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2725,7 +2725,7 @@
       "brand_name": "VEDOLIZUMAB 108MG PEN DEVICE",
       "generic_name": "VEDOLIZUMAB",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2733,7 +2733,7 @@
       "brand_name": "AZATHIOPRINE 50MG TABLET",
       "generic_name": "Azathioprine",
       "atc_code": "L04AX01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2741,7 +2741,7 @@
       "brand_name": "FENOFIBRATE 145MG TABLET",
       "generic_name": "Fenofibrate",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2749,7 +2749,7 @@
       "brand_name": "SIMBRINZA 10MG;2MG EYE DROPS",
       "generic_name": "brinzolamide + brimonidine",
       "atc_code": "S01EC54",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2757,7 +2757,7 @@
       "brand_name": "DIAMOX 250MG TABLET",
       "generic_name": "Acetazolamide",
       "atc_code": "S01EC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2765,7 +2765,7 @@
       "brand_name": "EUTROXSIG 0.075MG TABLET",
       "generic_name": "Levothyroxine",
       "atc_code": "H03AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2773,7 +2773,7 @@
       "brand_name": "SOMAC 40MG GRANULES",
       "generic_name": "Pantoprazole",
       "atc_code": "A02BC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2781,7 +2781,7 @@
       "brand_name": "CEFALEXIN 250MG/5ML SUSPENSION",
       "generic_name": "Cefalexin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2789,7 +2789,7 @@
       "brand_name": "ZANIDIP 10MG TABLET",
       "generic_name": "Lercanidipine",
       "atc_code": "C08CA13",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2797,7 +2797,7 @@
       "brand_name": "XARELTO 20MG TABLET",
       "generic_name": "Rivaroxaban",
       "atc_code": "B01AF01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2805,7 +2805,7 @@
       "brand_name": "HYDRALAZINE 50MG TABLET",
       "generic_name": "Hydralazine",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2813,7 +2813,7 @@
       "brand_name": "LEUCOVORIN CALCIUM 15MG TABLET",
       "generic_name": "Folinic acid",
       "atc_code": "V03AF03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2821,7 +2821,7 @@
       "brand_name": "METHOTREXATE 2.5MG TABLET",
       "generic_name": "Methotrexate",
       "atc_code": "L01BA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2829,7 +2829,7 @@
       "brand_name": "ROSUZET COMPOSITE PACK 10MG;5M",
       "generic_name": "ezetimibe (&) rosuvastatin",
       "atc_code": "C10BA06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2837,7 +2837,7 @@
       "brand_name": "ESCITALOPRAM 10MG TABLET",
       "generic_name": "Escitalopram",
       "atc_code": "N06AB10",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2845,7 +2845,7 @@
       "brand_name": "LINAGLIPTIN 5MG TABLET",
       "generic_name": "LINAGLIPTIN",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2853,7 +2853,7 @@
       "brand_name": "RISPERDAL 4MG TABLET",
       "generic_name": "Risperidone",
       "atc_code": "N05AX08",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2861,7 +2861,7 @@
       "brand_name": "RISPERIDONE 4MG TABLET",
       "generic_name": "Risperidone",
       "atc_code": "N05AX08",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2869,7 +2869,7 @@
       "brand_name": "LEVLEN ED TABLET",
       "generic_name": "Levonorgestrel + ethinylestradiol",
       "atc_code": "G03AA07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2877,7 +2877,7 @@
       "brand_name": "ENTRESTO 49/51 TABLETS",
       "generic_name": "Sacubitril + valsartan",
       "atc_code": "C09DX04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2885,7 +2885,7 @@
       "brand_name": "PRADAXA 150MG CAPSULE",
       "generic_name": "Dabigatran",
       "atc_code": "B01AE07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2893,7 +2893,7 @@
       "brand_name": "BICOR 10MG TABLET",
       "generic_name": "Bisoprolol",
       "atc_code": "C07AB07",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2901,7 +2901,7 @@
       "brand_name": "LENGOUT 500MCG TABLET",
       "generic_name": "Colchicine",
       "atc_code": "M04AC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2909,7 +2909,7 @@
       "brand_name": "GASTRO-STOP 2MG CAPSULE",
       "generic_name": "Loperamide",
       "atc_code": "A07DA03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2917,7 +2917,7 @@
       "brand_name": "SALOFALK 1000MG TABLET, ENTERI",
       "generic_name": "Mesalazine",
       "atc_code": "A07EC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2925,7 +2925,7 @@
       "brand_name": "VYVANSE 50MG CAPSULES",
       "generic_name": "Lisdexamfetamine",
       "atc_code": "N06BA12",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2933,7 +2933,7 @@
       "brand_name": "ONDANSETRON 8MG TABLET",
       "generic_name": "Ondansetron",
       "atc_code": "A04AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2941,7 +2941,7 @@
       "brand_name": "CARBAMAZEPINE 100MG TABLET",
       "generic_name": "CARBAMAZEPINE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2949,7 +2949,7 @@
       "brand_name": "LIPITOR 80MG TABLET",
       "generic_name": "Atorvastatin",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2957,7 +2957,7 @@
       "brand_name": "ATACAND 32MG TABLET",
       "generic_name": "Candesartan",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2965,7 +2965,7 @@
       "brand_name": "DESVENLAFAXINE 50MG TABLET",
       "generic_name": "Desvenlafaxine",
       "atc_code": "N06AX23",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2973,7 +2973,7 @@
       "brand_name": "SIMVASTATIN 40MG TABLET",
       "generic_name": "Simvastatin",
       "atc_code": "C10AA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2981,7 +2981,7 @@
       "brand_name": "PERINDOPRIL 4MG TABLET",
       "generic_name": "Perindopril",
       "atc_code": "C09AA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2989,7 +2989,7 @@
       "brand_name": "AMITRIPTYLINE 25MG TABLET",
       "generic_name": "Amitriptyline",
       "atc_code": "N06AA09",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -2997,7 +2997,7 @@
       "brand_name": "IMIGRAN FDT 50MG TABLET, FAST",
       "generic_name": "Sumatriptan",
       "atc_code": "N02CC01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3005,7 +3005,7 @@
       "brand_name": "AMOXICILLIN 1G TABLET",
       "generic_name": "Amoxicillin",
       "atc_code": "J01CA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3013,7 +3013,7 @@
       "brand_name": "LEXAPRO 20MG TABLET",
       "generic_name": "Escitalopram",
       "atc_code": "N06AB10",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3021,7 +3021,7 @@
       "brand_name": "COLOXYL 120 120MG TABLET",
       "generic_name": "Docusate",
       "atc_code": "A06AA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3029,7 +3029,7 @@
       "brand_name": "SERTRA 50MG TABLET",
       "generic_name": "Sertraline",
       "atc_code": "N06AB06",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3037,7 +3037,7 @@
       "brand_name": "PREDNEFRIN FORTE 1%-0.12% EYE",
       "generic_name": "prednisolone acetate + phenylephrine",
       "atc_code": "S01BB02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3045,7 +3045,7 @@
       "brand_name": "COSOPT 2%;0.5% EYE DROPS",
       "generic_name": "Dorzolamide + timolol",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3053,7 +3053,7 @@
       "brand_name": "RITALIN LA 20MG CAPSULE, MODIF",
       "generic_name": "Methylphenidate",
       "atc_code": "N06BA04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3061,7 +3061,7 @@
       "brand_name": "ASMOL CFC-FREE INHALER (WITH C",
       "generic_name": "Salbutamol",
       "atc_code": "R03AC02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3069,7 +3069,7 @@
       "brand_name": "LIPITOR 20MG TABLET",
       "generic_name": "Atorvastatin",
       "atc_code": "C10AA05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3077,7 +3077,7 @@
       "brand_name": "ENDEP 25 25MG TABLET",
       "generic_name": "Amitriptyline",
       "atc_code": "N06AA09",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3085,7 +3085,7 @@
       "brand_name": "DOXY 50 50MG TABLET",
       "generic_name": "Doxycycline",
       "atc_code": "J01AA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3093,7 +3093,7 @@
       "brand_name": "DONEPEZIL 5MG TABLET",
       "generic_name": "Donepezil",
       "atc_code": "N06DA02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3101,7 +3101,7 @@
       "brand_name": "NEXOLE 20MG TABLETS",
       "generic_name": "Esomeprazole",
       "atc_code": "A02BC05",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3109,7 +3109,7 @@
       "brand_name": "SEVIKAR 40/5 40MG; 5MG TABLET",
       "generic_name": "Olmesartan + amlodipine",
       "atc_code": "C09DB02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3117,7 +3117,7 @@
       "brand_name": "NIZATIDINE 300MG CAPSULE",
       "generic_name": "NIZATIDINE",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3125,7 +3125,7 @@
       "brand_name": "NEBILET 10MG TABLET",
       "generic_name": "Nebivolol",
       "atc_code": "C07AB12",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3133,7 +3133,7 @@
       "brand_name": "MINIPRESS 1MG TABLET",
       "generic_name": "Prazosin",
       "atc_code": "C02CA01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3141,7 +3141,7 @@
       "brand_name": "OSTEOMOL 665 PARACETAMOL 665MG",
       "generic_name": "Paracetamol",
       "atc_code": "N02BE01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3149,7 +3149,7 @@
       "brand_name": "KEPPRA 500MG TABLET",
       "generic_name": "Levetiracetam",
       "atc_code": "N03AX14",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3157,7 +3157,7 @@
       "brand_name": "TOPIRAMATE 100MG TABLET",
       "generic_name": "Topiramate",
       "atc_code": "N03AX11",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3165,7 +3165,7 @@
       "brand_name": "ZIPRASIDONE 40MG CAPSULE",
       "generic_name": "Ziprasidone",
       "atc_code": "N05AE04",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3173,7 +3173,7 @@
       "brand_name": "CLONAZEPAM 2MG TABLET",
       "generic_name": "CLONAZEPAM",
       "atc_code": null,
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3181,7 +3181,7 @@
       "brand_name": "DAIVOBET 50/500 OINTMENT",
       "generic_name": "calcipotriol + betamethasone dipropionate",
       "atc_code": "D05AX52",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3189,7 +3189,7 @@
       "brand_name": "FEBRIDOL 500MG TABLET",
       "generic_name": "Paracetamol",
       "atc_code": "N02BE01",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3197,7 +3197,7 @@
       "brand_name": "ELIQUIS 5MG TABLET",
       "generic_name": "Apixaban",
       "atc_code": "B01AF02",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3205,7 +3205,7 @@
       "brand_name": "LOGYNON ED TABLET",
       "generic_name": "Levonorgestrel + ethinylestradiol",
       "atc_code": "G03AB03",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     },
     {
@@ -3213,7 +3213,7 @@
       "brand_name": "LAMICTAL 50MG DISPERSIBLE TABL",
       "generic_name": "Lamotrigine",
       "atc_code": "N03AX09",
-      "approved": false,
+      "approved": true,
       "source": "reference_seed"
     }
   ],
@@ -3571,18 +3571,6 @@
       "diseases": "COVID-19",
       "generic_name": "Covid-19",
       "bpsdb_vaccine_id": 193
-    }
-  ],
-  "nip_risk_mapping": [
-    {
-      "vaccine_name": "Capvaxive",
-      "eligible_condition_codes": "5762, 1345, 3765, 3814, 5892, 4160, 3826, 3959, 3958, 2773, 1612, 584, 27671, 27672, 587, 1470, 1376, 30081, 13718, 2195, 598, 462, 414, 3063, 672, 671, 211, 208, 211, 2176, 2175, 2178, 2174, 2222, 2226, 2223, 2224, 2225, 6003, 2931, 5108, 1727, 2350, 2374, 7506, 2853, 2882",
-      "bpsdb_vaccine_id": 223
-    },
-    {
-      "vaccine_name": "Shingrix",
-      "eligible_condition_codes": "3765, 3814, 5892, 4160, 3826, 462, 2176, 2175, 2178, 2174, 2222, 2226, 2223, 2224, 2225, 6003, 2931, 5108, 1727, 2350, 2374, 7506, 2853, 2882",
-      "bpsdb_vaccine_id": 173
     }
   ]
 }

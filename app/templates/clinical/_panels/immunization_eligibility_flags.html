@@ -2,13 +2,13 @@
    holds, in a neutral colour, with the schedule's version and source. Not a reminder or alert.
    The line is very small in the Immunizations title row, so the tooltip repeats it in full. #}
 {% if vaccines %}
-{% set line %}NIP-funded for this age or risk group; no dose recorded within the schedule's interval: {% for v in vaccines %}{{ v.vaccine }} ({% if v.last_dose_date %}last recorded {{ v.last_dose_date }}{% else %}none recorded{% endif %}){{ ', ' if not loop.last }}{% endfor %}{% endset %}
+{% set line %}NIP-funded for this age or risk group; no dose recorded within the schedule's interval: {% for v in vaccines %}{{ v.vaccine }} ({% if v.possibly_eligible %}possibly eligible, the doctor decides; {% endif %}{% if v.last_dose_date %}last recorded {{ v.last_dose_date }}{% else %}none recorded{% endif %}){{ ', ' if not loop.last }}{% endfor %}{% endset %}
 <span class="text-muted"
       style="font-size:calc(var(--text-xs) * 0.5); font-weight:normal; white-space:normal;
              overflow-wrap:break-word; line-height:0.85; display:inline-block;"
       title="{{ line }}.
 
-Funded under the NIP for this age or risk group, with no dose recorded in this practice's record within the schedule's interval. Doses given elsewhere may not be recorded here. {{ schedule }}">
+Funded under the NIP for this age or risk group, with no dose recorded in this practice's record within the schedule's interval. Doses given elsewhere may not be recorded here. A condition-based result comes from the practice's NIP condition codes (active Past History items): confirm eligibility against the NIP schedule. {{ schedule }}">
     {{ line }}
 </span>
 {% endif %}

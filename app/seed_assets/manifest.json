@@ -2,7 +2,7 @@
   "format_version": 4,
   "source": "Legacy MedUI reference configuration, read-only extraction 2026-10-01; no patient records or accounts.",
   "files": {
-    "reference.json": "ec699df11dc16fd08dd933017cb5700a00847e5a001e8d54cf744e17cb331876",
+    "reference.json": "868b0f8ab9f35d66a791dfa46f69f79f7071d8bd29ccf855502e24d5d3e8db87",
     "starter.json": "6637e2d29eebcd06ce016bad269e9a9bc194ef0be03787447e9613e9e63ae976",
     "admin_lists.json": "135aa81814adca5d5132f70aa2d87aed0b2e75a0f0505fdbd7a10490f596c582",
     "seed_history.json": "cb9fc2792baf1175ac95f8008b01d492775785fbbef93037a1fa7d344b5d9fd6"
@@ -15,7 +15,6 @@
     "message_templates": 6,
     "drug_mappings": 402,
     "vaccine_mapping": 59,
-    "nip_risk_mapping": 2,
     "identifier_labels": 18,
     "doc_exclusion_signatures": 13,
     "always_redact": 0,
@@ -25,7 +24,7 @@
   "notes": [
     "Drug approvals reset: each practice must review BP product identifiers before approval.",
     "Five vaccine rows without numeric BP identifiers omitted.",
-    "NIP risk mappings are a legacy snapshot, not a complete or current immunisation schedule.",
+    "0.66.0: the NIP risk mapping snapshot dropped; NIP condition codes (nip_condition_codes) are created by the app on first use (upstream ADR-203).",
     "Site-specific model IDs, authors, credentials and private summary blocks removed.",
     "Experimental, unredacted, duplicate local and external-summary pipelines omitted.",
     "Old bundle placeholders translated to data.blocks; practice-specific message contact details removed.",
@@ -40,6 +39,7 @@
     "2026-10-24: General chatbot (Chatbot Generic) reworded from upstream (its version 6): written for a health professional, not a patient; questions outside medicine answered as fully as needed; a question with a particular patient's details gets a one-line notice and general information about the topic at the level of the question, without restating or interpreting the patient's findings; a Sources section (title, organisation, year; link only for stable official addresses; marked as AI-suggested). Keeps the JSON response format.",
     "2026-10-24 (0.19.0): Default Info Sheet Prompt confined: writing rules and task discipline kept; result grading, clinical alert policies (diabetes thresholds, cholesterol risk categories and targets, FIB-4, PSA, BP and weight categories), preventive-health and immunisation advice, triage lines and invented-data assumptions removed; general information allowed. Health Timeline 7/10 detail describes what is recorded (no grading, targets, gaps or screening rules). Clinical Assistant (unused) dropped. Library Assistant typos fixed.",
     "2026-11-21 (0.55.0): label only. The [EXP] user prompt is renamed Summarise Clinical Document (with record context) and the Summarise Document workflow's description no longer says explain; prompt text unchanged; the workflow keeps its [EXP] classifier, which the document links look up. A resync adds the renamed prompt, points an unedited workflow at it and lists the old name as dropped.",
-    "2026-12-04 (0.64.0): Document Enrichment (JSON) system and user prompts and the Document Enrichment (local) workflow ([CLS], prompt and inference, redact_none, no model chosen) from upstream, for the document store's summaries. Admin lists: identifier_labels adds Financial ID; doc_exclusion_signatures (13 rows: MedUI's own saved outputs on, care plans and forms off), always_redact, first_names and name_variants (empty) are created when absent. Two COVID-19 vaccine rows with BP identifiers added to the reference snapshot."
+    "2026-12-04 (0.64.0): Document Enrichment (JSON) system and user prompts and the Document Enrichment (local) workflow ([CLS], prompt and inference, redact_none, no model chosen) from upstream, for the document store's summaries. Admin lists: identifier_labels adds Financial ID; doc_exclusion_signatures (13 rows: MedUI's own saved outputs on, care plans and forms off), always_redact, first_names and name_variants (empty) are created when absent. Two COVID-19 vaccine rows with BP identifiers added to the reference snapshot.",
+    "2026-12-05 (0.66.0): the reference snapshot is installed with the starter package, no longer optional. Its 402 drug mappings are approved (in use as the generic name beside each BP product; source reference_seed, no approver, so the medication form says they came from the starter list). The vaccine and NIP risk tables are created when absent. A resync adds what is missing and approves seeded drug rows still exactly as seeded; an existing vaccine or risk table is left as the practice has it."
   ]
 }

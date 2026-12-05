@@ -18,7 +18,8 @@ from sqlalchemy import func, text
 
 from app.extensions import db
 from app.services import seed_fingerprint as fp
-from app.services.seed_service import (ASSETS, _create_admin_lists, _insert_starter, _manifest,
+from app.services.seed_service import (ASSETS, _create_admin_lists, _insert_starter, _install_reference,
+                                       approve_unchanged_seeded_drugs, _manifest,
                                        load_admin_lists, load_package, step_config)
 
 _CATEGORIES = ('system_prompts', 'user_prompts', 'pipelines')
@@ -89,7 +90,7 @@ def resync_seeds(*, dry_run=False, archive_dropped=False, replace=()):
     from app.models.patient_message import MessageTemplate
     from app.version import __version__
 
-    starter, _ = load_package()
+    starter, reference = load_package()
     admin_lists = load_admin_lists()
     history = load_history(starter)
     replace = set(replace)
@@ -280,6 +281,14 @@ def resync_seeds(*, dry_run=False, archive_dropped=False, replace=()):
             else:
                 note('system_prompts', name, 'dropped')
 
+        counts = {}
+        _install_reference(reference, counts, keep_existing_tables=True)
+        for name, result in counts.items():
+            if result['added']:
+                note('reference', name, 'added', f"{result['added']} rows")
+        approved = approve_unchanged_seeded_drugs(reference)
+        if approved:
+            note('reference', 'drug_mappings', 'approved', f'{approved} unchanged starter-list rows')
         counts = {}
         _create_admin_lists(admin_lists, counts)
         for name, result in counts.items():

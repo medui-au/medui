@@ -11,6 +11,8 @@
 
   {% if starter %}
   <p class="text-xs text-muted" style="margin-bottom:var(--space-2);">From MedUI's starter list: check before approving.</p>
+  {% elif existing and existing.source == 'reference_seed' and not existing.approved_by_id %}
+  <p class="text-xs text-muted" style="margin-bottom:var(--space-2);">From MedUI's starter list, in use. Correct it if needed; Approve records your check.</p>
   {% elif not existing %}
   <p id="pbs-spinner" class="text-xs text-muted" style="margin-bottom:var(--space-2);">Looking up PBS…</p>
   {% endif %}

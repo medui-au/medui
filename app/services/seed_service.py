@@ -173,7 +173,11 @@ def step_config(seed_config):
     return config
 
 
-def _install_reference(reference, counts):
+def _install_reference(reference, counts, *, keep_existing_tables=False):
+    """Drug mappings (approved: the starter list's generic names) by product id, and the
+    vaccine mapping table. With keep_existing_tables (the resync), a vaccine table that exists is
+    the practice's and left as it is; otherwise missing rows are added to it. (The NIP condition
+    codes table, upstream ADR-203, is created by the app on first use, not here.)"""
     from app.models.drug_mapping import DrugMapping
     from app.models.mapping_table import MappingTable
     added = skipped = 0
@@ -186,13 +190,16 @@ def _install_reference(reference, counts):
         added += 1
     counts['drug_mappings'] = {'added': added, 'skipped': skipped}
     connection = db.session.connection()
-    for name in ('vaccine_mapping', 'nip_risk_mapping'):
+    for name in ('vaccine_mapping',):
         rows = reference[name]
         physical = 'mapdata_' + name
         registry = MappingTable.query.filter_by(name=name).first()
         exists = inspect(connection).has_table(physical)
         if exists != bool(registry):
             raise ValueError(f'Inconsistent existing mapping registry: {name}')
+        if exists and keep_existing_tables:
+            counts[name] = {'added': 0, 'skipped': len(rows)}
+            continue
         if exists:
             table = Table(physical, MetaData(), autoload_with=connection)
             if not set(rows[0]).issubset(table.c.keys()):
@@ -236,7 +243,21 @@ def _create_admin_lists(admin_lists, counts):
         counts[name] = {'added': len(spec['rows']), 'skipped': 0}
 
 
-def install_seeds(*, dry_run=False, include_reference_data=False):
+def approve_unchanged_seeded_drugs(reference):
+    """Approve drug rows an earlier release seeded unapproved and nobody has changed since.
+    A row whose name or code differs from the starter list is the practice's and left alone."""
+    from app.models.drug_mapping import DrugMapping
+    seeded = {r['product_id']: r for r in reference['drug_mappings']}
+    approved = 0
+    for m in DrugMapping.query.filter_by(source='reference_seed', approved=False):
+        seed = seeded.get(m.product_id)
+        if seed and (m.generic_name, m.atc_code or None) == (seed['generic_name'], seed['atc_code'] or None):
+            m.approved = True
+            approved += 1
+    return approved
+
+
+def install_seeds(*, dry_run=False, include_reference_data=True):
     """One PostgreSQL transaction, including reference-table DDL; skip existing keys."""
     starter, reference = load_package()
     admin_lists = load_admin_lists()
@@ -246,8 +267,9 @@ def install_seeds(*, dry_run=False, include_reference_data=False):
             raise ValueError('Seed installation requires PostgreSQL')
         db.session.execute(text('SELECT pg_advisory_xact_lock(7165012026)'))
         _insert_starter(starter, counts)
-        if include_reference_data:
-            _install_reference(reference, counts)
+        # The reference snapshot is part of every installation since 0.66.0; the argument stays
+        # for older callers.
+        _install_reference(reference, counts)
         _create_admin_lists(admin_lists, counts)
         db.session.flush()
         if dry_run:
