@@ -1,6 +1,7 @@
 -- The document store (ADR-193): one document as BP holds it now, read just before it is stored
--- (owner, status and where its content is). Param: DOCUMENTID.
-SELECT TOP 1
+-- (owner, status and where its content is). Param: DOCUMENTID. One row per page row, in page
+-- order: older scans keep one page per row (ADR-207).
+SELECT
     D1.DOCUMENTID,
     D1.INTERNALID,
     D1.RECORDSTATUS,
@@ -14,3 +15,4 @@ SELECT TOP 1
 FROM CORRESPONDENCEIN D1
 LEFT JOIN DOCUMENTPAGES D2 ON D1.DOCUMENTID = D2.DOCUMENTID
 WHERE D1.DOCUMENTID = ?
+ORDER BY D2.PAGENUMBER, D2.DOCUMENTPAGEID

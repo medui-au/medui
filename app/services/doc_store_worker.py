@@ -292,6 +292,15 @@ class Worker:
             t.start()
         with self.app.app_context():
             self.app.logger.info('doc_store worker %s started, %d thread(s)', self.id, n)
+            try:   # scans read before every page row was read (ADR-207); quick, safe to repeat
+                requeued = svc.requeue_partial_scans()
+                if requeued:
+                    self.app.logger.info('doc_store worker: %d scan(s) queued again for their other pages',
+                                         requeued)
+            except Exception as exc:   # noqa: BLE001 - BP unreachable etc.: try at the next start
+                self.app.logger.warning('doc_store worker: page catch-up skipped (%s)', type(exc).__name__)
+                from app.extensions import db
+                db.session.rollback()
             last_hb = 0.0
             while not self.stop.is_set():
                 if time.monotonic() - last_hb >= HEARTBEAT_S:

@@ -3,6 +3,20 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.68.2 — public pre-release (December 2026)
+
+**Upgrade from 0.68.1**: `./upgrade.sh`. Fixes to the document store and the viewer; nothing to set.
+
+- **Whole history read when a patient is opened.** With "the rest of the history" switched on,
+  opening a patient read only the last 12 months for most patients: Best Practice lists an older
+  scan once per page, and a document listed twice stopped the whole history being queued. Each
+  document is now listed and queued once (upstream ADR-206).
+- **Older scans shown and read with every page.** Best Practice keeps some older scans (mostly
+  from the early 2000s) one page at a time. The viewer showed, and the document store read, only
+  the first page. Every page is now joined into one PDF, so the viewer shows the whole document
+  and the store reads all of it (upstream ADR-207). The document reader re-reads, when it starts,
+  any it had stored with fewer pages; `flask documents requeue-pages` does the same by hand.
+
 ## 0.68.1 — public pre-release (December 2026)
 
 **Upgrade from 0.68.0**: `./upgrade.sh`.

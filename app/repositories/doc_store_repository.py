@@ -35,7 +35,15 @@ class BPDocuments:
 
     def scan(self, document_id: int) -> dict | None:
         rows = self._s.execute(load_query('doc_store_scan'), [document_id])
-        return rows[0] if rows else None
+        if not rows:
+            return None
+        from app.services import scan_pages
+        return {**rows[0], 'page_ids': scan_pages.page_ids(rows)}   # every page row (ADR-207)
+
+    def scan_page_rows(self) -> dict[int, int]:
+        """{DOCUMENTID: page rows} for scans kept as more than one page row (ADR-207)."""
+        return {int(r['DOCUMENTID']): int(r['PageRows'])
+                for r in self._s.execute(load_query('doc_store_scan_page_rows'))}
 
     def patient_reports(self, patient_id: int, months: int | None) -> list[dict]:
         return self._s.execute(load_query('doc_store_patient_reports'),
@@ -94,7 +102,11 @@ def enqueue(items: list[dict], reason: str, user_id: int | None = None) -> int:
     """Queue documents ({source, bp_id, patient_id}). A document already queued keeps one row:
     its priority rises if this reason is more urgent, and a finished row comes back to the queue
     (its document isn't stored any more, or the caller wouldn't be asking). Failed, too-large and
-    skipped rows stay as they are. Returns the number of rows written."""
+    skipped rows stay as they are. Returns the number of rows written.
+
+    A document listed twice is queued once: PostgreSQL refuses an ON CONFLICT insert that touches
+    the same row twice, which undid a whole patient's history (ADR-206)."""
+    items = list({(i['source'], i['bp_id']): i for i in items}.values())
     if not items:
         return 0
     prio = QUEUE_PRIORITY[reason]
@@ -212,6 +224,21 @@ def save_document(source: str, bp_id: int, patient_id: int, fields: dict, text: 
         existing.text = text
     db.session.commit()
     return doc.id
+
+
+def scans_with_fewer_pages(page_rows: dict[int, int]) -> list[dict]:
+    """Stored scans whose page count is below BP's page rows ({bp_id: rows}), as queue items.
+    A document left too_large stays as it is."""
+    if not page_rows:
+        return []
+    docs = (DocStoreDocument.query
+            .filter(DocStoreDocument.source == 'scan',
+                    DocStoreDocument.bp_id.in_(list(page_rows)),
+                    DocStoreDocument.status != 'too_large')
+            .with_entities(DocStoreDocument.bp_id, DocStoreDocument.patient_id, DocStoreDocument.pages)
+            .all())
+    return [{'source': 'scan', 'bp_id': int(b), 'patient_id': p}
+            for b, p, pages in docs if (pages or 0) < page_rows[int(b)]]
 
 
 def queue_counts(patient_id: int | None = None) -> dict[str, int]:

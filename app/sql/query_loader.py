@@ -102,6 +102,7 @@ QUERY_REGISTRY: dict[str, str] = {
     # The document store (ADR-193)
     'doc_store_patient_scans':      'doc_store_patient_scans.sql',
     'doc_store_scan':               'doc_store_scan.sql',
+    'doc_store_scan_page_rows':     'doc_store_scan_page_rows.sql',
     'doc_store_patient_reports':    'doc_store_patient_reports.sql',
     'doc_store_lab_testnames':      'doc_store_lab_testnames.sql',
     'doc_store_investigation':      'doc_store_investigation.sql',

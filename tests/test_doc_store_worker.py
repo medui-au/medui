@@ -145,6 +145,11 @@ class FakeBP:
     def lab_testname_pairs(self):
         return self.pairs
 
+    page_rows = {}
+
+    def scan_page_rows(self):
+        return self.page_rows
+
     letters = {}
 
     def patient_letters(self, patient_id, months):
@@ -170,7 +175,7 @@ def fake_bp(monkeypatch):
     from app.repositories import doc_store_repository as repo
     from app.services.viewer_service import ViewerService
     from app.services import doc_store_filters, patient_json_service
-    FakeBP.docs, FakeBP.reports, FakeBP.pairs, FakeBP.letters = {}, {}, [], {}
+    FakeBP.docs, FakeBP.reports, FakeBP.pairs, FakeBP.letters, FakeBP.page_rows = {}, {}, [], {}, {}
     doc_store_filters.clear_cache()
     monkeypatch.setattr(patient_json_service, '_exclusion_signatures', lambda: [])
     monkeypatch.setattr(repo, 'BPDocuments', FakeBP)
@@ -200,6 +205,68 @@ def test_enqueue_skips_stored_and_raises_priority(ctx, fake_bp):
     repo.finish(_q(bp_id=1).one().id, 'done')
     assert svc.enqueue_patient(7, '12m') == 1                      # 1 is stored now
     assert _q().count() == 2
+
+
+def test_eligible_lists_a_document_once_whatever_its_page_rows(fake_bp, monkeypatch):
+    # BP's listing joins DOCUMENTPAGES: a document with two page rows comes back twice (ADR-206).
+    rows = [_bp_doc(1), _bp_doc(1, DOCUMENTPAGEID=11), _bp_doc(2)]
+    monkeypatch.setattr(fake_bp, 'patient_scans', lambda self, pid, months: rows)
+    assert [i['bp_id'] for i in svc.eligible(7, None)] == [1, 2]
+
+
+@needs_db
+def test_enqueue_queues_a_repeated_document_once(ctx, fake_bp):
+    from app.repositories import doc_store_repository as repo
+    twice = [{'source': 'scan', 'bp_id': 1, 'patient_id': 7}] * 2 + [
+        {'source': 'scan', 'bp_id': 2, 'patient_id': 7}]
+    assert repo.enqueue(twice, 'whole_history') == 2
+    assert _q().count() == 2
+
+
+def _bmp_page(mark: int) -> bytes:
+    from PIL import Image, ImageDraw
+    import io
+    img = Image.new('1', (85, 117), 1)
+    ImageDraw.Draw(img).rectangle([10, 10, 20 + mark, 30], fill=0)
+    buf = io.BytesIO()
+    img.save(buf, 'BMP', dpi=(100, 100))
+    return buf.getvalue()
+
+
+@needs_db
+def test_worker_reads_every_page_row_of_a_scan(ctx, fake_bp, monkeypatch):
+    # An older scan BP keeps as one BMP per page row (ADR-207): all pages, joined into one PDF.
+    from app.models.doc_store import DocStoreDocument, DocStoreText
+    from app.services import ocr_service
+    from app.services.viewer_service import ViewerService
+    fake_bp.docs = {1: _bp_doc(1, DOCUMENTPAGEID=10, page_ids=[10, 11, 12])}
+    pages = {10: _bmp_page(0), 11: _bmp_page(5), 12: _bmp_page(10)}
+    monkeypatch.setattr(ViewerService, 'get_scan_binary',
+                        staticmethod(lambda page_id, stored: (pages[page_id], 'BMP', 0)))
+    sent = []
+    monkeypatch.setattr(ocr_service, 'is_configured', lambda: True)
+    monkeypatch.setattr(ocr_service, 'extract_text', lambda data, **k: sent.append((data[:4], k.get('mimetype'))) or (
+        'Invented referral letter about a sore knee, written over three separate pages. ' * 2))
+    svc.enqueue_document(1, 7)
+    assert wk.Worker(ctx.app).step()
+    doc = DocStoreDocument.query.one()
+    assert doc.format == 'PDF' and doc.pages == 3 and doc.status == 'ok'
+    assert sent == [(b'%PDF', 'application/pdf')]
+    assert 'three separate pages' in ctx.db.session.get(DocStoreText, doc.id).text
+
+
+@needs_db
+def test_scans_read_before_every_page_was_read_are_queued_again(ctx, fake_bp):
+    from app.repositories import doc_store_repository as repo
+    repo.save_document('scan', 1, 7, {'status': 'ok', 'pages': 1}, 'invented page one')
+    repo.save_document('scan', 2, 7, {'status': 'ok', 'pages': 2}, 'invented, both pages')
+    repo.save_document('scan', 3, 7, {'status': 'too_large', 'pages': 1}, None)
+    fake_bp.page_rows = {1: 2, 2: 2, 3: 40}
+    assert svc.requeue_partial_scans() == 1
+    assert [(q.bp_id, q.status, q.reason) for q in _q()] == [(1, 'queued', 'whole_history')]
+    repo.save_document('scan', 1, 7, {'status': 'ok', 'pages': 2}, 'invented, both pages now')
+    repo.finish(_q(bp_id=1).one().id, 'done')
+    assert svc.requeue_partial_scans() == 0                         # safe to repeat
 
 
 @needs_db

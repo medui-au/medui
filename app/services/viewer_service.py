@@ -48,5 +48,16 @@ class ViewerService:
             return ViewerRepository(sess).get_scan_binary(page_id, stored)
 
     @staticmethod
+    def get_scan_document(meta: dict) -> tuple[bytes, str, int] | None:
+        """The whole scan from its get_scan_meta: every page row, joined into one PDF when BP keeps
+        it as more than one (ADR-207)."""
+        from app.services import scan_pages
+        stored = meta.get('STORED') or 0
+        ids = meta.get('page_ids') or ([meta['DOCUMENTPAGEID']] if meta.get('DOCUMENTPAGEID') else [])
+        if not stored or not ids:
+            return None
+        return scan_pages.fetch(ids, stored, ViewerService.get_scan_binary)
+
+    @staticmethod
     def get_patient(patient_id: int) -> dict | None:
         return ClinicalService.get_patient_demographics(patient_id)

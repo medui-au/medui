@@ -294,7 +294,7 @@ def scan_content(document_id: int):
 
     raw = None
     try:
-        raw = ViewerService.get_scan_binary(page_id, stored)
+        raw = ViewerService.get_scan_document(meta)      # every page row (ADR-207)
     except Exception as e:
         current_app.logger.error('scan_content.binary(%d, stored=%d): %s', document_id, stored, e)
 
@@ -479,7 +479,7 @@ def doc_text():
                 if cached:
                     text = cached
                 elif stored > 0 and page_id:
-                    raw = ViewerService.get_scan_binary(page_id, stored)
+                    raw = ViewerService.get_scan_document(meta)   # every page row (ADR-207)
                     if raw:
                         content_bytes, doctype, compression = raw
                         result = document_service.render_scan(content_bytes, doctype, compression)

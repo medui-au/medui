@@ -2,7 +2,7 @@
 title: Patient record
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-12-05
+reviewed: 2026-12-06
 related: [results-outside-range, setup]
 ---
 
@@ -37,7 +37,7 @@ confidential in Best Practice; the newest come first, and the Letters sent block
 decides how many go in. From a sent letter only the doctor's part goes to the AI: from "Dear …"
 or "Re: …" to the signature, without the letterhead, the health summary the letter template adds
 or anything pasted after the signature (Best Practice's own records carry those). A Patient Health
-Summary printout is listed by date only. The whole letter stays in Best Practice and in the store. Opening a document in the viewer moves it to the front of the queue. Once a
+Summary printout is listed by date only. The whole letter stays in Best Practice and in the store. Opening a document in the viewer moves it to the front of the queue. Some older scans, mostly from the early 2000s, are kept by Best Practice one page at a time; the viewer shows them, and MedUI reads them, as one document with every page. Once a
 document has been read, **[TXT]** loads its text straight away instead of reading it again; a
 document read by [TXT] first is kept, so the next time is quick too. **[SUM]** shows the
 document's stored summary when it has one: the summary the local model made when the document

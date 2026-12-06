@@ -29,7 +29,10 @@ class ViewerRepository:
 
     def get_scan_meta(self, document_id: int) -> dict | None:
         rows = self._session.execute(load_query('viewer_scan_meta'), [document_id])
-        return rows[0] if rows else None
+        if not rows:
+            return None
+        from app.services import scan_pages
+        return {**rows[0], 'page_ids': scan_pages.page_ids(rows)}   # every page row (ADR-207)
 
     # ── Binary content (BPSDocuments{N} dynamic databases) ────────────────────
 

@@ -33,6 +33,14 @@ def enqueue(patient_id, whole):
     click.echo(f'queued {n} document(s)')
 
 
+@documents_cli.command('requeue-pages')
+def requeue_pages():
+    """Queue again stored scans read before every page row was read (ADR-207). The worker also
+    does this when it starts."""
+    _need_enabled()
+    click.echo(f'queued {svc.requeue_partial_scans()} document(s)')
+
+
 @documents_cli.command('status')
 @click.option('--patient-id', type=int)
 def status(patient_id):

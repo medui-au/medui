@@ -163,6 +163,11 @@ def eligible(patient_id: int, months: int | None, with_meta: bool = False) -> li
             item.update(date=r.get('DocDate'), title=r.get('Subject') or '', sender=r.get('Sender') or '',
                         recipient=r.get('Recipient') or '', action=action)
         out.append(item)
+    # BP lists a document once per page row (the listing joins DOCUMENTPAGES), and thousands of
+    # older ones have more than one: keep each document once (ADR-206).
+    seen = set()
+    out = [i for i in out if (i['source'], i['bp_id']) not in seen
+           and not seen.add((i['source'], i['bp_id']))]
     if with_meta:
         out.sort(key=lambda i: (i.get('date') or '', i['bp_id']), reverse=True)
     return out
@@ -183,6 +188,18 @@ def enqueue_patient(patient_id: int, scope: str = '12m', reason: str | None = No
         have = repo.stored_ids(source, ids)
         todo += [i for i in items if i['source'] == source and i['bp_id'] not in have]
     return repo.enqueue(todo, reason, user_id)
+
+
+def requeue_partial_scans() -> int:
+    """Queue again the stored scans read before every page row was read (ADR-207): those BP keeps
+    as more page rows than the store counted pages. Safe to repeat: once read whole, a document's
+    page count matches. Returns how many were queued."""
+    if not enabled():
+        return 0
+    with _bp() as s:
+        rows = repo.BPDocuments(s).scan_page_rows()
+    short = repo.scans_with_fewer_pages(rows)
+    return repo.enqueue(short, 'whole_history') if short else 0
 
 
 def enqueue_document(document_id: int, patient_id: int, user_id: int | None = None,
@@ -337,7 +354,9 @@ def _fetch_scan(bp: dict) -> _Fetched | Outcome:
         return Outcome('skipped', error='filtered')
     if not (bp.get('STORED') and bp.get('DOCUMENTPAGEID')):
         return Outcome('skipped', error='no stored content in BP')
-    raw = _scan_binary(bp['DOCUMENTPAGEID'], bp['STORED'])
+    from app.services import scan_pages
+    # Every page row, joined into one PDF when BP keeps the scan as more than one (ADR-207).
+    raw = scan_pages.fetch(bp.get('page_ids') or [bp['DOCUMENTPAGEID']], bp['STORED'], _scan_binary)
     if not raw:
         return Outcome('retry', error='content not fetched')
     content, doctype, compression = raw
