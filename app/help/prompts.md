@@ -3,7 +3,7 @@ title: Prompts and workflows
 area: Administration
 roles: [admin]
 requires_ai: true
-reviewed: 2026-12-04
+reviewed: 2026-12-06
 related: [ai-drafts]
 ---
 

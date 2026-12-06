@@ -3,6 +3,29 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.70.2 — public pre-release (December 2026)
+
+**Upgrade from 0.70.1**: `./upgrade.sh`. Nothing to set.
+
+- **Fixed: a transcript retention window over 30 days had no effect.** Every saved scribe
+  transcript was also given a fixed 30-day expiry, and **Purge** removed a transcript past that
+  date as well as one older than the window. The window on Setup → Maintenance is now the only
+  rule, counted from when each transcript was saved, and it is read when you purge, so lengthening
+  it keeps existing transcripts longer. Doctor Data → Transcripts no longer shows an expiry date;
+  its note gives the window. Purge is still something you choose to do; nothing is removed
+  automatically.
+- **Changed: the badge popups** (HbA1c, eGFR and the other results badges) no longer say "you
+  chose this setting"; they say the badge is shown by a rule in My settings, on unless you untick
+  it.
+- **Changed: the Admin menu item "Mappings" is now "Mapping Tables"**, the name the page and the
+  help already used.
+- **Help checked against the application, page by page.** Corrected menu paths (Results Outside
+  Range is under User Data, Care Plan Recipes under Doctor Data); the Scope instructions switch is
+  off to begin with; enrichment summaries are described as used where a workflow asks for them,
+  including those marked *review*, with no per-summary approval step yet (review a sample before
+  adding those blocks to a workflow); chart targets point to patient targets; the overnight
+  prefill, reader restarts and Flagged requests' Show / Hide are described as they work.
+
 ## 0.70.1 — public pre-release (December 2026)
 
 **Upgrade from 0.70.0**: `./upgrade.sh`. Demo installations only; nothing to set.

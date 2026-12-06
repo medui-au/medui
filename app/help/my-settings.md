@@ -2,7 +2,7 @@
 title: My settings
 area: Settings
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-11-21
+reviewed: 2026-12-06
 related: [logging-in, ai-drafts]
 ---
 

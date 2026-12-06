@@ -3,7 +3,7 @@ title: Flagged AI requests
 area: Administration
 roles: [admin]
 requires_ai: true
-reviewed: 2026-10-25
+reviewed: 2026-12-06
 related: [prompts, ai-drafts, chatbots]
 ---
 
@@ -29,8 +29,8 @@ Four kinds of mark, recorded with each request; none stops it:
   **Review →** (the run's privacy hits) to add each one to the always-redact or name-variant list,
   so it is removed from future requests, or to dismiss it as not identifying.
 
-Filter by user, workflow, dates and kind of mark. **Show** opens the request as typed (when
-there was one) and the reply. A request is marked by matching words and by the AI's own
+Filter by user, workflow, dates and kind of mark. **Show** unfolds the request as typed (when
+there was one) and the reply under its row; **Hide** folds them again. A request is marked by matching words and by the AI's own
 judgement, so some marks will be harmless.
 
 ## The practice's responsibility {#responsibility}

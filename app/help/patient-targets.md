@@ -2,7 +2,7 @@
 title: Patient targets
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-11-22
+reviewed: 2026-12-06
 related: [practice-protocols, care-plans, patient-record]
 ---
 

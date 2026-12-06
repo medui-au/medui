@@ -1,10 +1,11 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from app.extensions import db
 from app.utils.encrypted_type import EncryptedText
 
 
 class ConsultationTranscript(db.Model):
-    """Voice scribe transcripts encrypted at rest, 30-day auto-expiry.
+    """Voice scribe transcripts encrypted at rest. Kept until a purge removes those saved before
+    the transcript retention window (Setup → Maintenance; ADR-209).
 
     Written incrementally (is_final=False) during a consultation;
     marked final when the clinician confirms the session is complete.
@@ -25,13 +26,9 @@ class ConsultationTranscript(db.Model):
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc),
                            onupdate=lambda: datetime.now(timezone.utc))
-    expires_at = db.Column(db.DateTime, nullable=True)
+    expires_at = db.Column(db.DateTime, nullable=True)   # no longer set or read (ADR-209)
 
     user = db.relationship('User', backref='transcripts', lazy=True)
-
-    @staticmethod
-    def expiry_date() -> datetime:
-        return datetime.now(timezone.utc) + timedelta(days=30)
 
     def to_dict(self, include_transcript: bool = False) -> dict:
         d = {

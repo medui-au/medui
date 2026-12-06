@@ -2,7 +2,7 @@
 title: Care plans
 area: Patients
 roles: [doctor, admin]
-reviewed: 2026-11-22
+reviewed: 2026-12-06
 related: [patient-record, ai-drafts]
 ---
 

@@ -2,7 +2,7 @@
 title: Practice protocols
 area: Administration
 roles: [admin]
-reviewed: 2026-11-22
+reviewed: 2026-12-06
 related: [care-plans, patient-record, patient-targets]
 ---
 
@@ -31,7 +31,7 @@ draft, approve it, or edit the guideline library.
 - **Guidelines**: the library, shared with care-plan recipes.
 - **Versions**: the version in use, the draft, and earlier versions.
 
-Each measure also shows the care-plan **result token** its latest value comes from (Admin → Care
+Each measure also shows the care-plan **result token** its latest value comes from (Doctor Data → Care
 Plan Recipes → Result tokens). An administrator can relink it with **Edit measure**. Only tokens
 that measure the same thing are offered:
 - blood pressure, alcohol and weight take their own record value;

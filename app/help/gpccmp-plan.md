@@ -2,7 +2,7 @@
 title: GPCCMP plan decisions
 area: Patients
 roles: [doctor]
-reviewed: 2026-11-22
+reviewed: 2026-12-06
 related: [patient-targets, care-plans, practice-protocols]
 ---
 

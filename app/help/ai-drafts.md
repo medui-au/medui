@@ -3,7 +3,7 @@ title: AI drafts and what is sent to the AI
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-10-25
+reviewed: 2026-12-06
 related: [ai-assistant, scribe, chatbots]
 ---
 

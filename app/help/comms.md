@@ -2,7 +2,7 @@
 title: Comms
 area: Library and Comms
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-12-04
+reviewed: 2026-12-06
 related: [library, chatbots]
 ---
 

@@ -80,9 +80,9 @@ out of date as the eGFR changes; the two side by side let you see whether the re
 updating. A recorded stage 1 or 2 (kidney damage with a normal eGFR) correctly sits beside an
 eGFR over 60.
 
-**Results badges you choose to show.** Two badges describe results, not a recorded
-diagnosis. They are **your own choice**, in **My settings → Patient record**: on until you untick
-them, shown only to you, on the patients you view. Each tick box is worded as the rule itself,
+**Results badges.** Two badges describe results, not a recorded diagnosis. They are on for every
+user until you untick them in **My settings → Patient record**; your choice applies only to you, on
+the patients you view. Each tick box is worded as the rule itself,
 and the badge appears only when the patient meets it:
 
 - **HbA1c**, for adults where diabetes isn't coded: *the highest of the last 3 HbA1c results is
@@ -122,7 +122,7 @@ The **Criterion review** page (Doctor Data) uses the published criteria instead:
 results of 6.5% or more on different days, and eGFR below 60 for more than 3 months. So a
 patient can be on that list without a badge, or the other way round.
 
-What you stay responsible for: a badge is a rule you chose, applied to the results; it doesn't
+What you stay responsible for: a badge is a fixed rule applied to the results; it doesn't
 diagnose diabetes or CKD, MedUI doesn't stage CKD, and the eGFR badge doesn't use urine albumin.
 Whether the patient has diabetes or CKD, and recording it, is your decision.
 
@@ -135,7 +135,8 @@ eGFR, urine albumin, HbA1c, TSH, PSA, ferritin, FIB-4, weight and blood pressure
   the caption says which result. A laboratory's range can change over time (for PSA, with
   age), so earlier results may have been reported against a different range.
 - Points above or below the band are labelled *Above range* and *Below range*. MedUI doesn't
-  draw targets of its own: practice targets will come with the practice-policy work.
+  draw targets on the charts. A patient's own targets, set by their doctor, are on **Patient Data →
+  GPCCMP: Targets & Plan** (see [Patient targets](help:patient-targets.overview)).
 - Tests the laboratory reports without a range (FIB-4, which MedUI calculates from the
   results; weight; blood pressure) have no band.
 - **FIB-4** is calculated by MedUI, not reported by the laboratory: (age × AST) / (platelets ×

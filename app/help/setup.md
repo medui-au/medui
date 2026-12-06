@@ -2,7 +2,7 @@
 title: Application Setup
 area: Administration
 roles: [admin]
-reviewed: 2026-12-04
+reviewed: 2026-12-07
 related: [prompts, my-settings, ai-drafts]
 ---
 
@@ -26,8 +26,8 @@ setup guide.
 
 ## Patient record {#patient-record}
 
-- The Disease Profile's **HbA1c and eGFR results badges** are not set here: each user chooses
-  them in My settings → Patient record, on until they untick them (see the patient record help).
+- The Disease Profile's **HbA1c and eGFR results badges** are not set here: they are on for every
+  user, and each can untick them in My settings → Patient record (see the patient record help).
 - **Doctor Data: Criterion Review** (on unless the practice switched it off here): a
   record-coding audit, listing patients whose results meet one of the published criteria where
   the condition isn't coded in the record. A criterion met is not a diagnosis. Off removes the
@@ -151,10 +151,10 @@ too. Keep it in step with the name set here.
 
 Keeps the AI functions within MedUI's purpose: organising, summarising and drafting.
 
-- **Scope instructions** (the wordings under *System prompt guardrail injections*): a short
-  instruction placed before every workflow's system prompt; a
-  reply the AI marks as out of scope is shown under a warning and recorded. The wording comes
-  from the workflow, else its system prompt, else the **default** here.
+- **Scope instructions on** (off to begin with). When on, a short instruction is placed before
+  every workflow's system prompt, and a reply the AI marks as out of scope is shown under a
+  warning and recorded. When off, no scope instruction is sent. The wording (under *System prompt
+  guardrail injections*) comes from the workflow, else its system prompt, else the **default** here.
 - **Request check:** notes requests that ask for a dose, a second opinion, a prognosis and the
   like, on the run record.
 - **General chatbot without the PII Erasure workflow:** *allowed with a privacy warning* or
@@ -195,13 +195,15 @@ time, so a document deleted or moved there drops out here too.
 - **Reader (worker):** a separate service, `doc_store_worker.py`, does the reading one document
   at a time. The table shows when each reader last reported, its state and its open files. A
   reader that hasn't reported for a few minutes has stopped; one showing **paused** is waiting
-  for the OCR service to answer again. It restarts itself every 24 hours as planned.
+  for the OCR service to answer again. It restarts itself as planned: every 24 hours, or sooner
+  after a long run of documents.
 - **What is read:** opening a patient reads their last 12 months; opening a document in the
   viewer reads that one first. With **… and then the rest of their whole history** on (off to
   begin with), opening a patient also reads every older document not yet stored, after the last
   12 months. Reading carries on after the patient is closed, and the documents are summarised in
   the enrichment hours like any other. **Read the appointment book in advance** reads the documents of
-  the patients booked today (or tomorrow) once a night, from the start time. Documents still
+  the patients booked today (or tomorrow) once a night, from the start time: their last 12 months or
+  their whole history, up to the set number of documents a night (1,500 to begin with). Documents still
   waiting at the stop time wait for the next night. If your OCR service is shared with other
   work, keep these hours to its quiet time.
 - **How much document text a request carries:** every AI request carries at most the set number
@@ -232,7 +234,10 @@ document once and notes what the document states:
 MedUI then checks the reply against the document:
 - an item whose words can't be found in the document is dropped;
 - medicines given only during a hospital stay are dropped;
-- a summary whose figures aren't in the document is held back.
+- a summary with several figures that aren't in the document is held back (its items stay); one
+  with a single such figure is marked *review* and is still used in the data blocks. Nothing
+  waits on that mark: there is no step yet to approve, edit or redo a single summary; the mark
+  shows in the counts below.
 
 The result is kept encrypted for as long as Best Practice keeps the document.
 
@@ -250,8 +255,10 @@ The result is kept encrypted for as long as Best Practice keeps the document.
   - the reader's enrichment state.
 
   A reason is shown if enrichment can't run.
-- **Not used in AI requests yet.** The summaries will replace titles for older documents only
-  once a doctor has reviewed a sample (see [Reviewing enrichments](#document-store-review)).
+- **Used where a workflow asks for it.** Four Data Assembly blocks carry what enrichment noted
+  (see [Prompts and workflows](help:prompts.workflows)), and **[SUM]** shows a document's stored
+  summary. MedUI doesn't wait for a review: review a sample (see
+  [Reviewing enrichments](#document-store-review)) before adding these blocks to a workflow.
 
 The results report what a document states. They are not a record of the patient: Best Practice
 stays the record, and the doctor checks what matters against it.
@@ -259,7 +266,7 @@ stays the record, and the doctor checks what matters against it.
 ## Reviewing enrichments {#document-store-review}
 
 **Review enrichments** on the Document store tab opens a page for checking enrichments made from
-real documents, before any summary is used in an AI request.
+real documents, so the practice knows how well enrichment does before relying on it.
 
 - **Pick a sample of 50.** MedUI takes enrichments made with the current prompt and model, in turn
   from scans, letters, filed reports and inbox reports. Another sample can be picked once this
@@ -317,7 +324,8 @@ open it again to refresh. It shows counts and times only, never a patient or a d
 **Documents** covers the document store:
 
 - **Reader:** each computer running the reader (the worker service) and when it last reported.
-  It reports every few seconds while it runs, and restarts itself every 24 hours as planned.
+  It reports every few seconds while it runs, and restarts itself as planned: every 24 hours, or
+  sooner after a long run of documents.
 - **Queue:** documents waiting to be read, by why they were asked for (an opened document, an
   opened patient, a whole history, the overnight prefill), with the oldest request's age.
 - **Summaries:** whether summarising is on and inside its hours, and how many documents wait

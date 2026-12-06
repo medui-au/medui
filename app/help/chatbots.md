@@ -3,7 +3,7 @@ title: The chatbots
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-11-26
+reviewed: 2026-12-06
 related: [ai-drafts, ai-assistant]
 ---
 

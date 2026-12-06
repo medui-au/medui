@@ -416,6 +416,16 @@ def index():
     return render_template('stub.html', page_title='Doctor Data')
 
 
+def _transcript_window() -> int | None:
+    """The transcript retention window in days (Setup → Maintenance), for the page's note."""
+    from app.services import retention_service
+    try:
+        return retention_service.windows()['transcripts']
+    except Exception as exc:   # a settings read failing must not stop the page
+        current_app.logger.warning('doctor.transcripts: retention window: %s', type(exc).__name__)
+        return None
+
+
 @bp.get('/transcripts')
 @login_required
 def transcripts():
@@ -495,6 +505,7 @@ def transcripts():
     return render_template(
         'doctor/transcripts.html',
         transcripts=transcript_rows,
+        retention_days=_transcript_window(),
         patient_names=patient_names,
         patient_options=patient_options,
         doctor_users=doctor_users,

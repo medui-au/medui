@@ -2,7 +2,7 @@
 title: Complaints, adverse events and the AI-use policy
 area: Governance
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-11-22
+reviewed: 2026-12-06
 related: []
 ---
 

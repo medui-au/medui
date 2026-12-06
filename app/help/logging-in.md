@@ -2,7 +2,7 @@
 title: Logging in and access
 area: Getting started
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-11-23
+reviewed: 2026-12-06
 related: [patient-search]
 ---
 

@@ -7,7 +7,7 @@ class ScribeUsage(db.Model):
 
     For analysing how the scribe is used — who, when, how much, and with which
     speech-to-text model. Holds no transcript text and no patient key, so it
-    is not covered by the 30-day transcript expiry or the maintenance purge.
+    is not covered by the maintenance purge.
     Written by the transcript save (voice routes) alongside the transcript.
     """
     __tablename__ = 'scribe_usage'

@@ -212,3 +212,31 @@ def test_the_privacy_switches_come_before_retention_and_purge(ctx):
                                      'Save Retention', 'Purge Eligible Data')]
     assert order == sorted(order)
     assert page.count('name="section"') == 2
+
+
+@needs_db
+@pytest.mark.parametrize('window, kept', [(60, {45}), (30, set()), (90, {45})])
+def test_transcripts_go_by_the_window_alone(ctx, window, kept):
+    # upstream ADR-209: a transcript's old 30-day expires_at no longer removes it; the window decides.
+    from app.models.consultation_transcript import ConsultationTranscript
+    from app.models.system_setting import SystemSetting
+    from app.services import retention_service
+    now = datetime.now(timezone.utc)
+    for age in (45, 120):
+        ctx.db.session.add(ConsultationTranscript(
+            patient_id=1, user_id=ctx.user.id, session_id=f'invented-{age}',
+            transcript_text='Invented transcript', created_at=now - timedelta(days=age),
+            expires_at=now - timedelta(days=age - 30)))     # as rows saved before ADR-209 have
+    ctx.db.session.commit()
+    SystemSetting.set('data.retention.transcripts', str(window))
+    ctx.db.session.commit()
+    assert retention_service.eligible()['transcripts'] == 2 - len(kept)
+    retention_service.purge()
+    left = {int(t.session_id.split('-')[1]) for t in ConsultationTranscript.query.all()}
+    assert left == kept
+
+
+def test_a_new_transcript_gets_no_expiry_date():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, 'app/blueprints/voice/routes.py'), encoding='utf-8') as fh:
+        assert 'expiry_date' not in fh.read()

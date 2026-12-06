@@ -1,7 +1,8 @@
 """Data retention — what Setup → Maintenance → Purge deletes (ADR-188).
 
 Four kinds of row, each by its own retention window (Setup → Maintenance):
-  - consultation transcripts: past their expiry, or older than the window;
+  - consultation transcripts: saved before the window (ADR-209: the window is the only rule; the
+    30-day expires_at each transcript used to get is no longer read);
   - patient messages: sent, failed or revoked, older than the window;
   - chats (ADR-189): no activity within the window, whatever their state (current, ended by
     New conversation, or removed from the list) — with their messages and generated files.
@@ -59,10 +60,8 @@ def _queries(now):
     from app.models.pipeline import PipelineRun
 
     days = windows()
-    transcripts = ConsultationTranscript.query.filter(db.or_(
-        ConsultationTranscript.expires_at < now,
-        ConsultationTranscript.created_at < now - timedelta(days=days['transcripts']),
-    ))
+    transcripts = ConsultationTranscript.query.filter(
+        ConsultationTranscript.created_at < now - timedelta(days=days['transcripts']))
     messages = PatientMessage.query.filter(
         PatientMessage.status.in_([MessageStatus.sent, MessageStatus.failed, MessageStatus.revoked]),
         PatientMessage.created_at < now - timedelta(days=days['messages']),

@@ -3,7 +3,7 @@ title: The scribe
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-11-16
+reviewed: 2026-12-07
 related: [ai-drafts]
 ---
 
@@ -51,7 +51,8 @@ The note is a draft: check it against what was said and what you examined, and e
 
 ## Saving and filing {#saving}
 
-- **💾 Save to Chart** keeps the transcript in MedUI, encrypted, for **30 days**, so you can
-  come back to it. It doesn't put anything in Best Practice.
+- **💾 Save to Chart** keeps the transcript in MedUI, encrypted, so you can come back to it.
+  Once it is older than the practice's transcript retention window (30 days to begin with, set
+  on Setup → Maintenance), it is removed the next time the practice purges old records. It doesn't put anything in Best Practice.
 - **BP →** files the note in the patient's Best Practice record.
 - **Print**, **Copy**, and **Clear** to start again.

@@ -2,7 +2,7 @@
 title: Application Usage
 area: Administration
 roles: [admin]
-reviewed: 2026-11-10
+reviewed: 2026-12-06
 related: [privacy-review, setup]
 ---
 

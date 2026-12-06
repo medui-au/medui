@@ -111,7 +111,7 @@ the same order and with the same filters, and **← Back to the list** returns t
 - **Add to future redactions:** a shortened name goes on the *name-variant* list and is then
   redacted for every patient with the name it is short for. Another person's name, an address or a
   contact detail goes on the *always-redact* list and is redacted for everyone. Both lists are in
-  **Admin → Mappings**, where an entry can be switched off. Adding changes future requests only,
+  **Admin → Mapping Tables**, where an entry can be switched off. Adding changes future requests only,
   never what was already sent. Common short forms and spellings (Mick for Michael, Libby for
   Elizabeth, Sara for Sarah) are already redacted for every patient with the name, from a list
   that comes with MedUI; add the ones it doesn't have. Short forms that are also everyday words

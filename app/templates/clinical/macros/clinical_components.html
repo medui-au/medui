@@ -70,14 +70,14 @@ Diagnosis: HbA1c ≥ 6.5% (48 mmol/mol), confirmed on a different day (RACGP; AD
             {% endif %}
         {% endfor %}
 
-        {# eGFR badge (ADR-166): a rule the viewing user chose to display (My settings), shown
+        {# eGFR badge (ADR-166): a rule shown unless the viewing user unticks it (My settings), shown
            only where CKD isn't coded. Neutral and outlined: the label is the result, the
            tooltip the rule and its source; not a diagnosis. #}
         {% set egfr = profile_dict.get('egfr_badge') %}
         {% if egfr and egfr.state == 'met' %}
             {% set tip %}Latest eGFR {{ egfr.latest.value }} ({{ egfr.latest.date | clinical_date }}). No CKD is coded in the record.
 
-Shown because you chose this rule in My settings: {{ egfr.rule }}. A result of exactly 59 is not below 59; KDIGO's G3a (below 60) includes it. KDIGO defines CKD by an eGFR below 60 for more than 3 months, or other markers of kidney damage: one result is not a diagnosis.
+Shown by this rule (My settings, on unless you untick it): {{ egfr.rule }}. A result of exactly 59 is not below 59; KDIGO's G3a (below 60) includes it. KDIGO defines CKD by an eGFR below 60 for more than 3 months, or other markers of kidney damage: one result is not a diagnosis.
 
 {{ ckd_reference }}{% endset %}
             <span title="{{ tip }}"
@@ -89,7 +89,7 @@ Shown because you chose this rule in My settings: {{ egfr.rule }}. A result of e
             {% set state.active_count = state.active_count + 1 %}
         {% endif %}
 
-        {# HbA1c badge (ADR-166): a rule the viewing user chose (highest of the last 3 at or
+        {# HbA1c badge (ADR-166): a rule on unless the viewing user unticks it (highest of the last 3 at or
            above 6.5% / 48 mmol/mol), shown only where diabetes isn't coded, for adults. The label
            is the 3 results with dates, in % (ADR-170: a mmol/mol result converted by the IFCC–NGSP
            master equation; the tooltip gives the laboratory's mmol/mol value). #}
@@ -97,7 +97,7 @@ Shown because you chose this rule in My settings: {{ egfr.rule }}. A result of e
         {% if a1c and a1c.state == 'met' %}
             {% set tip %}{% for d in a1c.results %}HbA1c {{ d.pct }}{% if d.unit == 'mmol/mol' %} (laboratory: {{ d.value }} mmol/mol){% endif %} ({{ d.date | clinical_date }}){{ '; ' if not loop.last }}{% endfor %}. No diabetes is coded in the record.
 
-Shown because you chose this rule in My settings: {{ a1c.rule }}. {{ a1c.source }}: a badge is not a diagnosis.{% for inf in a1c.influences or [] %}
+Shown by this rule (My settings, on unless you untick it): {{ a1c.rule }}. {{ a1c.source }}: a badge is not a diagnosis.{% for inf in a1c.influences or [] %}
 
 {{ inf.condition | replace('_', ' ') | capitalize }} is recorded{% if inf.year %} ({{ inf.year }}){% endif %}{% if inf.effect %}, which {{ {'may raise': 'may raise', 'may lower': 'may lower', 'either': 'may move'}.get(inf.effect, inf.effect) }} HbA1c{% endif %}. {{ inf.wording }}{% for name, r in inf.results %} Latest {{ {'b12': 'B12', 'egfr': 'eGFR'}.get(name, name) }}: {% if r %}{{ r.value }} {{ r.units }}{% if r.range %} (range {{ r.range }}){% endif %}{% if r.flag %} [{{ r.flag }}]{% endif %}, {{ r.date | clinical_date }}{% else %}none recorded{% endif %}.{% endfor %}{% if inf.source %} ({{ inf.source }}){% endif %}{% endfor %}
 

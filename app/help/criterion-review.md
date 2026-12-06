@@ -2,7 +2,7 @@
 title: Criterion review
 area: Administration
 roles: [doctor, admin]
-reviewed: 2026-11-21
+reviewed: 2026-12-06
 related: [patient-record]
 ---
 
@@ -14,8 +14,8 @@ chooses a doctor.
 ## What it lists {#overview}
 
 Active patients seen in the last 24 months, checked against the published criteria below, with
-the same condition codes as the Disease Profile. The Disease Profile's results badges are rules
-each user chooses and differ from these (see [the Disease Profile](help:patient-record.disease-profile)):
+the same condition codes as the Disease Profile. The Disease Profile's results badges are on
+for each user until they untick them, and use different rules from these (see [the Disease Profile](help:patient-record.disease-profile)):
 
 - **HbA1c ≥ 6.5% on 2 occasions, diabetes not coded** (adults): two results at or above
   6.5% (48 mmol/mol) on different days. Recorded conditions that affect how HbA1c reads are

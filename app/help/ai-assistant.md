@@ -3,7 +3,7 @@ title: The AI assistant
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-04
+reviewed: 2026-12-06
 related: [ai-drafts, scribe]
 ---
 

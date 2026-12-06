@@ -2,7 +2,7 @@
 title: The day sheet
 area: Day sheet and inbox
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-10-23
+reviewed: 2026-12-06
 related: []
 ---
 

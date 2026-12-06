@@ -386,7 +386,7 @@ def _record_usage(session_id: str, extra: dict, char_count: int, is_final: bool,
 @bp.post('/patient/<int:patient_id>/save')
 @login_required
 def scribe_save(patient_id: int):
-    """Upsert transcript record (30-day TTL).
+    """Upsert transcript record (kept until purged under the retention window, ADR-209).
 
     JSON body: {transcript, session_id, is_final, extra_data}
     """
@@ -430,7 +430,6 @@ def scribe_save(patient_id: int):
             transcript_text=transcript_text,
             is_final=is_final,
             extra_data_json=extra_json,
-            expires_at=ConsultationTranscript.expiry_date(),
             created_at=now,
             updated_at=now,
         )
@@ -443,7 +442,7 @@ def scribe_save(patient_id: int):
                 'extra_data_json':  extra_json,
             },
         )
-        .returning(ConsultationTranscript.id, ConsultationTranscript.expires_at)
+        .returning(ConsultationTranscript.id)
     )
     result = db.session.execute(stmt)
     _record_usage(session_id, extra_data if isinstance(extra_data, dict) else {},
@@ -456,7 +455,6 @@ def scribe_save(patient_id: int):
     return jsonify({
         'status':        'success',
         'transcript_id': row[0],
-        'expires_at':    row[1].isoformat() if row[1] else None,
     })
 
 

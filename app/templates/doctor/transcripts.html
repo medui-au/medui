@@ -78,7 +78,6 @@
                     font-size:0.65rem; color:var(--text-muted);
                     border-top:1px solid var(--border-color);">
             Session: {{ t.session_id }}
-            · Expires: {{ t.expires_at.strftime('%d/%m/%Y') if t.expires_at else '—' }}
         </div>
         {% endif %}
 
@@ -140,7 +139,7 @@
 
     <hr class="filter-sep">
     <p style="font-size:0.68rem; color:var(--text-muted); margin:0; line-height:1.4;">
-        Transcripts are stored for up to 30 days. Click any transcript to expand it.
+        Transcripts are kept until a purge (Setup → Maintenance) removes those older than the practice's retention window{% if retention_days %} ({{ retention_days }} days){% endif %}. Click any transcript to expand it.
     </p>
 
 </form>

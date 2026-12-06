@@ -2,11 +2,11 @@
 title: Results outside range
 area: Day sheet and inbox
 roles: [doctor, nurse]
-reviewed: 2026-11-03
+reviewed: 2026-12-06
 related: []
 ---
 
-**Inbox → Results Outside Range** lists pathology results in the doctors' inboxes that are
+**User Data → Results Outside Range** lists pathology results in the doctors' inboxes that are
 outside their reference range, as the laboratory reported it, and opens a page of charts for
 each patient. It shows what the laboratory sent; it doesn't grade, rank or interpret results.
 
