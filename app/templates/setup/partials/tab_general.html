@@ -95,7 +95,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <p style="margin:0 0 0.75rem 0; font-size:0.7rem; color:var(--text-muted);">
                     The Disease Profile's HbA1c and eGFR results badges are each user's own choice, in
-                    My Settings → Patient record: off until that user ticks them, and shown only to them.
+                    My Settings → Patient record: on until that user unticks them, and shown only to them.
                 </p>
                 <label style="display:flex; gap:0.5rem; align-items:flex-start; font-size:var(--text-sm); margin-bottom:0.3rem;">
                     <input type="checkbox" name="criterion_review" {{ 'checked' if criterion_review }} style="margin-top:0.2rem;">

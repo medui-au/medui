@@ -1,6 +1,6 @@
 # Release status
 
-**Version 0.67.0, public pre-release (December 2026).** Synced with the upstream MedUI application, with
+**Version 0.68.0, public pre-release (December 2026).** Synced with the upstream MedUI application, with
 the redaction core 0.2.21. Scope: a new practice installation, not migration of existing MedUI data.
 MedUI is public at [github.com/medui-au/medui](https://github.com/medui-au/medui), with its demo
 data at [medui-au/medui_demodata](https://github.com/medui-au/medui_demodata) and the redaction core
@@ -42,7 +42,7 @@ before version 1.0.
 - Seeded prompts confined after the wording audit: no result grading, risk classification,
   targets, or screening and vaccination advice. Results are shown with the laboratory's own
   flags and ranges. The HbA1c and eGFR results badges are rules each user chooses to display
-  (off until ticked); the criterion review, a record-coding audit, is included but **off**.
+  (on until unticked); the criterion review, a record-coding audit, is **on** unless the practice switches it off.
   FIB-4 and the NIP line show their formula or schedule, inputs and source.
 - The intended purpose names what MedUI is for and not for, including published calculations,
   record-quality audits and rules a user chooses to display ([intended purpose](intended_purpose.md)).

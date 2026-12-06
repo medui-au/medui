@@ -3,6 +3,19 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.68.0 — public pre-release (December 2026)
+
+**Upgrade from 0.67.0**: `./upgrade.sh`.
+
+- **The HbA1c and eGFR results badges start on.** Each user still chooses them in **My settings
+  → Patient record**, and can untick them; the practice still can't set or lock them. A user who
+  has already saved My settings with a badge unticked keeps that choice. By the maintainer and
+  clinical lead's decision: showing the information, with its rule, values and source, is more
+  defensible than hiding it.
+- **Criterion review** (Doctor Data, for doctors) starts on. A practice can switch it off in
+  Setup → General → Patient Record. On upgrade it is switched on once where it was still off from
+  installation; a practice that saved it off in Setup keeps it off.
+
 ## 0.67.0 — public pre-release (December 2026)
 
 **Upgrade from 0.66.2**: `./upgrade.sh`. Nothing changes until `./medui.sh backup-setup` is run.

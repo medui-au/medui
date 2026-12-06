@@ -104,9 +104,9 @@ def test_rule_text_states_the_constants():
 # ── Per user only ────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize('key', [hba1c_criterion.BADGE_PREF_KEY, egfr_criterion.BADGE_PREF_KEY])
-def test_badge_settings_are_personal_off_and_never_lockable(key):
+def test_badge_settings_are_personal_on_and_never_lockable(key):
     pref = user_settings_service.REGISTRY[key]
-    assert pref.kind == 'bool' and pref.default is False
+    assert pref.kind == 'bool' and pref.default is True
     assert pref.lockable is False and pref.on_page is True
     assert pref.section in user_settings_service.SECTION_ORDER
 

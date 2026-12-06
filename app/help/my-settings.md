@@ -17,8 +17,8 @@ lets you use, see [logging in and access](help:logging-in.access).
   reads, so drafts use it too. Leave it blank to use your Best Practice name. Best Practice
   itself isn't changed. Redaction catches both names before anything goes to a cloud AI model.
 - **Theme**, and your **email signature** for emails from Comms.
-- **Patient record:** two results badges for the Disease Profile, each worded as its rule, off
-  until you tick them and shown only to you (see
+- **Patient record:** two results badges for the Disease Profile, each worded as its rule, on
+  until you untick them and shown only to you (see
   [the Disease Profile](help:patient-record.disease-profile)). The practice can't set or lock
   them.
 - For doctors: whether the AI's instructions start **expanded**, **Review every request before

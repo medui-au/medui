@@ -97,7 +97,7 @@ def evaluate(series: list[dict], min_days: int = MIN_DAYS) -> dict:
 # The criterion review keeps the two-day criterion above (evaluate). The badge uses its own
 # rule, chosen by the maintainer and clinical lead: the highest of the last BADGE_LAST_N results
 # is at or above the threshold, each result compared in its own unit. It is a personal setting
-# (user_settings_service 'clinical.badge_hba1c_rule'), off until the user ticks it.
+# (user_settings_service 'clinical.badge_hba1c_rule'), on until the user unticks it.
 BADGE_LAST_N = 3
 BADGE_PREF_KEY = 'clinical.badge_hba1c_rule'
 BADGE_RULE = (f'Show a badge for patients without a diagnosis of diabetes when the highest of '

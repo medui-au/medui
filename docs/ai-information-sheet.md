@@ -4,7 +4,7 @@
 anyone reviewing them. **You'll know:** every AI function MedUI ships, what each is for, what it
 reads, where it can run, its limits, and where it sits against MedUI's intended purpose.
 
-**Version:** MedUI 0.67 (pre-release, December 2026). This sheet changes with any release that adds,
+**Version:** MedUI 0.68 (pre-release, December 2026). This sheet changes with any release that adds,
 removes or rewords a shipped AI function; see the [changelog](../CHANGELOG.md).
 **Support:** [getting help](support.md), or an issue at
 [github.com/medui-au/medui/issues](https://github.com/medui-au/medui/issues), without patient details.
@@ -170,7 +170,7 @@ All three diagrams, on a page of their own: [how data moves](how-data-moves.md).
 
 These work the same with AI switched off, and each shows its rule, inputs and source:
 
-- the eGFR and HbA1c badges a user switches on, the criterion review, FIB-4 and NIP funding
+- the eGFR and HbA1c badges (on unless a user switches them off), the criterion review, FIB-4 and NIP funding
   eligibility;
 - the protocol preselection of a patient's target, and the care plan's targets, prevention and
   review lines;

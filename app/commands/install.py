@@ -18,13 +18,21 @@ def defaults():
                        'scope.enabled': True, 'scope.default_key': 'record',
                        'scope.check_mode': 'record', 'notice.enabled': True,
                        # The criterion review (upstream ADR-109, ADR-165), a record-coding audit,
-                       # starts off in this edition. A practice that switches it on (Setup →
-                       # General → Patient Record) keeps its choice; insert-only, so upgrades add
-                       # it off too. The results badges are each user's own setting, off until the
-                       # user ticks them (upstream ADR-166): nothing to set here.
-                       'clinical.criterion_review': False}.items():
+                       # starts on (0.68.0, the maintainer and clinical lead's decision: showing
+                       # the information is more defensible than hiding it). A practice that
+                       # switches it off (Setup → General → Patient Record) keeps its choice. The
+                       # results badges are each user's own setting, on until the user unticks
+                       # them (upstream ADR-166): nothing to set here.
+                       'clinical.criterion_review': True}.items():
         if not SystemSetting.query.filter_by(key=key).first():
             db.session.add(SystemSetting(key=key, value=value))
+    # Before 0.68.0 the criterion review was added off. A row still off with no description was
+    # never saved in Setup (saving there writes one), so it is the old default, not a choice: turn
+    # it on once, and mark it so it is never changed again.
+    review = SystemSetting.query.filter_by(key='clinical.criterion_review').first()
+    if review is not None and review.value is False and not review.description:
+        review.value = True
+        review.description = 'Doctor Data: Criterion Review (on by the 0.68.0 default)'
     if not DataBundle.query.filter_by(name='clinical_context').first():
         bundle = DataBundle(name='clinical_context', description='Core Best Practice clinical data; no external summariser required.')
         db.session.add(bundle)

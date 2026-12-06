@@ -43,7 +43,7 @@ def read_value(raw, threshold: float = THRESHOLD) -> float | None:
 # The criterion review keeps the KDIGO series rule (evaluate). The badge uses its own rule,
 # chosen by the maintainer and clinical lead: the latest eGFR is below BADGE_THRESHOLD. Labs
 # report whole numbers, so a result of exactly 59 doesn't count here, although KDIGO's G3a
-# (below 60) includes it. A personal setting ('clinical.badge_egfr_rule'), off until ticked.
+# (below 60) includes it. A personal setting ('clinical.badge_egfr_rule'), on until unticked.
 BADGE_THRESHOLD = 59
 BADGE_PREF_KEY = 'clinical.badge_egfr_rule'
 BADGE_RULE = (f'Show a badge for patients without a diagnosis of CKD when their last eGFR is '

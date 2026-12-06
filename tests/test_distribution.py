@@ -125,6 +125,21 @@ def test_clean_install_is_idempotent(installed_app):
         assert SystemSetting.get('ui.default_theme') == 'dark'
         assert DataBundle.query.filter_by(name='clinical_context').count() == 1
     assert runner.invoke(args=['seed', 'import']).exit_code != 0
+    # 0.68.0: a criterion review still off from installation (no description: never saved in
+    # Setup) is switched on once; one a practice saved off in Setup stays off.
+    from app.extensions import db
+    with installed_app.app_context():
+        row = SystemSetting.query.filter_by(key='clinical.criterion_review').first()
+        row.value, row.description = False, None
+        db.session.commit()
+    assert runner.invoke(args=['install', 'defaults']).exit_code == 0
+    with installed_app.app_context():
+        assert SystemSetting.get('clinical.criterion_review') is True
+        SystemSetting.set('clinical.criterion_review', False, description='Saved in Setup')
+    assert runner.invoke(args=['install', 'defaults']).exit_code == 0
+    with installed_app.app_context():
+        assert SystemSetting.get('clinical.criterion_review') is False
+        SystemSetting.set('clinical.criterion_review', True)
     check = runner.invoke(args=['db', 'check'])
     assert check.exit_code == 0, check.output
 
@@ -180,17 +195,16 @@ def test_admin_bootstrap_and_core_pages(installed_app):
     # Flagged AI requests (upstream ADR-103): opens, with the practice-responsibility statement.
     flagged = client.get('/admin/flagged-ai')
     assert flagged.status_code == 200 and 'must be included in' in flagged.get_data(as_text=True)
-    # The criterion review starts off (upstream ADR-109, ADR-165); the results badges are each
-    # user's own setting, off until ticked (upstream ADR-166), with no practice switch.
+    # The criterion review starts on (0.68.0; upstream ADR-109, ADR-165); the results badges are
+    # each user's own setting, on until unticked (upstream ADR-166), with no practice switch.
     from app.models.system_setting import SystemSetting
     from app.services import egfr_criterion, hba1c_criterion, user_settings_service
     with installed_app.app_context():
-        assert SystemSetting.get('clinical.criterion_review') is False
+        assert SystemSetting.get('clinical.criterion_review') is True
         for key in (hba1c_criterion.BADGE_PREF_KEY, egfr_criterion.BADGE_PREF_KEY):
             pref = user_settings_service.REGISTRY[key]
-            assert pref.default is False and not pref.lockable, key
-    assert client.get('/doctor/criterion-review').status_code == 404
-    assert 'Criterion Review' not in home
+            assert pref.default is True and not pref.lockable, key
+    assert 'Criterion Review' in home
 
 
 def test_removed_routes_and_blocks(installed_app):

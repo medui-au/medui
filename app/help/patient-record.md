@@ -81,7 +81,7 @@ updating. A recorded stage 1 or 2 (kidney damage with a normal eGFR) correctly s
 eGFR over 60.
 
 **Results badges you choose to show.** Two badges describe results, not a recorded
-diagnosis. They are **your own choice**, in **My settings → Patient record**: off until you tick
+diagnosis. They are **your own choice**, in **My settings → Patient record**: on until you untick
 them, shown only to you, on the patients you view. Each tick box is worded as the rule itself,
 and the badge appears only when the patient meets it:
 

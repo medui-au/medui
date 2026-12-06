@@ -85,14 +85,14 @@ REGISTRY: dict[str, Preference] = {p.key: p for p in (
     Preference('scribe.chunk_interval_ms', 'Transcription interval', 'int', None,
                section='Scribe', on_page=False, requires_ai=True),
     # ADR-166: rules a user chooses to display on the Disease Profile. Purely personal, by the
-    # maintainer and clinical lead's decision: off until the user ticks them, never lockable,
-    # no practice default. The label is the rule itself and must match the code.
-    Preference(hba1c_criterion.BADGE_PREF_KEY, hba1c_criterion.BADGE_RULE, 'bool', False,
+    # maintainer and clinical lead's decision: on until the user unticks them (ADR-204: showing
+    # the information is more defensible than hiding it), never lockable, no practice default. The label is the rule itself and must match the code.
+    Preference(hba1c_criterion.BADGE_PREF_KEY, hba1c_criterion.BADGE_RULE, 'bool', True,
                section='Patient record',
                help='The badge shows those results with their dates, for the patients you view. '
                     'It describes the results; whether the patient has diabetes, and recording '
                     'it, is your decision.'),
-    Preference(egfr_criterion.BADGE_PREF_KEY, egfr_criterion.BADGE_RULE, 'bool', False,
+    Preference(egfr_criterion.BADGE_PREF_KEY, egfr_criterion.BADGE_RULE, 'bool', True,
                section='Patient record',
                help='The badge shows that result with its date, for the patients you view. A '
                     'result of exactly 59 is not below 59, although KDIGO counts 59 as G3a. '

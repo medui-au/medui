@@ -27,8 +27,8 @@ setup guide.
 ## Patient record {#patient-record}
 
 - The Disease Profile's **HbA1c and eGFR results badges** are not set here: each user chooses
-  them in My settings → Patient record, off until they tick them (see the patient record help).
-- **Doctor Data: Criterion Review** (on or off as the installation set it; switch it here): a
+  them in My settings → Patient record, on until they untick them (see the patient record help).
+- **Doctor Data: Criterion Review** (on unless the practice switched it off here): a
   record-coding audit, listing patients whose results meet one of the published criteria where
   the condition isn't coded in the record. A criterion met is not a diagnosis. Off removes the
   page and its menu item. See [Criterion review](help:criterion-review.overview).
