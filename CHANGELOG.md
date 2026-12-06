@@ -3,6 +3,19 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.69.0 — public pre-release (December 2026)
+
+**Upgrade from 0.68.2**: `./upgrade.sh`. Redaction core 0.2.22; nothing to set.
+
+- **Improved: the patient's own first name, surname and preferred name are removed whatever their
+  capitals.** A name that is also an everyday word needed a capital before, so a first name
+  written in lower case in a document ("phone call from hazel") went through. Now it goes in any
+  case, and the everyday word goes with it wherever it stands: over-removing a word that is exactly
+  the patient's own name is preferred to a leak. Middle names, shortened names, the next of kin's
+  names, names under 3 letters and short words such as "do" or "may" still need a capital. An email
+  address with the name in it is still removed whole (upstream ADR-208).
+- **The check before sending** looks for the same names in any case (pre-send check `pattern-v34`).
+
 ## 0.68.2 — public pre-release (December 2026)
 
 **Upgrade from 0.68.1**: `./upgrade.sh`. Fixes to the document store and the viewer; nothing to set.

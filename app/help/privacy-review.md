@@ -3,7 +3,7 @@ title: Privacy Review
 area: Administration
 roles: [admin]
 requires_ai: true
-reviewed: 2026-11-17
+reviewed: 2026-12-06
 related: [flagged-requests, ai-drafts, setup]
 ---
 
@@ -25,7 +25,11 @@ round, and the Medicare number in any grouping or cut short to its first 7 digit
 surname of several words (the "Thistlewood" of "van der Thistlewood", or one half of a hyphenated
 surname) is removed where it stands beside the patient's name, which catches a letter that
 misspells the rest of the surname; on its own, away from a name, it stays. A hyphenated name is
-removed when written with a space beside the hyphen ("Smith- Jones") too. The practice's own name becomes
+removed when written with a space beside the hyphen ("Smith- Jones") too. The patient's own first
+name, surname and preferred name are removed whatever their capitals, even when the name is also an
+everyday word ("phone call from hazel"): the word goes too wherever it stands, which can take a word
+that was not the name. Middle names, shortened names and very short names keep needing a capital.
+The practice's own name becomes
 `[Redacted UsualPractice: …]`, so the AI can still tell it is your practice, and the answer shows
 the name again. Then it **checks the text it is about to send** for
 anything redaction missed. The check looks for:
