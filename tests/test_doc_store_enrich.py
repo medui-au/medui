@@ -387,3 +387,59 @@ def test_a_received_document_is_sent_whole(ctx):
     call = fake([REPLY08])
     enr.enrich_next(enr.load_config(), call=call)
     assert 'Past History' in call.sent[0] and 'Result line' in call.sent[0]
+
+
+# ── Resummarise and hand-edited summaries (upstream ADR-210) ──────────────────────────
+
+@needs_db
+def test_resummarise_goes_first_and_is_done_once(ctx):
+    from app.repositories import doc_store_repository as repo
+    _setup_pipeline(ctx.db)
+    first = _doc(ctx.db, 1)
+    cfg = enr.load_config()
+    assert enr.enrich_next(cfg, call=fake([REPLY08])).document_id == first
+    other = _doc(ctx.db, 2, doc_date=date(2026, 11, 25))
+    repo.request_redo(first, None)
+    assert repo.redo_waiting(cfg.prompt_version) == 1
+    assert enr.enrich_next(cfg, call=fake([REPLY08])).document_id == first     # ahead of the new one
+    assert repo.redo_waiting(cfg.prompt_version) == 0
+    assert enr.enrich_next(cfg, call=fake([REPLY08])).document_id == other
+    assert enr.enrich_next(cfg, call=fake([REPLY08])).status == 'none'
+
+
+@needs_db
+def test_an_edited_summary_survives_a_prompt_change_until_resummarised(ctx):
+    from app.repositories import doc_store_repository as repo
+    s = _setup_pipeline(ctx.db)
+    doc = _doc(ctx.db, 1)
+    enr.enrich_next(enr.load_config(), call=fake([REPLY08]))
+    made = _results()[0]
+    data = json.loads(made.result)
+    data['summary'] = 'Invented summary written by the doctor.'
+    repo.save_edited_summary(made, data, None)
+    s.sp.prompt_text = 'Output only JSON, please.'
+    ctx.db.session.commit()
+    cfg = enr.load_config()
+    assert enr.enrich_next(cfg, call=fake([REPLY08])).status == 'none'    # the edit stands
+    repo.request_redo(doc, None)
+    assert enr.enrich_next(cfg, call=fake([REPLY08])).document_id == doc
+    from app.services.doc_store_enriched_blocks import LOOKUP_STATUSES
+    in_use = repo.latest_enrichments([doc], LOOKUP_STATUSES)[doc]
+    assert in_use.edited_at is None and in_use.prompt_version == cfg.prompt_version
+
+
+@needs_db
+def test_worker_does_a_resummarise_outside_the_hours_and_nothing_else(ctx, monkeypatch):
+    from app.repositories import doc_store_repository as repo
+    _setup_pipeline(ctx.db)
+    asked = _doc(ctx.db, 1)
+    w = wk.Worker(ctx.app)
+    monkeypatch.setattr(enr, 'in_hours', lambda now=None: True)
+    assert w.enrich_step(call=fake([REPLY08]))
+    _doc(ctx.db, 2)                                     # waits for the hours
+    monkeypatch.setattr(enr, 'in_hours', lambda now=None: False)
+    assert not w.enrich_step(call=fake([REPLY08])) and w.enrich_state == 'outside its hours'
+    repo.request_redo(asked, None)
+    assert w.enrich_step(call=fake([REPLY08]))
+    assert [r.document_id for r in _results()] == [asked, asked]
+    assert not w.enrich_step(call=fake([REPLY08])) and w.enrich_state == 'outside its hours'

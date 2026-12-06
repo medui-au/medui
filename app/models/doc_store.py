@@ -64,6 +64,10 @@ class DocStoreDocument(db.Model):
     extracted_at   = db.Column(db.DateTime, index=True)          # App Monitor periods (ADR-197)
     extract_ms     = db.Column(db.Integer)
     text_removed_at = db.Column(db.DateTime)                      # set when the text expires
+    # A doctor asked for this document to be summarised again (ADR-210): a result made after this
+    # time replaces the one in use, whatever its prompt version, and the request goes first.
+    redo_requested_at    = db.Column(db.DateTime)
+    redo_requested_by_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'))
     created_at     = db.Column(db.DateTime, nullable=False, default=_now)
 
     text    = db.relationship('DocStoreText', uselist=False, back_populates='document',
@@ -111,8 +115,15 @@ class DocStoreResult(db.Model):
     raw_reply      = db.Column(EncryptedText())                   # the model's reply, kept only when
                                                                   # failed or withheld (plan D5)
     created_at     = db.Column(db.DateTime, nullable=False, default=_now, index=True)   # App Monitor (ADR-197)
+    # A summary a doctor edited by hand (ADR-210): a new row, copied from the result it was edited
+    # from (kept), with the doctor's summary. A prompt or model change doesn't replace it; only
+    # Resummarise does.
+    edited_by_id   = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'))
+    edited_at      = db.Column(db.DateTime)
+    edited_from_id = db.Column(db.Integer, db.ForeignKey('doc_store_results.id', ondelete='SET NULL'))
 
     document = db.relationship('DocStoreDocument', back_populates='results')
+    edited_by = db.relationship('User', foreign_keys=[edited_by_id])
 
 
 class DocStoreQueueItem(db.Model):

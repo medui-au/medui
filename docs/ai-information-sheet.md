@@ -4,7 +4,7 @@
 anyone reviewing them. **You'll know:** every AI function MedUI ships, what each is for, what it
 reads, where it can run, its limits, and where it sits against MedUI's intended purpose.
 
-**Version:** MedUI 0.70 (pre-release, December 2026). This sheet changes with any release that adds,
+**Version:** MedUI 0.71 (pre-release, December 2026). This sheet changes with any release that adds,
 removes or rewords a shipped AI function; see the [changelog](../CHANGELOG.md).
 **Support:** [getting help](support.md), or an issue at
 [github.com/medui-au/medui/issues](https://github.com/medui-au/medui/issues), without patient details.
@@ -85,7 +85,9 @@ check the summary against the document.
 It runs in the hours set in Application Setup → Document store, never for a cloud model. MedUI
 checks each reply before keeping it: an item whose quote isn't found in the document is dropped,
 and a summary with figures the document doesn't contain is marked for review or held back. A doctor
-can review a sample of them (Application Setup → Document store → Review enrichments). **Limits:** an item can still be misread or
+can review a sample of them, or just the flagged ones (Application Setup → Document store → Review
+enrichments), and correct a summary by hand or have it made again; a corrected summary is used in
+place of the model's. **Limits:** an item can still be misread or
 missed, and a summary is not the document: check it against the document before relying on it.
 
 ### Chatbots

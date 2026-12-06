@@ -297,7 +297,7 @@ def test_pages_are_admin_only_and_render(ctx):
     client = _client(ctx, 'invented_admin', 'invented-password-1')
     assert admin.id
     page = client.get('/setup/document-store/review')
-    assert page.status_code == 200 and b'Pick a sample of 50' in page.data
+    assert page.status_code == 200 and b'A random sample of 50' in page.data
     r = client.post('/setup/document-store/review/pick')
     assert r.status_code == 302
     from app.repositories import doc_store_repository as repo
@@ -379,3 +379,124 @@ def test_all_good_button_moves_to_the_next_document(ctx):
     assert b'All good' in page.data
     r = client.post(f'/setup/document-store/review/{a.id}', data={'all_good': '1'})
     assert r.status_code == 302 and r.headers['Location'].endswith(f'/setup/document-store/review/{b.id}')
+
+
+# ── upstream ADR-210: choosing what to review, viewer link, Next, edit, Resummarise ────
+
+def _doc_of(db, rid):
+    from app.models.doc_store import DocStoreResult
+    return db.session.get(DocStoreResult, rid).document
+
+
+@needs_db
+def test_flagged_batch_takes_only_review_and_withheld_newest_first_once(ctx):
+    from app.repositories import doc_store_repository as repo
+    ok = _enriched(ctx.db, 1)
+    older = _enriched(ctx.db, 2, status='review')
+    newer = _enriched(ctx.db, 3, status='withheld')
+    _doc_of(ctx.db, older).doc_date = date(2026, 1, 1)
+    ctx.db.session.commit()
+    name, msg = review.pick_batch('flagged')
+    assert name.startswith('flagged-') and not review.is_random(name)
+    assert [l.result_id for l in repo.sample_labels(name)] == [newer, older]
+    assert ok not in [l.result_id for l in repo.sample_labels(name)]
+    assert review.pick_batch('flagged') == (None, 'No flagged summaries left to review.')
+
+
+@needs_db
+def test_a_flagged_summary_already_replaced_is_not_picked(ctx):
+    from app.repositories import doc_store_repository as repo
+    rid = _enriched(ctx.db, 1, status='review')
+    res = ctx.db.session.get(__import__('app.models.doc_store', fromlist=['x']).DocStoreResult, rid)
+    repo.save_edited_summary(res, dict(RESULT, summary='Invented corrected summary.'), None)
+    assert review.pick_batch('flagged')[0] is None
+
+
+@needs_db
+def test_patient_batch_takes_every_summary_of_one_patient(ctx):
+    from app.repositories import doc_store_repository as repo
+    mine = [_enriched(ctx.db, 1), _enriched(ctx.db, 2, status='review')]
+    other = _enriched(ctx.db, 3)
+    _doc_of(ctx.db, other).patient_id = 8
+    ctx.db.session.commit()
+    assert review.pick_batch('patient', None)[0] is None
+    name, _ = review.pick_batch('patient', 7)
+    assert name.startswith('patient-')
+    assert sorted(l.result_id for l in repo.sample_labels(name)) == sorted(mine)
+
+
+@needs_db
+def test_an_open_chosen_batch_doesnt_block_a_random_sample(ctx):
+    _enriched(ctx.db, 1, status='review')
+    _enriched(ctx.db, 2)
+    assert review.pick_batch('flagged')[0]
+    assert review.pick_batch('random')[0].startswith('review-')
+    assert review.pick_batch('random')[0] is None                # the random one is still open
+
+
+@needs_db
+def test_view_links_the_viewer_and_a_skipped_page_has_next(ctx):
+    from app.repositories import doc_store_repository as repo
+    _enriched(ctx.db, 11, source='letter')
+    _enriched(ctx.db, 12, source='inbox')
+    name, _ = review.pick_sample(n=2)
+    labs = repo.sample_labels(name)
+    with ctx.app.test_request_context():
+        urls = {review.view(l.id)['doc'].source: review.view(l.id)['viewer_url'] for l in labs}
+    assert urls['letter'] .endswith('/viewer/letters/7?record_id=11')
+    assert '/viewer/pathology/7?' in urls['inbox'] and 'report_id=12' in urls['inbox'] and 'inbox=1' in urls['inbox']
+    ctx.bp['gone'].add(labs[0].result.document.bp_id)
+    with ctx.app.test_request_context():
+        v = review.view(labs[0].id)
+    assert v['label'].skipped and v['next_id'] == labs[1].id
+
+
+@needs_db
+def test_editing_a_summary_makes_a_new_result_the_blocks_use(ctx):
+    from app.repositories import doc_store_repository as repo
+    from app.services.doc_store_enriched_blocks import LOOKUP_STATUSES
+    rid = _enriched(ctx.db, 1, status='withheld', result=dict(RESULT, summary=''))
+    name, _ = review.pick_sample(n=1)
+    lab = repo.sample_labels(name)[0]
+    with pytest.raises(review.EditRefused):
+        review.edit_summary(lab.id, '   ', None)
+    assert review.edit_summary(lab.id, 'Invented summary by the doctor.', None)
+    doc = _doc_of(ctx.db, rid)
+    cur = repo.latest_enrichments([doc.id], LOOKUP_STATUSES)[doc.id]
+    assert cur.id != rid and cur.status == 'ok' and cur.edited_at and cur.edited_from_id == rid
+    assert json.loads(cur.result)['summary'] == 'Invented summary by the doctor.'
+    assert json.loads(cur.result)['medication_changes'] == RESULT['medication_changes']
+    assert not review.edit_summary(lab.id, 'Invented summary by the doctor.', None)   # unchanged
+    assert repo.label(lab.id).result_id == rid            # the marks stay on the model's result
+    with ctx.app.test_request_context():
+        v = review.view(lab.id)
+    assert not v['in_use_same'] and v['in_use_summary'] == 'Invented summary by the doctor.'
+
+
+@needs_db
+def test_pages_edit_resummarise_and_pick_a_patient(ctx):
+    from app.repositories import doc_store_repository as repo
+    _enriched(ctx.db, 1)
+    _enriched(ctx.db, 2)
+    _admin(ctx.db)
+    client = _client(ctx, 'invented_admin', 'invented-password-1')
+    r = client.post('/setup/document-store/review/pick', data={'mode': 'patient', 'patient_id': '7'})
+    assert r.status_code == 302
+    name = repo.latest_sample()
+    assert name.startswith('patient-')
+    page = client.get(f'/setup/document-store/review?sample={name}')
+    assert b'chosen, not picked at random' in page.data
+    lab = repo.sample_labels(name)[0]
+    page = client.get(f'/setup/document-store/review/{lab.id}')
+    assert b'Open in viewer' in page.data and b'id="ri-edit"' in page.data and b'Next' in page.data
+    r = client.post(f'/setup/document-store/review/{lab.id}',
+                    data={'save_edit': '1', 'edit_only': '1', 'summary_text': 'Invented edited summary.'})
+    assert r.status_code == 302 and r.headers['Location'].endswith(f'/review/{lab.id}')
+    assert repo.label(lab.id).reviewed_at is None          # an edit alone marks nothing
+    page = client.get(f'/setup/document-store/review/{lab.id}')
+    assert b'Summary in use now' in page.data and b'Invented edited summary.' in page.data
+    r = client.post(f'/setup/document-store/review/{lab.id}/resummarise')
+    assert r.status_code == 302
+    assert lab.result.document.redo_requested_at is not None
+    page = client.get(f'/setup/document-store/review/{lab.id}')
+    assert b'Resummarise asked for' in page.data

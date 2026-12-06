@@ -25,7 +25,8 @@ Enrichment (phase 2, doc_store_enrich_service): when a thread finds nothing to r
 is switched on and within its hours, it enriches one stored document with the chosen [CLS]
 pipeline's local model. One model request at a time across the worker's threads; reading always
 comes first, checked between documents. A model host that can't be reached 3 times in a row pauses
-enrichment for 10 minutes (reading carries on).
+enrichment for 10 minutes (reading carries on). A document a doctor asked to have summarised again
+(Resummarise, ADR-210) is done outside the hours too.
 
 Nothing is logged but counts, statuses, error class names and queue ids.
 """
@@ -168,13 +169,28 @@ class Worker:
             self._enrich_cfg, self._enrich_cfg_at = enr.load_config(), time.monotonic()
         return self._enrich_cfg
 
+    def _redo_waiting(self) -> bool:
+        """A Resummarise request waiting (ADR-210): done outside the enrichment hours too, one
+        document at a time, because a doctor is waiting for it."""
+        from app.extensions import db
+        from app.repositories import doc_store_repository as repo
+        from app.services import doc_store_enrich_service as enr
+        cfg = self._enrich_config()
+        if not isinstance(cfg, enr.EnrichConfig):
+            return False
+        try:
+            return repo.redo_waiting(cfg.prompt_version) > 0
+        finally:
+            db.session.rollback()
+
     def enrich_step(self, call=None) -> bool:
         """Enrich one stored document, if enrichment may run now. False when nothing was done."""
         from app.services import doc_store_enrich_service as enr
         if not enr.switched_on():
             self.enrich_state = 'off'
             return False
-        if not enr.in_hours():
+        only_redo = not enr.in_hours()
+        if only_redo and not self._redo_waiting():
             self.enrich_state = 'outside its hours'
             return False
         if time.monotonic() < self.enrich_paused_until:
@@ -188,7 +204,7 @@ class Worker:
                 self.enrich_state = f'not running: {cfg}'
                 return False
             try:
-                done = enr.enrich_next(cfg, call=call)
+                done = enr.enrich_next(cfg, call=call, only_redo=only_redo)
             except enr.HostUnavailable:
                 from app.extensions import db
                 db.session.rollback()
@@ -201,7 +217,7 @@ class Worker:
                 return False
             self.enrich_fails = 0
             if done.status == 'none':
-                self.enrich_state = 'up to date'
+                self.enrich_state = 'outside its hours' if only_redo else 'up to date'
                 return False
             self.enrich_state = 'running'
             with self._lock:

@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import and_, case, func, or_
 from sqlalchemy import text as sa_text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import aliased
 
 from app.extensions import db
 from app.models.doc_store import (DocStoreDocument, DocStoreLabel, DocStoreResult, DocStoreText,
@@ -384,30 +385,39 @@ class ReaderConnections:
 
 # ── Enrichment (phase 2) ──────────────────────────────────────────────────────
 
-def _needs_enrichment(prompt_version: str):
+def _needs_enrichment(prompt_version: str, only_redo: bool = False):
     """An 'ok' document with its text, not blocked by a filter, with no enrichment row from this
-    prompt version and this text (any status: a failed one waits for a new prompt or model)."""
+    prompt version and this text (any status: a failed one waits for a new prompt or model).
+
+    ADR-210: a summary a doctor edited counts as done whatever its prompt version, so a prompt or
+    model change doesn't replace it; and a document with a Resummarise request counts as done only
+    by a result made after the request. only_redo: just the documents with a request."""
     done = (db.session.query(DocStoreResult.id)
             .filter(DocStoreResult.document_id == DocStoreDocument.id,
                     DocStoreResult.kind == 'enrichment',
-                    DocStoreResult.prompt_version == prompt_version,
-                    DocStoreResult.text_hash.is_not_distinct_from(DocStoreDocument.content_hash))
+                    or_(DocStoreResult.prompt_version == prompt_version,
+                        DocStoreResult.edited_at.isnot(None)),
+                    DocStoreResult.text_hash.is_not_distinct_from(DocStoreDocument.content_hash),
+                    or_(DocStoreDocument.redo_requested_at.is_(None),
+                        DocStoreResult.created_at > DocStoreDocument.redo_requested_at))
             .exists())
-    return and_(DocStoreDocument.status == 'ok',
+    cond = and_(DocStoreDocument.status == 'ok',
                 DocStoreDocument.text_removed_at.is_(None),
                 DocStoreDocument.filter_action.is_distinct_from('block'),
                 ~done)
+    return and_(cond, DocStoreDocument.redo_requested_at.isnot(None)) if only_redo else cond
 
 
-def next_to_enrich(prompt_version: str):
-    """(document id, content hash, text, source) of the next document to enrich, or None. The
-    most recently read first (the patients the prefill or a doctor brought in), then the newest
-    document by date."""
+def next_to_enrich(prompt_version: str, only_redo: bool = False):
+    """(document id, content hash, text, source) of the next document to enrich, or None. A
+    document a doctor asked to have summarised again first (ADR-210), then the most recently read
+    (the patients the prefill or a doctor brought in), then the newest document by date."""
     row = (db.session.query(DocStoreDocument.id, DocStoreDocument.content_hash, DocStoreText.text,
                             DocStoreDocument.source)
            .join(DocStoreText, DocStoreText.document_id == DocStoreDocument.id)
-           .filter(_needs_enrichment(prompt_version))
-           .order_by(func.date_trunc('hour', DocStoreDocument.created_at).desc(),
+           .filter(_needs_enrichment(prompt_version, only_redo))
+           .order_by(DocStoreDocument.redo_requested_at.asc().nullslast(),
+                     func.date_trunc('hour', DocStoreDocument.created_at).desc(),
                      DocStoreDocument.doc_date.desc().nullslast(), DocStoreDocument.id.desc())
            .first())
     return tuple(row) if row else None
@@ -417,6 +427,21 @@ def enrichment_waiting(prompt_version: str) -> int:
     return (db.session.query(func.count(DocStoreDocument.id))
             .join(DocStoreText, DocStoreText.document_id == DocStoreDocument.id)
             .filter(_needs_enrichment(prompt_version)).scalar() or 0)
+
+
+def redo_waiting(prompt_version: str) -> int:
+    """Documents with a Resummarise request not yet done (ADR-210)."""
+    return (db.session.query(func.count(DocStoreDocument.id))
+            .join(DocStoreText, DocStoreText.document_id == DocStoreDocument.id)
+            .filter(_needs_enrichment(prompt_version, only_redo=True)).scalar() or 0)
+
+
+def request_redo(document_id: int, user_id: int | None) -> None:
+    doc = db.session.get(DocStoreDocument, document_id)
+    # Aware, like created_at's default, so the two compare the same way in the database.
+    doc.redo_requested_at = datetime.now(timezone.utc)
+    doc.redo_requested_by_id = user_id
+    db.session.commit()
 
 
 def enrichment_counts() -> dict[str, int]:
@@ -436,17 +461,51 @@ def save_enrichment(**fields) -> int:
 # ── Review labels (phase 2 step 5) ────────────────────────────────────────────
 
 REVIEWABLE = ('ok', 'review', 'truncated', 'withheld', 'no_content')
+FLAGGED = ('review', 'withheld')     # a figure (or several) in the summary not found in the document
 
 
-def review_candidates(prompt_version: str) -> list[tuple[int, str]]:
-    """(result id, source) for enrichments a doctor can review: this prompt version, a status
-    with a result, the document's text still stored."""
+def review_candidates(prompt_version: str, statuses: tuple[str, ...] = REVIEWABLE,
+                      patient_id: int | None = None, latest_only: bool = False,
+                      unlabelled: bool = False) -> list[tuple[int, str]]:
+    """(result id, source) for enrichments a doctor can review: made by the model from this prompt
+    version (not edited by hand), a status with a result, the document's text still stored. Newest
+    document first. patient_id: that patient's documents only. latest_only: only a result still in
+    use (no newer result for its document). unlabelled: not in any sample yet."""
     q = (db.session.query(DocStoreResult.id, DocStoreDocument.source)
          .join(DocStoreDocument, DocStoreDocument.id == DocStoreResult.document_id)
          .join(DocStoreText, DocStoreText.document_id == DocStoreDocument.id)
          .filter(DocStoreResult.kind == 'enrichment', DocStoreResult.prompt_version == prompt_version,
-                 DocStoreResult.status.in_(REVIEWABLE), DocStoreDocument.status == 'ok'))
+                 DocStoreResult.edited_at.is_(None),
+                 DocStoreResult.status.in_(statuses), DocStoreDocument.status == 'ok'))
+    if patient_id is not None:
+        q = q.filter(DocStoreDocument.patient_id == patient_id)
+    if latest_only:
+        newer = aliased(DocStoreResult)
+        q = q.filter(~db.session.query(newer.id).filter(
+            newer.document_id == DocStoreResult.document_id, newer.kind == 'enrichment',
+            newer.status != 'failed', newer.created_at > DocStoreResult.created_at).exists())
+    if unlabelled:
+        q = q.filter(~db.session.query(DocStoreLabel.id)
+                     .filter(DocStoreLabel.result_id == DocStoreResult.id).exists())
+    q = q.order_by(DocStoreDocument.doc_date.desc().nullslast(), DocStoreResult.id.desc())
     return [(i, src) for i, src in q.all()]
+
+
+def save_edited_summary(source: DocStoreResult, data: dict, user_id: int | None) -> int:
+    """A new result row: `source` with the doctor's summary in `data` (ADR-210). The source row
+    is kept as it was."""
+    import json as _json
+    row = DocStoreResult(
+        document_id=source.document_id, kind=source.kind, pipeline_id=source.pipeline_id,
+        prompt_version=source.prompt_version, model=source.model, schema_version=source.schema_version,
+        text_hash=source.text_hash, result=_json.dumps(data, ensure_ascii=False),
+        clinical_score=data.get('clinical_score'), administrative=data.get('administrative'),
+        status='ok', run_ms=0, checks=_json.dumps({'edited': True}),
+        edited_by_id=user_id, edited_at=datetime.now(timezone.utc),
+        edited_from_id=source.id)
+    db.session.add(row)
+    db.session.commit()
+    return row.id
 
 
 def latest_prompt_version() -> str | None:

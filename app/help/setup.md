@@ -236,8 +236,9 @@ MedUI then checks the reply against the document:
 - medicines given only during a hospital stay are dropped;
 - a summary with several figures that aren't in the document is held back (its items stay); one
   with a single such figure is marked *review* and is still used in the data blocks. Nothing
-  waits on that mark: there is no step yet to approve, edit or redo a single summary; the mark
-  shows in the counts below.
+  waits on that mark. To check them, pick a **Flagged** batch on the review page, where you can
+  correct a summary by hand or have it made again (see
+  [Reviewing enrichments](#document-store-review)).
 
 The result is kept encrypted for as long as Best Practice keeps the document.
 
@@ -268,12 +269,22 @@ stays the record, and the doctor checks what matters against it.
 **Review enrichments** on the Document store tab opens a page for checking enrichments made from
 real documents, so the practice knows how well enrichment does before relying on it.
 
-- **Pick a sample of 50.** MedUI takes enrichments made with the current prompt and model, in turn
-  from scans, letters, filed reports and inbox reports. Another sample can be picked once this
-  one is finished.
+- **Pick** what to review:
+  - **A random sample of 50:** enrichments made with the current prompt and model, taken in turn
+    from scans, letters, filed reports and inbox reports. Another random sample can be picked once
+    this one is finished. Only a random sample's counts say how well enrichment does overall.
+  - **Flagged:** up to 50 summaries marked *review* or held back (figures not found in the
+    document), newest document first, that haven't been in a batch before and haven't been
+    corrected or made again since.
+  - **Every summary for one patient** (up to 200): enter the patient's ID.
+
+  A flagged or one-patient batch can be picked at any time; its counts describe those documents
+  only.
 - **For each document:**
   - **Left:** the stored text, with its title and date as Best Practice lists them now.
   - **Right:** the summary and the items. Click an item's quoted words to find them in the text.
+  - **Open in viewer ↗** opens the document in the patient's viewer, in a new tab, as Best
+    Practice holds it. **Next →** goes to the next document still to review.
 - **You mark:**
   - **the summary:** right, minor errors, wrong, or invented content (it states something the
     document doesn't). For a "no clinical content" result: right, or wrong (it has clinical
@@ -286,8 +297,20 @@ real documents, so the practice knows how well enrichment does before relying on
   and missed as 0 unless you entered a number. So when something is wrong, mark just that (or
   enter the missed count) and press **All good**. **Save and next** checks that everything is
   marked and outlines what isn't; **Save** keeps a half-finished document.
-- **Best Practice is asked first.** A document it no longer offers is skipped and not shown.
-- **What is kept:** only the marks and counts, with who reviewed and when. No text.
+- **Correcting a summary:** the summary is in a text box. Change it and press **Save summary**
+  (or any of the save buttons): MedUI asks you to confirm, then the data blocks use your summary
+  for this document from now on, in place of the model's. Its items stay as they are. A change
+  to the enrichment prompt or model doesn't replace a corrected summary. The marks stay on the
+  model's summary, so they still say how the model did; the page then shows your summary under
+  **Summary in use now**, with who edited it and when.
+- **Resummarise** asks the local model to summarise the document again. The reader does it when
+  it is free, outside the enrichment hours too, ahead of other documents; open the page again to
+  see the new summary. It replaces the one in use, including one corrected by hand.
+- **Best Practice is asked first.** A document it no longer offers (deleted, or moved to another
+  patient) is skipped and not shown; **Next document →** goes on to the next.
+- **What is kept:** for the review, only the marks and counts, with who reviewed and when, never
+  any text. A corrected summary is kept encrypted like the model's, with who corrected it and
+  when; the model's own summary is kept too.
 - **The counts at the top:**
   - invented medicine changes, diagnoses or summary content (to pass, this must be 0);
   - items missed, as a share of the items the documents state;

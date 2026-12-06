@@ -86,11 +86,68 @@ def open_count(sample: str) -> int:
     return sum(1 for r in repo.sample_labels(sample) if not r.reviewed_at and not r.skipped)
 
 
+PICK_MODES = ('random', 'flagged', 'patient')
+PATIENT_MAX = 200
+# Sample names start with the mode: review-<date> (random, as before), flagged-<date>, patient-<date>.
+_PREFIX = {'random': 'review', 'flagged': 'flagged', 'patient': 'patient'}
+
+
+def is_random(sample: str | None) -> bool:
+    """A random sample, whose counts describe the model as a whole (a flagged or one-patient batch
+    is chosen, so its counts don't)."""
+    return bool(sample) and sample.startswith('review-')
+
+
+def latest_random() -> str | None:
+    rand = [n for n in repo.sample_names() if is_random(n)]
+    latest = repo.latest_sample()
+    if latest and is_random(latest):
+        return latest
+    return max(rand) if rand else None
+
+
+def _new_name(mode: str) -> str:
+    base = f'{_PREFIX[mode]}-{date.today().isoformat()}'
+    name, k = base, 2
+    taken = set(repo.sample_names())
+    while name in taken:
+        name, k = f'{base}-{k}', k + 1
+    return name
+
+
+def pick_batch(mode: str, patient_id: int | None = None, n: int = SAMPLE_SIZE) -> tuple[str | None, str]:
+    """Pick documents to review (ADR-210). random: the sample below. flagged: up to n summaries
+    marked review or withheld (figures not found in the document), still in use and not reviewed
+    before, newest document first. patient: every summary of one patient's documents still in
+    use (up to PATIENT_MAX), newest first. Returns (sample name, message)."""
+    if mode == 'random':
+        return pick_sample(n)
+    if mode not in PICK_MODES:
+        return None, 'Choose what to pick.'
+    pv = _current_prompt_version()
+    if not pv:
+        return None, 'No enrichments to review yet.'
+    if mode == 'patient':
+        if not patient_id or patient_id <= 0:
+            return None, "Give the patient's ID."
+        ids = [rid for rid, _ in repo.review_candidates(pv, patient_id=patient_id, latest_only=True)][:PATIENT_MAX]
+        if not ids:
+            return None, "No summaries of this patient's documents to review (with their text still stored)."
+    else:
+        ids = [rid for rid, _ in repo.review_candidates(pv, statuses=repo.FLAGGED, latest_only=True,
+                                                         unlabelled=True)][:n]
+        if not ids:
+            return None, 'No flagged summaries left to review.'
+    name = _new_name(mode)
+    repo.add_labels(name, ids)
+    return name, f'Picked {len(ids)} documents to review.'
+
+
 def pick_sample(n: int = SAMPLE_SIZE, rng: random.Random | None = None) -> tuple[str | None, str]:
     """Pick a new sample: n enrichments of the current prompt version, taken in turn from each
     source (scan, letter, investigation, inbox) so every type is represented. Refused while the
-    latest sample still has documents to review. Returns (sample name, message)."""
-    latest = repo.latest_sample()
+    latest random sample still has documents to review. Returns (sample name, message)."""
+    latest = latest_random()
     if latest and open_count(latest):
         return None, f'Finish the current sample first ({open_count(latest)} still to review).'
     pv = _current_prompt_version()
@@ -111,10 +168,7 @@ def pick_sample(n: int = SAMPLE_SIZE, rng: random.Random | None = None) -> tuple
             if by_source[s] and len(picked) < n:
                 picked.append(by_source[s].pop())
     rng.shuffle(picked)
-    name, k = f'review-{date.today().isoformat()}', 2
-    taken = set(repo.sample_names())
-    while name in taken:
-        name, k = f'review-{date.today().isoformat()}-{k}', k + 1
+    name = _new_name('random')
     repo.add_labels(name, picked)
     return name, f'Picked {len(picked)} documents to review.'
 
@@ -132,7 +186,9 @@ def view(label_id: int) -> dict | None:
     res = row.result
     doc = res.document
     out = {'label': row, 'result': res, 'doc': doc, 'meta': None, 'text': '', 'bp_error': False,
-           'size': len(repo.sample_labels(row.sample)), 'lists': [], 'data': {}, 'checks': {}}
+           'size': len(repo.sample_labels(row.sample)), 'lists': [], 'data': {}, 'checks': {},
+           'next_id': next_open(row.sample, row.position, exclude=row.id), 'viewer_url': None,
+           'in_use': None, 'in_use_same': True, 'in_use_summary': '', 'redo_pending': False}
     if row.skipped:
         return out
     try:
@@ -147,6 +203,8 @@ def view(label_id: int) -> dict | None:
         return out
     out['meta'] = meta
     out['text'] = doc.text.text
+    out['viewer_url'] = viewer_url(doc)
+    out.update(_in_use(doc, res))
     data = _rows(res.result)
     marks = _marks(row)
     out['data'] = data
@@ -170,6 +228,71 @@ def view(label_id: int) -> dict | None:
     except ValueError:
         out['checks'] = {}
     return out
+
+
+def viewer_url(doc) -> str | None:
+    """The document in its patient's viewer (ADR-210)."""
+    from flask import url_for
+    if doc.source == 'scan':
+        return url_for('viewer.scans_viewer', patient_id=doc.patient_id, document_id=doc.bp_id)
+    if doc.source == 'letter':
+        return url_for('viewer.letters_viewer', patient_id=doc.patient_id, record_id=doc.bp_id)
+    if doc.source in ('investigation', 'inbox'):
+        return url_for('viewer.pathology_viewer', patient_id=doc.patient_id, report_id=doc.bp_id,
+                       inbox='1' if doc.source == 'inbox' else '0')
+    return None
+
+
+def _in_use(doc, res) -> dict:
+    """The summary the data blocks use for this document now (the newest result with one), and
+    whether a Resummarise request is waiting."""
+    from app.services.doc_store_enriched_blocks import LOOKUP_STATUSES
+    cur = repo.latest_enrichments([doc.id], LOOKUP_STATUSES).get(doc.id)
+    data = _rows(cur.result) if cur is not None else {}
+    pending = bool(doc.redo_requested_at) and not any(
+        r.created_at and r.created_at > doc.redo_requested_at for r in doc.results if r.kind == 'enrichment')
+    return {'in_use': cur, 'in_use_same': cur is None or cur.id == res.id,
+            'in_use_summary': str(data.get('summary') or '') if cur is not None and cur.status != 'withheld' else '',
+            'redo_pending': pending}
+
+
+class EditRefused(ValueError):
+    pass
+
+
+def edit_summary(label_id: int, text: str, user_id: int) -> bool:
+    """Save a doctor's summary for the label's document (ADR-210): a new result copied from the
+    one in use, with this summary and status ok. False when the text is unchanged."""
+    from app.services.doc_store_enriched_blocks import LOOKUP_STATUSES
+    row = repo.label(label_id)
+    if row is None or row.skipped:
+        raise EditRefused('This document was skipped.')
+    text = (text or '').replace('\r\n', '\n').strip()
+    if not text:
+        raise EditRefused("A summary can't be empty. To have the model write it again, use Resummarise.")
+    if len(text) > 4000:
+        raise EditRefused('A summary can be up to 4,000 characters.')
+    doc = row.result.document
+    cur = repo.latest_enrichments([doc.id], LOOKUP_STATUSES).get(doc.id) or row.result
+    data = _rows(cur.result)
+    if cur.status != 'withheld' and str(data.get('summary') or '').strip() == text:
+        return False
+    data['summary'] = text
+    data['no_clinical_content'] = False
+    repo.save_edited_summary(cur, data, user_id)
+    return True
+
+
+def request_redo(label_id: int, user_id: int) -> bool:
+    """Ask for the label's document to be summarised again (ADR-210). False if it can't be."""
+    row = repo.label(label_id)
+    if row is None or row.skipped:
+        return False
+    doc = row.result.document
+    if doc.status != 'ok' or doc.text is None or doc.filter_action == 'block':
+        return False
+    repo.request_redo(doc.id, user_id)
+    return True
 
 
 def save(label_id: int, form, user_id: int) -> tuple[bool, list[str]]:
@@ -240,8 +363,8 @@ def missing(label_id: int) -> list[str]:
     return out
 
 
-def next_open(sample: str, after_position: int = 0) -> int | None:
-    rows = [r for r in repo.sample_labels(sample) if not r.reviewed_at and not r.skipped]
+def next_open(sample: str, after_position: int = 0, exclude: int | None = None) -> int | None:
+    rows = [r for r in repo.sample_labels(sample) if not r.reviewed_at and not r.skipped and r.id != exclude]
     later = [r for r in rows if r.position > after_position]
     pick = later[0] if later else (rows[0] if rows else None)
     return pick.id if pick else None

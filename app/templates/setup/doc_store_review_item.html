@@ -28,6 +28,12 @@
 .ri-meta  { font-size:var(--text-sm); }
 .ri-need  { outline:2px solid var(--danger, #b91c1c); outline-offset:2px; border-radius:4px; }
 .ri-msg   { color:var(--danger, #b91c1c); font-size:var(--text-sm); }
+.ri-edit  { width:100%; min-height:7rem; font-size:var(--text-sm); line-height:1.45; padding:0.4rem 0.5rem;
+            border:1px solid var(--border-color); border-radius:4px; background:var(--bg-primary); color:var(--text-primary); resize:vertical; }
+.ri-edit.ri-dirty { border-color:var(--accent-primary); outline:1px solid var(--accent-primary); }
+.ri-dlg   { border:1px solid var(--border-color); border-radius:8px; padding:1rem 1.1rem; max-width:30rem;
+            background:var(--bg-primary); color:var(--text-primary); }
+.ri-dlg::backdrop { background:rgba(0,0,0,0.35); }
 </style>
 {% endblock %}
 
@@ -37,12 +43,24 @@
     <h1>Review {{ v.label.position }} of {{ v.size }}</h1>
     <span class="ri-muted">{{ v.label.sample }} · {{ v.doc.source }} · {{ v.doc.format or '' }}{% if v.doc.pages %}, {{ v.doc.pages }} page{{ 's' if v.doc.pages != 1 }}{% endif %} · {{ v.doc.chars or 0 }} characters · result {{ v.result.status|replace('_', ' ') }}</span>
     <a href="{{ url_for('setup.doc_review_index', sample=v.label.sample) }}">All in this sample</a>
+    {% if v.viewer_url %}<a href="{{ v.viewer_url }}" target="_blank" rel="noopener" title="Opens the document in this patient's viewer, in a new tab">Open in viewer ↗</a>{% endif %}
+    {% if v.meta %}
+    <form method="post" action="{{ url_for('setup.doc_review_redo', label_id=v.label.id) }}" style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-secondary btn-sm" type="submit" {% if v.redo_pending %}disabled title="Already asked for; not done yet"{% else %}
+              title="Ask the local model to summarise this document again. The new summary replaces the one in use, including one edited by hand."{% endif %}>Resummarise</button>
+    </form>
+    {% endif %}
+    {% if v.next_id %}<a href="{{ url_for('setup.doc_review_item', label_id=v.next_id) }}">Next →</a>{% endif %}
   </div>
 
   {% if v.bp_error %}
-  <div class="alert alert-warning">Best Practice could not be reached, so this document can't be checked or shown now. Try again later.</div>
+  <div class="alert alert-warning">Best Practice could not be reached, so this document can't be checked or shown now. Try again later.
+    {% if v.next_id %}<a href="{{ url_for('setup.doc_review_item', label_id=v.next_id) }}">Next document →</a>{% endif %}</div>
   {% elif v.label.skipped %}
-  <div class="alert alert-secondary">Skipped: {{ v.label.skipped }}. Best Practice no longer offers this document (or its text is gone), so it isn't shown or counted.</div>
+  <div class="alert alert-secondary">Skipped: {{ v.label.skipped }}. Best Practice no longer offers this document (or its text is gone), so it isn't shown or counted.
+    {% if v.next_id %}<a href="{{ url_for('setup.doc_review_item', label_id=v.next_id) }}">Next document →</a>
+    {% else %}<a href="{{ url_for('setup.doc_review_index', sample=v.label.sample) }}">Back to this sample</a>{% endif %}</div>
   {% else %}
   <div class="ri-cols">
     <div>
@@ -54,21 +72,54 @@
 
     <form method="post" id="ri-form" action="{{ url_for('setup.doc_review_save', label_id=v.label.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="save_edit" id="ri-save-edit" value="">
+
+      {% macro editor(text) %}
+        <textarea class="ri-edit" name="summary_text" id="ri-edit" data-original="{{ text }}"
+                  placeholder="No summary in use. Write one here, or use Resummarise.">{{ text }}</textarea>
+        <div style="display:flex; gap:0.6rem; align-items:center; margin-top:0.3rem; flex-wrap:wrap;">
+          <button class="btn btn-outline-primary btn-sm" type="submit" name="edit_only" value="1" id="ri-edit-save" disabled>Save summary</button>
+          <button class="btn btn-link btn-sm" type="button" id="ri-edit-undo" style="display:none;">Undo changes</button>
+          <span class="ri-muted" style="font-size:0.72rem;">Edit the text to correct it; the data blocks then use your summary for this document.</span>
+        </div>
+      {% endmacro %}
+
+      {% if v.redo_pending %}
+      <div class="alert alert-info" style="font-size:var(--text-sm);">Resummarise asked for: the reader does it when it is free. Open this page again to see the new summary.</div>
+      {% endif %}
+
+      {% if not v.in_use_same %}
+      <div class="ri-box">
+        <div class="ri-h2">Summary in use now</div>
+        <div class="ri-meta ri-muted" style="margin-bottom:0.3rem;">
+          {% if v.in_use.edited_at %}Edited by {{ v.in_use.edited_by.display_name if v.in_use.edited_by else 'a doctor' }} on {{ v.in_use.edited_at.strftime('%-d %b %Y') }}
+          {% else %}Made again by the model on {{ v.in_use.created_at.strftime('%-d %b %Y') }} · result {{ v.in_use.status|replace('_', ' ') }}{% endif %}.
+          The marks below are for the model's summary you are reviewing.
+        </div>
+        {{ editor(v.in_use_summary) }}
+      </div>
+      {% endif %}
 
       <div class="ri-box">
-        <div class="ri-h2">Summary</div>
+        <div class="ri-h2">Summary{% if not v.in_use_same %} reviewed{% endif %}</div>
         <div class="ri-meta ri-muted" style="margin-bottom:0.3rem;">
           {% if v.data.document_type %}{{ v.data.document_type }}{% endif %}{% if v.data.author_role %} from {{ v.data.author_role }}{% endif %}
           {% if v.data.clinical_score %} · clinical content score {{ v.data.clinical_score }}{% endif %}{% if v.data.administrative %} · administrative{% endif %}
         </div>
         {% if v.result.status == 'no_content' %}
         <p class="ri-summary ri-muted">The model found no clinical content in this document.</p>
+        {% if v.in_use_same %}{{ editor('') }}<div style="height:0.4rem;"></div>{% endif %}
         <div class="ri-marks">
           <label><input type="radio" name="summary_verdict" value="right" {% if v.label.summary_verdict == 'right' %}checked{% endif %}> Right: nothing clinical</label>
           <label><input type="radio" name="summary_verdict" value="wrong" {% if v.label.summary_verdict == 'wrong' %}checked{% endif %}> Wrong: it has clinical content</label>
         </div>
         {% else %}
+        {% if v.in_use_same %}
+        {% if v.result.status == 'withheld' %}<p class="ri-muted" style="font-size:var(--text-sm); margin:0 0 0.3rem 0;">The model's summary was withheld because its figures weren't found in the text.</p>{% endif %}
+        {{ editor(v.data.summary or '') }}<div style="height:0.4rem;"></div>
+        {% else %}
         <p class="ri-summary">{% if v.data.summary %}{{ v.data.summary }}{% else %}<span class="ri-muted">(no summary{% if v.result.status == 'withheld' %}: withheld because its figures weren't found in the text{% endif %})</span>{% endif %}</p>
+        {% endif %}
         <div class="ri-marks">
           {% for val, lab in [('right', 'Right'), ('minor', 'Minor errors'), ('wrong', 'Wrong'), ('invented', 'Invented content')] %}
           <label><input type="radio" name="summary_verdict" value="{{ val }}" {% if v.label.summary_verdict == val %}checked{% endif %}> {{ lab }}</label>
@@ -118,6 +169,16 @@
       {% endif %}
     </form>
   </div>
+  <dialog class="ri-dlg" id="ri-confirm">
+    <p style="margin:0 0 0.5rem 0; font-weight:600;">Save your change to the summary?</p>
+    <p class="ri-muted" style="font-size:var(--text-sm); margin:0 0 0.9rem 0;">The data blocks will use your summary for this
+       document from now on, in place of the model's. Resummarise replaces it again.</p>
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end; flex-wrap:wrap;">
+      <button class="btn btn-outline-secondary btn-sm" type="button" id="ri-dlg-cancel">Cancel</button>
+      <button class="btn btn-outline-danger btn-sm" type="button" id="ri-dlg-discard" style="display:none;">Discard my change</button>
+      <button class="btn btn-primary btn-sm" type="button" id="ri-dlg-save">Save summary</button>
+    </div>
+  </dialog>
   {% endif %}
 </div>
 {% endblock %}
@@ -146,6 +207,33 @@
     }
     return start < 0 ? null : [from[start], from[end - 1] + 1];
   }
+  // The summary editor (ADR-210): any change is confirmed in a dialog before it is saved.
+  const form0 = document.getElementById('ri-form');
+  const ed = document.getElementById('ri-edit');
+  if (ed && form0) {
+    const orig = ed.dataset.original || '';
+    const saveBtn = document.getElementById('ri-edit-save'), undo = document.getElementById('ri-edit-undo');
+    const dlg = document.getElementById('ri-confirm'), flag = document.getElementById('ri-save-edit');
+    const discard = document.getElementById('ri-dlg-discard');
+    let decided = false, pending = null;
+    const dirty = function () { return ed.value.trim() !== orig.trim(); };
+    const mark = function () { const d = dirty(); ed.classList.toggle('ri-dirty', d); saveBtn.disabled = !d; undo.style.display = d ? '' : 'none'; };
+    ed.addEventListener('input', function () { decided = false; flag.value = ''; mark(); }); mark();
+    undo.addEventListener('click', function () { ed.value = orig; mark(); });
+    form0.addEventListener('submit', function (e) {
+      if (decided || !dirty()) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      pending = e.submitter || null;
+      discard.style.display = (pending && pending.name === 'edit_only') ? 'none' : '';
+      dlg.showModal();
+    });
+    function go() { decided = true; dlg.close(); pending ? form0.requestSubmit(pending) : form0.requestSubmit(); }
+    document.getElementById('ri-dlg-save').addEventListener('click', function () { flag.value = '1'; go(); });
+    discard.addEventListener('click', function () { ed.value = orig; mark(); flag.value = ''; go(); });
+    document.getElementById('ri-dlg-cancel').addEventListener('click', function () { pending = null; dlg.close(); });
+    window.addEventListener('beforeunload', function (e) { if (!decided && dirty()) { e.preventDefault(); e.returnValue = ''; } });
+  }
+
   // Save and next: say what isn't marked yet and go to it, instead of saving a half-done document.
   const form = document.getElementById('ri-form');
   if (form) form.addEventListener('submit', function (e) {

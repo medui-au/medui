@@ -30,10 +30,16 @@
   </p>
 
   <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:1rem;">
-    <form method="post" action="{{ url_for('setup.doc_review_pick') }}">
+    <form method="post" action="{{ url_for('setup.doc_review_pick') }}" id="rv-pick"
+          style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; font-size:var(--text-sm);">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="btn btn-primary btn-sm" type="submit" {% if s and s.open %}disabled title="Finish the current sample first"{% endif %}>
-        Pick a sample of {{ size }}</button>
+      <select name="mode" id="rv-mode">
+        <option value="random" {% if open_random %}disabled{% endif %}>A random sample of {{ size }}{% if open_random %} (finish the current one first){% endif %}</option>
+        <option value="flagged" {% if open_random %}selected{% endif %}>Flagged: figures not found in the document (up to {{ size }})</option>
+        <option value="patient">Every summary for one patient (up to {{ patient_max }})</option>
+      </select>
+      <input type="number" name="patient_id" id="rv-patient" min="1" placeholder="Patient ID" style="width:8rem; display:none;">
+      <button class="btn btn-primary btn-sm" type="submit">Pick</button>
     </form>
     {% if next_id %}<a class="btn btn-outline-primary btn-sm" href="{{ url_for('setup.doc_review_item', label_id=next_id) }}">Continue reviewing</a>{% endif %}
     {% if samples|length > 1 %}
@@ -44,6 +50,11 @@
     {% endif %}
     <a class="rv-link" style="font-size:var(--text-sm);" href="{{ url_for('setup.index') }}">Back to Setup</a>
   </div>
+
+  {% if s and not is_random %}
+  <p class="rv-muted" style="font-size:var(--text-sm); max-width:820px;">This batch was chosen, not picked at random,
+     so its counts describe these documents only, not how the model does overall.</p>
+  {% endif %}
 
   {% if not s %}
   <p class="rv-muted" style="font-size:var(--text-sm);">No sample yet. Picking one takes enrichments of the current
@@ -93,4 +104,15 @@
   </table>
   {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const mode = document.getElementById('rv-mode'), pid = document.getElementById('rv-patient');
+  if (!mode) return;
+  function show() { const on = mode.value === 'patient'; pid.style.display = on ? '' : 'none'; pid.required = on; }
+  mode.addEventListener('change', show); show();
+})();
+</script>
 {% endblock %}

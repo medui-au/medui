@@ -3,6 +3,28 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.71.0 — public pre-release (December 2026)
+
+**Upgrade from 0.70.2**: `./upgrade.sh` (it applies a small database change: five new empty
+columns). Nothing to set.
+
+Reviewing enrichments (Setup → Document store → **Review enrichments**) can now put a summary right,
+not just mark it:
+
+- **New: choose what to review.** Besides a random sample of 50, pick **Flagged** (up to 50
+  summaries marked *review* or held back because their figures weren't found in the document,
+  newest first, not reviewed before) or **every summary for one patient** (up to 200). A chosen
+  batch can be picked at any time; its counts describe those documents only.
+- **New: edit a summary.** The summary is in a text box; a change is confirmed before it is saved.
+  The data blocks and the viewer then use your summary for that document, and a change of
+  enrichment prompt or model doesn't replace it. The model's summary is kept, and your review
+  marks stay on it.
+- **New: Resummarise** asks the local model to summarise the document again. The reader does it
+  as soon as it is free, outside the enrichment hours too, ahead of other documents. It replaces
+  the summary in use, including one edited by hand.
+- **New: Open in viewer ↗** opens the document in the patient's viewer in a new tab, and **Next →**
+  is on every review page, including one for a document Best Practice no longer offers.
+
 ## 0.70.2 — public pre-release (December 2026)
 
 **Upgrade from 0.70.1**: `./upgrade.sh`. Nothing to set.

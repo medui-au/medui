@@ -194,13 +194,14 @@ class Done:
     run_ms: int = 0
 
 
-def enrich_next(cfg: EnrichConfig, call=None) -> Done:
+def enrich_next(cfg: EnrichConfig, call=None, only_redo: bool = False) -> Done:
     """Enrich the next document that needs it. `call(cfg, user_text) -> (reply, finish_reason)` is
-    the model call (a fake in tests)."""
+    the model call (a fake in tests). only_redo: just a document a doctor asked to have summarised
+    again (ADR-210)."""
     from app.extensions import db
     from app.repositories import doc_store_repository as repo
     call = call or _call_model
-    doc = repo.next_to_enrich(cfg.prompt_version)
+    doc = repo.next_to_enrich(cfg.prompt_version, only_redo=only_redo)
     if doc is None:
         db.session.rollback()
         return Done('none')

@@ -731,8 +731,11 @@ def doc_review_index():
         sample = None
     data = review.summary(sample) if sample else None
     next_id = review.next_open(sample) if sample else None
+    open_random = bool(review.latest_random() and review.open_count(review.latest_random()))
     return render_template('setup/doc_store_review.html', s=data, samples=samples, next_id=next_id,
-                           list_labels=review.LIST_LABELS, size=review.SAMPLE_SIZE)
+                           list_labels=review.LIST_LABELS, size=review.SAMPLE_SIZE,
+                           is_random=review.is_random(sample), open_random=open_random,
+                           patient_max=review.PATIENT_MAX)
 
 
 @bp.post('/document-store/review/pick')
@@ -741,7 +744,8 @@ def doc_review_index():
 def doc_review_pick():
     from flask import flash, redirect, url_for
     from app.services import doc_store_review as review
-    name, msg = review.pick_sample()
+    name, msg = review.pick_batch(request.form.get('mode', 'random'),
+                                  request.form.get('patient_id', type=int))
     flash(msg, 'success' if name else 'warning')
     return redirect(url_for('setup.doc_review_index', sample=name) if name
                     else url_for('setup.doc_review_index'))
@@ -771,6 +775,15 @@ def doc_review_save(label_id):
     if row is None:
         from flask import abort
         abort(404)
+    if request.form.get('save_edit') == '1':
+        try:
+            if review.edit_summary(label_id, request.form.get('summary_text', ''), current_user.id):
+                flash('Summary saved. The data blocks use it from now on.', 'success')
+        except review.EditRefused as exc:
+            flash(str(exc), 'warning')
+            return redirect(url_for('setup.doc_review_item', label_id=label_id))
+    if request.form.get('edit_only'):
+        return redirect(url_for('setup.doc_review_item', label_id=label_id))
     done, problems = review.save(label_id, request.form, current_user.id)
     if problems:
         flash(' '.join(problems), 'warning')
@@ -786,6 +799,20 @@ def doc_review_save(label_id):
         return redirect(url_for('setup.doc_review_item', label_id=nxt))
     flash('Sample reviewed.', 'success')
     return redirect(url_for('setup.doc_review_index', sample=row.sample))
+
+
+@bp.post('/document-store/review/<int:label_id>/resummarise')
+@login_required
+@_require_admin
+def doc_review_redo(label_id):
+    from flask import flash, redirect, url_for
+    from app.services import doc_store_review as review
+    if review.request_redo(label_id, current_user.id):
+        flash('Asked for a new summary. The reader does it when it is free (outside the enrichment '
+              'hours too); open this page again to see it.', 'success')
+    else:
+        flash("This document can't be summarised again: its text is no longer stored.", 'warning')
+    return redirect(url_for('setup.doc_review_item', label_id=label_id))
 
 
 @bp.post('/document-store/preview')
