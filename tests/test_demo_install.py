@@ -125,3 +125,24 @@ def test_a_new_install_asks_live_or_demo_but_not_with_yes(tmp_path):
     assert 'live practice installation or a demo' in out and 'MEDUI_INSTANCE' not in out
     out = run('invented_yes', '', '--yes')
     assert 'live practice installation or a demo' not in out and 'MEDUI_INSTANCE' not in out
+
+
+def test_demo_update_replaces_only_the_three_demo_databases_after_its_checks():
+    """./medui.sh demo update: newer demo data in place of the old (0.70.0). The demo-only checks
+    run first; the backups' checksums are checked before anything is dropped; only the three demo
+    databases are dropped; an unchanged download restores nothing unless --force."""
+    text = (ROOT / 'scripts' / 'demo_data.sh').read_text()
+    body = text[text.index('cmd_update() {'):text.index('cmd_status() {')]
+    assert text.index('env_get MEDUI_INSTANCE)" = demo ]') < text.index('cmd_update() {')
+    assert text.index('env_get BPSDB_HOST)" = bpsql ]') < text.index('cmd_update() {')
+    assert body.index('sha256sum --quiet -c SHA256SUMS') < body.index('DROP DATABASE')
+    assert 'for d in "${DBS[@]}"' in body and 'DBS=(BPSPATIENTS BPSDocuments1 BPSDOCUMENTSINBOX)' in text
+    assert 'pull --quiet --ff-only' in body and 'return 3' in body and '--force' in body
+    assert body.rstrip().endswith('cmd_restore\n}') or 'cmd_restore\n}' in body
+    menu = (ROOT / 'medui.sh').read_text()
+    start = menu.index('    update)   shift; say "Take newer demo data"')
+    demo = menu[start:menu.index('    *) die "demo status', start)]
+    # MedUI stops while the databases are replaced; the password and dates follow, as at installation.
+    assert demo.index('cmd_stop') < demo.index('demo_data.sh update')
+    assert demo.index('demo_data.sh update') < demo.index('demo_data.sh password') < demo.index('demo_data.sh refresh')
+    assert 'update "Take newer demo data"' in menu

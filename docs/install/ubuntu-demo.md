@@ -100,6 +100,7 @@ cd ~/medui_demo && ./medui.sh
 |---|---|---|
 | Bring the dates up to today | `./medui.sh demo refresh` | Do this before each demonstration or recording, so results, visits and bookings look recent. |
 | Change the demo users' password | `./medui.sh demo password` | |
+| Take newer demo data | `./medui.sh demo update` | When a release says the demo data changed. Asks for the demo users' password again; MedUI's own data is kept. |
 | OCR and AI | As the [Administrator setup guide](../setup-guide.md), leaving out Best Practice | |
 | HTTPS for trainees' PCs | `./medui.sh https` | Only one installation on a computer can have ports 443 and 80. Beside a live installation, give the demo other ports: `cd ~/medui_demo && ./install.sh --https --https-port 8443 --http-port 8080`. See [HTTPS](../https.md). |
 | Choose which installation runs | `./medui.sh use` | |

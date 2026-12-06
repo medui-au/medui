@@ -30,7 +30,7 @@
 #   use                  make this installation the running one (stops the others' app and HTTPS)
 #   windows              WSL2: the commands that run on Windows (keep-alive task, firewall)
 #   support              a summary for a problem report: versions and states, no data or secrets
-#   demo [status|refresh [--dry-run]|password]   a demo installation's data (install.sh --demo)
+#   demo [status|refresh [--dry-run]|password|update [--force]]   a demo installation's data (install.sh --demo)
 #   remove               remove this installation: its containers, data and folder (asks first)
 #
 # Every command prints the command it runs, so what it does can be repeated by hand
@@ -1121,7 +1121,21 @@ cmd_demo() {
     password) say "The demo users' password"
               show scripts/demo_data.sh password || return 1
               MEDUI_SET_DEMO_PASSWORD_SET=true python3 scripts/env_edit.py set DEMO_PASSWORD_SET >/dev/null ;;
-    *) die "demo status | refresh [--dry-run] | password" ;;
+    update)   shift; say "Take newer demo data"
+              echo "  Restores the demo databases from the latest demo data, in place of these: MedUI's own"
+              echo "  data (users' settings, AI drafts, the document store) is kept. MedUI stops meanwhile."
+              cmd_stop >/dev/null
+              local rc=0; scripts/demo_data.sh update "$@" || rc=$?
+              if [ "$rc" = 0 ]; then
+                say "The demo users' password (the restore resets it)"
+                show scripts/demo_data.sh password || warn "Not set: ./medui.sh demo password"
+                MEDUI_SET_DEMO_PASSWORD_SET=true python3 scripts/env_edit.py set DEMO_PASSWORD_SET >/dev/null
+                say "Bring the demo dates up to today"; show scripts/demo_data.sh refresh || warn "Dates not brought up to today: ./medui.sh demo refresh"
+              elif [ "$rc" != 3 ]; then
+                cmd_start; return 1
+              fi
+              cmd_start ;;
+    *) die "demo status | refresh [--dry-run] | password | update [--force]" ;;
   esac
 }
 
@@ -1313,7 +1327,7 @@ menu() {
               off "Stop it")" && { [ "$sub" = setup ] && sub=""; ( cmd_backup_setup $sub ); } ;;
       remove) cmd_remove ;;   # not in a subshell: it ends this menu with the folder (exec)
       demo) sub="$(choose "Demo data" status "What is there" refresh "Bring the dates up to today" \
-              password "Set the demo users' password")" && ( cmd_demo "$sub" ) ;;
+              password "Set the demo users' password" update "Take newer demo data")" && ( cmd_demo "$sub" ) ;;
       stop) if confirm "Stop the database (and OCR) as well?" n; then ( cmd_stop --all ); else ( cmd_stop ); fi ;;
       *) ( dispatch "$pick" ) ;;
     esac

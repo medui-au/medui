@@ -46,6 +46,13 @@ always say which release it runs.
    - `pytest` passes, including the database tests against a throwaway PostgreSQL.
    - A fresh install with `install.sh` and, for Windows, `scripts/windows/create_medui_wsl2.ps1`
      reaches a working login.
+   - **If a query in `app/sql/` changed, the demo data still answers every query.** The public demo
+     databases hold only the Best Practice columns MedUI reads, so a query that starts reading a new
+     column fails on every demo installation ("Invalid column name") until the demo data has it.
+     In medui_demodata, run `tools/check_queries.py` against its public backups with this release's
+     `app/sql`, as the read-only login (`--as-reader`). If anything fails, remake the public backups
+     there (its README, "When MedUI reads a new BP column") and release medui_demodata first; the
+     changelog then tells demo installations to run `./medui.sh demo update`.
 5. **Seeds**
    - If `app/seed_assets/starter.json` changed, run `python scripts/build_seed_history.py`
      and commit `seed_history.json` and `manifest.json` with it. The seed resync can only

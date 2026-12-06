@@ -7,6 +7,8 @@
 #   scripts/demo_data.sh password   set the demo users' password (asks; or MEDUI_DEMO_PASSWORD)
 #   scripts/demo_data.sh refresh    bring the dates up to today (--dry-run to look first)
 #   scripts/demo_data.sh status     what is there
+#   scripts/demo_data.sh update     take newer demo data: download it and restore it in place of the
+#                                   three databases (--force: restore again even if unchanged)
 #
 # Run from the MedUI folder, by install.sh and ./medui.sh. It works only on a demo installation
 # (MEDUI_INSTANCE=demo in .env) and only on its own bpsql container: never on Best Practice.
@@ -58,15 +60,22 @@ tool() {   # tool <script.py> [args]: a medui_demodata tool in this installation
   return $rc
 }
 
+git_net() {   # git <args>, with MEDUI_GIT_TOKEN for a private medui_demodata when set
+  if [ -n "${MEDUI_GIT_TOKEN:-}" ]; then
+    local ask rc=0; ask="$(mktemp)"; chmod 700 "$ask"
+    printf '#!/bin/sh\ncase "$1" in Username*) echo x-access-token ;; *) printf "%%s\\n" "$MEDUI_GIT_TOKEN" ;; esac\n' > "$ask"
+    GIT_ASKPASS="$ask" GIT_TERMINAL_PROMPT=0 git "$@" || rc=$?
+    rm -f "$ask"; return $rc
+  fi
+  git "$@"
+}
+
 cmd_fetch() {
   if [ -d "$DEMO_DIR/backups" ]; then ok "Demo data present: $(git -C "$DEMO_DIR" log -1 --format='%h %ad' --date=short 2>/dev/null || echo "$DEMO_DIR")"; return; fi
   [ -e "$DEMO_DIR" ] && die "$DEMO_DIR exists but holds no backups/. Remove it, then run this again."
   echo "  Downloading the demo data from $DEMO_REPO"
   if [ -n "${MEDUI_GIT_TOKEN:-}" ]; then
-    local ask; ask="$(mktemp)"; chmod 700 "$ask"
-    printf '#!/bin/sh\ncase "$1" in Username*) echo x-access-token ;; *) printf "%%s\\n" "$MEDUI_GIT_TOKEN" ;; esac\n' > "$ask"
-    GIT_ASKPASS="$ask" GIT_TERMINAL_PROMPT=0 git clone --quiet "$DEMO_REPO" "$DEMO_DIR" || { rm -f "$ask"; die "Couldn't download the demo data with the token given."; }
-    rm -f "$ask"
+    git_net clone --quiet "$DEMO_REPO" "$DEMO_DIR" || die "Couldn't download the demo data with the token given."
   else
     git clone --quiet "$DEMO_REPO" "$DEMO_DIR" || die "Couldn't download the demo data from $DEMO_REPO: check the internet connection. A private copy needs a GitHub token that can read it:
   read -rsp 'GitHub token: ' MEDUI_GIT_TOKEN && export MEDUI_GIT_TOKEN && ./install.sh --demo; unset MEDUI_GIT_TOKEN"
@@ -124,6 +133,36 @@ cmd_refresh() {
   tool refresh_dates.py "$@"
 }
 
+cmd_update() {   # newer demo data in place of the old: download, then drop and restore the three
+  # databases. The caller (./medui.sh demo update) stops the app first, and afterwards sets the
+  # demo users' password and brings the dates up to today, as an installation does.
+  local force=""; [ "${1:-}" = --force ] && force=1
+  if [ ! -d "$DEMO_DIR/.git" ]; then
+    [ -e "$DEMO_DIR" ] && die "$DEMO_DIR isn't a download of the demo data (no .git). Remove it, then run this again."
+    cmd_fetch
+    force=1
+  else
+    local before after
+    before="$(git -C "$DEMO_DIR" rev-parse HEAD)"
+    echo "  Checking for newer demo data at $(git -C "$DEMO_DIR" remote get-url origin)"
+    git_net -C "$DEMO_DIR" pull --quiet --ff-only \
+      || die "Couldn't update the demo data in $DEMO_DIR: check the internet connection (a private copy needs MEDUI_GIT_TOKEN). Nothing was changed."
+    after="$(git -C "$DEMO_DIR" rev-parse HEAD)"
+    if [ "$before" = "$after" ] && [ -z "$force" ]; then
+      ok "Demo data already the latest: $(git -C "$DEMO_DIR" log -1 --format='%h %ad' --date=short). Nothing restored (--force restores it again)."
+      return 3
+    fi
+    [ "$before" != "$after" ] && ok "Newer demo data: $(git -C "$DEMO_DIR" log -1 --format='%h %ad' --date=short)"
+  fi
+  (cd "$DEMO_DIR/backups" && sha256sum --quiet -c SHA256SUMS) || die "The demo backups don't match their checksums. Nothing was changed."
+  local d
+  for d in "${DBS[@]}"; do
+    printf "IF DB_ID('%s') IS NOT NULL BEGIN ALTER DATABASE [%s] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [%s]; END\n" "$d" "$d" "$d"
+  done | sqlcmd >/dev/null
+  ok "Old demo databases removed"
+  cmd_restore
+}
+
 cmd_status() {
   if [ -d "$DEMO_DIR/backups" ]; then ok "Demo data: $(git -C "$DEMO_DIR" log -1 --format='%h %ad' --date=short 2>/dev/null || echo present)"
   else warn "Demo data: not downloaded"; fi
@@ -135,6 +174,7 @@ cmd_status() {
 
 case "${1:-}" in
   fetch|restore|password|status) "cmd_$1" ;;
+  update) shift; cmd_update "$@" ;;
   refresh) shift; cmd_refresh "$@" ;;
   *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

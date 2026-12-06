@@ -99,7 +99,7 @@ the command it runs, so it can be repeated by hand, and nothing in it prints `.e
 | `installs` / `use` | MedUI installations on this computer; make this one the running one |
 | `windows` | WSL2: the PowerShell commands for the keep-alive task and the firewall |
 | `support` | Versions and states for a problem report, with no data or secrets |
-| `demo` (`refresh`, `password`) | A demo installation: its data, dates brought up to today, the demo users' password |
+| `demo` (`refresh`, `password`, `update`) | A demo installation: its data, dates brought up to today, the demo users' password, newer demo data |
 | `remove` | Remove this installation: its containers, data and folder, after a backup offer and typing its name |
 
 The menu doesn't open MedUI's own port (5005) to the network: it is plain HTTP. Workstations

@@ -135,6 +135,7 @@ cd ~/medui_demo && ./medui.sh
 |---|---|---|
 | Bring the dates up to today | `./medui.sh demo refresh` | Do this before each demonstration or recording, so results, visits and bookings look recent. |
 | Change the demo users' password | `./medui.sh demo password` | |
+| Take newer demo data | `./medui.sh demo update` | When a release says the demo data changed. Asks for the demo users' password again; MedUI's own data is kept. |
 | OCR and AI | As the [Administrator setup guide](../setup-guide.md), leaving out Best Practice | |
 | HTTPS, if you answered no to question 11 | `./medui.sh https` in the instance, then `scripts/windows/open_medui_https_port.ps1` on Windows as administrator | Beside a live installation, use other ports (8443 and 8080). Trainees' PCs open `http://<this PC's name>:8080` once, then `https://<this PC's name>:8443`. A PC already set up for the live installation needs the demo's setup too: each has its own certificate. See [HTTPS](../https.md). |
 | Stop the demo on purpose | `Stop-ScheduledTask -TaskName "WSL2 medui_demo keep-alive"; wsl --terminate medui_demo` in PowerShell | Stop the task first, or it starts the instance again. `./medui.sh windows` prints these commands. |

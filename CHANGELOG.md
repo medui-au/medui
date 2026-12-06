@@ -3,6 +3,21 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.70.0 — public pre-release (December 2026)
+
+**Upgrade from 0.69.0**: `./upgrade.sh`. Live installations: nothing to set. **Demo installations:**
+after upgrading, run `./medui.sh demo update` (it asks for the demo users' password again).
+
+- **Fixed: the document store and the scan viewer on a demo installation.** The demo data held only
+  the Best Practice columns MedUI read when it was made, and MedUI has since started reading ten
+  more (whether a document is an image or confidential, and each page's number). On a demo, opening
+  a patient queued nothing for the document store, its document blocks said "database error", and a
+  scan didn't open in the viewer. The demo data now has them. Live installations read Best
+  Practice itself and weren't affected.
+- **New: `./medui.sh demo update`** takes newer demo data: it downloads it, restores it in place of
+  the demo databases (MedUI's own data is kept), then asks for the demo users' password and brings
+  the dates up to today. Also in the menu under Demo data. Demo installations only.
+
 ## 0.69.0 — public pre-release (December 2026)
 
 **Upgrade from 0.68.2**: `./upgrade.sh`. Redaction core 0.2.22; nothing to set.

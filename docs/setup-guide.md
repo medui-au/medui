@@ -367,7 +367,9 @@ What `--demo` does, besides an ordinary installation:
 
 Afterwards, `./medui.sh demo` shows the demo data, `./medui.sh demo refresh` brings the dates
 up to today again (before a demo or a recording), and `./medui.sh demo password` sets a new
-password for the demo users.
+password for the demo users. When a MedUI release says the demo data has changed,
+`./medui.sh demo update` downloads it and restores it in place of the demo databases (MedUI's own
+data is kept), then asks for the demo users' password again and brings the dates up to today.
 
 **A demo stays a demo.** MedUI keeps Best Practice's patient and user numbers in its own
 database, with no record of which server they came from. So `install.sh` won't turn an existing
