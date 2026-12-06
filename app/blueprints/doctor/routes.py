@@ -254,11 +254,15 @@ def criterion_review():
     if not criterion_review_service.enabled():
         abort(404)
     uid, display_name, doctors, is_admin = _doctor_context()
-    try:
-        data, error = criterion_review_service.load(), None
-    except pyodbc.Error as exc:                   # BPSDB unreachable: show, don't 500
-        current_app.logger.error('criterion review: %s', exc)
-        data, error = {'diabetes': [], 'ckd': [], 'cohort': 0, 'recorded': {'diabetes': 0, 'ckd': 0}}, str(exc)
+    empty = {'diabetes': [], 'ckd': [], 'cohort': 0, 'recorded': {'diabetes': 0, 'ckd': 0}}
+    if not current_app.config.get('BPSDB_URI'):   # BP not set up yet: say so, don't 500
+        data, error = empty, 'no Best Practice connection is set up (Application Setup → Database).'
+    else:
+        try:
+            data, error = criterion_review_service.load(), None
+        except pyodbc.Error as exc:               # BPSDB unreachable: show, don't 500
+            current_app.logger.error('criterion review: %s', exc)
+            data, error = empty, str(exc)
     if uid or not is_admin:
         mine = lambda rows: [r for r in rows if uid and str(r.get('last_doctor_id')) == str(uid)]
         data['diabetes'], data['ckd'] = mine(data['diabetes']), mine(data['ckd'])

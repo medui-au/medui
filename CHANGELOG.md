@@ -3,6 +3,13 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.68.1 — public pre-release (December 2026)
+
+**Upgrade from 0.68.0**: `./upgrade.sh`.
+
+- **Criterion review** on an installation with no Best Practice connection yet says so ("no Best
+  Practice connection is set up") instead of showing an error page.
+
 ## 0.68.0 — public pre-release (December 2026)
 
 **Upgrade from 0.67.0**: `./upgrade.sh`.

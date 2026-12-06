@@ -205,6 +205,10 @@ def test_admin_bootstrap_and_core_pages(installed_app):
             pref = user_settings_service.REGISTRY[key]
             assert pref.default is True and not pref.lockable, key
     assert 'Criterion Review' in home
+    # With no BP connection set up, the page says so instead of failing (0.68.1).
+    review = client.get('/doctor/criterion-review')
+    assert review.status_code == 200
+    assert 'no Best Practice connection is set up' in review.get_data(as_text=True)
 
 
 def test_removed_routes_and_blocks(installed_app):
