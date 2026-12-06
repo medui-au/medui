@@ -128,7 +128,7 @@ def test_a_new_install_asks_live_or_demo_but_not_with_yes(tmp_path):
 
 
 def test_demo_update_replaces_only_the_three_demo_databases_after_its_checks():
-    """./medui.sh demo update: newer demo data in place of the old (0.70.0). The demo-only checks
+    """./medui.sh demo update: newer demo data in place of the old (0.70.0; 0.70.1 follows a rewritten history). The demo-only checks
     run first; the backups' checksums are checked before anything is dropped; only the three demo
     databases are dropped; an unchanged download restores nothing unless --force."""
     text = (ROOT / 'scripts' / 'demo_data.sh').read_text()
@@ -137,7 +137,9 @@ def test_demo_update_replaces_only_the_three_demo_databases_after_its_checks():
     assert text.index('env_get BPSDB_HOST)" = bpsql ]') < text.index('cmd_update() {')
     assert body.index('sha256sum --quiet -c SHA256SUMS') < body.index('DROP DATABASE')
     assert 'for d in "${DBS[@]}"' in body and 'DBS=(BPSPATIENTS BPSDocuments1 BPSDOCUMENTSINBOX)' in text
-    assert 'pull --quiet --ff-only' in body and 'return 3' in body and '--force' in body
+    # A download follows its repository even when the history was rewritten (0.70.1): fetch and reset.
+    assert 'fetch --quiet origin' in body and "reset --quiet --hard '@{upstream}'" in body and 'pull' not in body
+    assert 'return 3' in body and '--force' in body
     assert body.rstrip().endswith('cmd_restore\n}') or 'cmd_restore\n}' in body
     menu = (ROOT / 'medui.sh').read_text()
     start = menu.index('    update)   shift; say "Take newer demo data"')

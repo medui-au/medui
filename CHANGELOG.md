@@ -3,6 +3,17 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.70.1 — public pre-release (December 2026)
+
+**Upgrade from 0.70.0**: `./upgrade.sh`. Demo installations only; nothing to set.
+
+- **Fixed: `./medui.sh demo update` stopped with "Not possible to fast-forward"** on a demo that
+  downloaded its demo data before the public release, whose history was made anew then. The update
+  now brings the download into line with the repository whatever its history (the backups are still
+  checked against their checksums before anything is replaced). Nothing was changed by the failed
+  run. On 0.70.0, removing the `demodata` folder and running `./medui.sh demo update` again does the
+  same.
+
 ## 0.70.0 — public pre-release (December 2026)
 
 **Upgrade from 0.69.0**: `./upgrade.sh`. Live installations: nothing to set. **Demo installations:**

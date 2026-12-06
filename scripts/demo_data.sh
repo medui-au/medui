@@ -145,8 +145,14 @@ cmd_update() {   # newer demo data in place of the old: download, then drop and 
     local before after
     before="$(git -C "$DEMO_DIR" rev-parse HEAD)"
     echo "  Checking for newer demo data at $(git -C "$DEMO_DIR" remote get-url origin)"
-    git_net -C "$DEMO_DIR" pull --quiet --ff-only \
-      || die "Couldn't update the demo data in $DEMO_DIR: check the internet connection (a private copy needs MEDUI_GIT_TOKEN). Nothing was changed."
+    # The download is a copy of published data, never edited here: it follows the repository
+    # as it is now, even when its history was rewritten since (the public repository was made
+    # anew at release, so an older download can't be fast-forwarded).
+    git_net -C "$DEMO_DIR" fetch --quiet origin \
+      || die "Couldn't download newer demo data into $DEMO_DIR: check the internet connection (a private copy needs MEDUI_GIT_TOKEN). Nothing was changed."
+    git -C "$DEMO_DIR" reset --quiet --hard '@{upstream}' 2>/dev/null \
+      || git -C "$DEMO_DIR" reset --quiet --hard origin/HEAD 2>/dev/null \
+      || die "Couldn't bring $DEMO_DIR up to date with its repository. Remove that folder, then run this again. Nothing was changed."
     after="$(git -C "$DEMO_DIR" rev-parse HEAD)"
     if [ "$before" = "$after" ] && [ -z "$force" ]; then
       ok "Demo data already the latest: $(git -C "$DEMO_DIR" log -1 --format='%h %ad' --date=short). Nothing restored (--force restores it again)."
