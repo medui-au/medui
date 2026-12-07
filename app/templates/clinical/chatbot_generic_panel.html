@@ -934,7 +934,8 @@
       if (pendingTurnEl) { pendingTurnEl.remove(); pendingTurnEl = null; }
       // What went to the AI for this reply (ADR-091)
       if (!d.model_is_local && d.ai_debug && d.ai_debug.current_prompt) {
-        PresendReview.attachSent(turnEl, d.ai_debug.current_prompt, d.review, d.ai_debug.system_prompt);
+        PresendReview.attachSent(turnEl, d.ai_debug.current_prompt, d.review, d.ai_debug.system_prompt,
+                                  {check: d.sent_check, runId: d.run_db_id, csrf: CSRF});   // ADR-211
       }
 
       addToTotals(d.ai_debug && d.ai_debug.ai_responses);
@@ -1381,7 +1382,8 @@
 <script>
 // Older replies: a "Sent" tab that loads what went to the AI when opened (ADR-091).
 document.querySelectorAll('.chat-turn-assistant[data-sent="1"][data-message-id]').forEach(t => {
-  PresendReview.attachSent(t, () => fetch(`/clinical/chatbot/message/${t.dataset.messageId}/sent`).then(r => r.json()));
+  PresendReview.attachSent(t, () => fetch(`/clinical/chatbot/message/${t.dataset.messageId}/sent`).then(r => r.json()),
+                           null, null, {csrf: document.querySelector('meta[name="csrf-token"]')?.content || ''});   // ADR-211
 });
 document.querySelectorAll('.chat-turn-assistant[data-debug="1"][data-message-id]').forEach(t => {
   if (window.attachDebugTab) window.attachDebugTab(t, t.dataset.messageId);

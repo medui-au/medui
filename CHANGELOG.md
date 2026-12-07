@@ -3,6 +3,17 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.71.1 — public pre-release (December 2026)
+
+**Upgrade from 0.71.0**: `./upgrade.sh`. Nothing to set.
+
+- **Fixed: a chatbot reply's Sent tab said "The privacy check result is not available for this
+  request."** after a cloud request that had been checked, and had no **Report something that got
+  through**. The patient chatbot, the general chatbot and the scribe now show the check's line and
+  its marks in the prompt, and you can report text that got through, as on the AI assistant's
+  **Sent to AI** tab. An earlier reply's Sent tab shows them too when it was checked; one sent
+  before the check was recorded still says "not available".
+
 ## 0.71.0 — public pre-release (December 2026)
 
 **Upgrade from 0.70.2**: `./upgrade.sh` (it applies a small database change: five new empty

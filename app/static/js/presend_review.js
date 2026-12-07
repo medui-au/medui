@@ -193,16 +193,20 @@
   /** A "Sent" tab on a finished reply. text: the prompt as sent, or a function
    *  returning a Promise of {prompt, review, system_prompt} (loaded when the tab is
    *  first opened). system: the system prompt sent with it. */
-  function attachSent(turnEl, text, review, system) {
+  // opts: {check, runId, csrf} as for renderSent (ADR-211). Loaded later, the check and
+  // the run's id come with the prompt (sent_check, run_id); opts gives the csrf token.
+  function attachSent(turnEl, text, review, system, opts) {
+    opts = opts || {};
     const {panel} = addTab(turnEl, 'Sent');
     if (typeof text === 'function') {
       panel.textContent = 'Loading…';
       panel._load = () => text().then(d => {
-        if (d && d.prompt) renderSent(panel, d.prompt, d.review, d.system_prompt);
+        if (d && d.prompt) renderSent(panel, d.prompt, d.review, d.system_prompt, false,
+                                      {check: d.sent_check, runId: d.run_id, csrf: opts.csrf});
         else panel.textContent = (d && d.error) || 'Nothing was sent to a cloud AI for this reply.';
       }).catch(() => { panel.textContent = 'Could not load what was sent.'; });
     } else {
-      renderSent(panel, text, review, system);
+      renderSent(panel, text, review, system, false, opts);
     }
   }
 

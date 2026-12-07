@@ -858,7 +858,8 @@ def withdraw_last_message(session_id: int):
 @ai_required
 def message_sent(message_id: int):
     """What was sent to the cloud AI for this reply — the redacted prompt and the
-    system prompt sent with it, for the reply's Sent tab (ADR-091, ADR-096).
+    system prompt sent with it, for the reply's Sent tab (ADR-091, ADR-096), with the
+    pre-send check's positions and the run's id for reporting (ADR-115, ADR-211).
     Pre-redaction text stays in Debug."""
     msg = db.session.get(ChatMessage, message_id)
     if not msg or msg.session.user_id != current_user.id:
@@ -873,8 +874,11 @@ def message_sent(message_id: int):
         review_rec = _json.loads(run.output_json or '{}').get('review')
     except ValueError:
         review_rec = None
+    from app.services.privacy_reports_service import sent_options
     return jsonify({'prompt': debug.get('current_prompt') or '', 'review': review_rec,
-                    'system_prompt': debug.get('system_prompt') or ''})
+                    'system_prompt': debug.get('system_prompt') or '',
+                    # The check line and Report button, as on the AI panel (ADR-211)
+                    **sent_options(run, current_user)})
 
 
 @bp.get('/message/<int:message_id>/debug')

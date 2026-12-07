@@ -26,6 +26,21 @@ def may_report(run, user) -> bool:
     return bool(run) and (run.initiated_by_id == user.id or user.is_admin)
 
 
+def sent_options(run, user) -> dict:
+    """For a stored run's Sent tab (ADR-211): the pre-send check's positions and types, and
+    the run's id when this user may report it. Empty when the run was not checked."""
+    import json
+    from app.services.pipeline.engine import _sent_check
+    try:
+        output = json.loads(run.output_json or '{}')
+    except (TypeError, ValueError):
+        output = {}
+    out = {'sent_check': _sent_check(output.get('precheck') if isinstance(output, dict) else None)}
+    if may_report(run, user):
+        out['run_id'] = run.id
+    return out
+
+
 def span_problem(prompt: str, start, end) -> str | None:
     """Why this span can't be reported, or None."""
     if not isinstance(start, int) or not isinstance(end, int) or not 0 <= start < end <= len(prompt):

@@ -522,7 +522,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     && d.ai_debug && d.ai_debug.current_prompt) {
                 sentBtn.textContent = 'Sent';
                 sentBtn.style.display = '';
-                window.PresendReview.showSent(sentPane, d.ai_debug.current_prompt, d.review, d.ai_debug.system_prompt);
+                window.PresendReview.showSent(sentPane, d.ai_debug.current_prompt, d.review, d.ai_debug.system_prompt,
+                    false, {check: d.sent_check, runId: d.run_db_id, csrf: CSRF_TOKEN});   // ADR-211
             }
             if (document.getElementById('tab-pane-sent')?.classList.contains('active')) {
                 window.switchScribeTab('output');

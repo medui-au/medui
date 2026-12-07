@@ -3,7 +3,7 @@ title: AI drafts and what is sent to the AI
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-06
+reviewed: 2026-12-07
 related: [ai-assistant, scribe, chatbots]
 ---
 
@@ -55,7 +55,8 @@ The tab shows exactly what will be sent; nothing has gone yet.
 
 ## The Sent tab {#sent}
 
-After a request has gone, **Sent to AI** shows what was sent, exactly as the AI received it,
+After a request has gone, **Sent to AI** (on the AI assistant; **Sent** on a chatbot reply and in
+the scribe) shows what was sent, exactly as the AI received it,
 with the **Instructions given to the AI** (the workflow's standing instructions) folded
 underneath. For a local model it shows the same, and says the model runs inside the practice, so
 nothing was sent outside it.

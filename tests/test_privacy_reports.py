@@ -4,7 +4,10 @@ from types import SimpleNamespace
 import pytest
 
 from app.services.pipeline.engine import _sent_check
-from app.services.privacy_reports_service import MAX_SPAN, may_report, span_problem
+import json
+from pathlib import Path
+
+from app.services.privacy_reports_service import MAX_SPAN, may_report, sent_options, span_problem
 
 PROMPT = 'Seen with [Redacted Patient: PT-0a1b2c3d] at Platypus Hearing Clinic today.'
 
@@ -58,3 +61,54 @@ def test_who_may_report():
     assert not may_report(run, SimpleNamespace(id=2, is_admin=False))
     assert may_report(run, SimpleNamespace(id=2, is_admin=True))
     assert not may_report(None, SimpleNamespace(id=1, is_admin=True))
+
+
+# ── ADR-211: the chatbots' and the scribe's Sent tabs pass the same options ──────
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _run(output, initiated_by_id=1, run_id=42):
+    return SimpleNamespace(id=run_id, initiated_by_id=initiated_by_id,
+                           output_json=json.dumps(output) if output is not None else None)
+
+
+def test_sent_options_for_a_stored_run():
+    pre = {'top_tier': None, 'detector_version': 'pattern-v31', 'lists': 'abcd', 'hits': []}
+    out = sent_options(_run({'precheck': pre}), SimpleNamespace(id=1, is_admin=False))
+    assert out == {'sent_check': {'top_tier': None, 'detector_version': 'pattern-v31',
+                                  'patient_identifiers': None, 'hits': []},
+                   'run_id': 42}
+
+
+def test_sent_options_no_run_id_for_someone_else():
+    out = sent_options(_run({'precheck': {'top_tier': None, 'hits': []}}), SimpleNamespace(id=2, is_admin=False))
+    assert 'run_id' not in out and out['sent_check'] is not None
+
+
+@pytest.mark.parametrize('output', [None, {}, {'precheck': {'error': 'x'}}, ['not', 'a', 'dict']])
+def test_sent_options_unchecked_run(output):
+    assert sent_options(_run(output), SimpleNamespace(id=1, is_admin=False))['sent_check'] is None
+
+
+def test_sent_options_bad_json():
+    run = SimpleNamespace(id=1, initiated_by_id=1, output_json='{not json')
+    assert sent_options(run, SimpleNamespace(id=1, is_admin=False))['sent_check'] is None
+
+
+@pytest.mark.parametrize('template', ['chatbot_panel.html', 'chatbot_generic_panel.html'])
+def test_chatbots_pass_the_check_and_run(template):
+    src = (ROOT / 'app/templates/clinical' / template).read_text()
+    assert '{check: d.sent_check, runId: d.run_db_id, csrf: CSRF}' in src
+    assert "/sent`).then(r => r.json()),\n                           null, null, {csrf:" in src
+
+
+def test_scribe_passes_the_check_and_run():
+    src = (ROOT / 'app/static/js/scribe.js').read_text()
+    assert '{check: d.sent_check, runId: d.run_db_id, csrf: CSRF_TOKEN}' in src
+
+
+def test_loaded_sent_tab_uses_the_routes_check_and_run():
+    src = (ROOT / 'app/static/js/presend_review.js').read_text()
+    assert '{check: d.sent_check, runId: d.run_id, csrf: opts.csrf}' in src
+    assert 'function attachSent(turnEl, text, review, system, opts)' in src
