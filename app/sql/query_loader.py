@@ -142,6 +142,12 @@ QUERY_REGISTRY: dict[str, str] = {
     'auth_get_provider_numbers':    'auth_get_provider_numbers.sql',
     # Practice (administrative / practice-centric queries)
     'practice_reminders_due':       'practice_reminders_due.sql',
+    # Full Patient File Search (ADR-212)
+    'file_search_visits':           'file_search_visits.sql',
+    'file_search_reports':          'file_search_reports.sql',
+    'file_search_scans':            'file_search_scans.sql',
+    'file_search_letters':          'file_search_letters.sql',
+    'file_search_structured':       'file_search_structured.sql',
     # Setup: is the BP login read-only? (ADR-139)
     'bp_login_server_perms':        'bp_login_server_perms.sql',
     'bp_login_databases':           'bp_login_databases.sql',

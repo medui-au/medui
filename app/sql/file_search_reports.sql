@@ -1,0 +1,28 @@
+-- Full Patient File Search (ADR-212): a patient's live reports, filed (INVESTIGATIONS) and inbox
+-- (INCOMINGREPORTS), with their RTF text (zipped or plain). Confidential reports (flag 1) come back without
+-- text, to be counted only. HasPages: BP also keeps the report as a document (PDF/image).
+-- CONFIDENTIALFLAG = 2 (30% of filed results, mostly imported) is not treated as confidential.
+-- Params: INTERNALID, INTERNALID.
+SELECT 'investigation' AS Source, i.REPORTID,
+       CONVERT(VARCHAR(10), COALESCE(i.COLLECTIONDATE, i.REPORTDATE), 120) AS ItemDate,
+       TRIM(i.TESTNAME) AS TestName, TRIM(i.PROVIDERNAME) AS ProviderName,
+       CASE WHEN i.CONFIDENTIALFLAG = 1 THEN 1 ELSE 0 END AS Confidential,
+       CASE WHEN ISNULL(i.CONFIDENTIALFLAG, 0) <> 1 THEN i.COMMENT END AS Comment,
+       CASE WHEN ISNULL(i.CONFIDENTIALFLAG, 0) <> 1 THEN i.REPORTHEADER END AS ReportHeader,
+       CASE WHEN ISNULL(i.CONFIDENTIALFLAG, 0) <> 1 THEN i.REPORTBODY END AS ReportBody,
+       CASE WHEN EXISTS (SELECT 1 FROM INVESTIGATIONPAGES ip WHERE ip.REPORTID = i.REPORTID)
+            THEN 1 ELSE 0 END AS HasPages
+FROM INVESTIGATIONS i
+WHERE i.InternalId = ? AND i.RECORDSTATUS > 0
+UNION ALL
+SELECT 'inbox' AS Source, ir.REPORTID,
+       CONVERT(VARCHAR(10), COALESCE(ir.COLLECTIONDATE, ir.REPORTDATE), 120) AS ItemDate,
+       TRIM(ir.TESTNAME) AS TestName, TRIM(ir.PROVIDERNAME) AS ProviderName,
+       CASE WHEN ir.CONFIDENTIALFLAG = 1 OR ir.CONFIDENTIAL = 1 THEN 1 ELSE 0 END,
+       CASE WHEN ISNULL(ir.CONFIDENTIALFLAG, 0) <> 1 AND ISNULL(ir.CONFIDENTIAL, 0) <> 1 THEN ir.COMMENT END,
+       CASE WHEN ISNULL(ir.CONFIDENTIALFLAG, 0) <> 1 AND ISNULL(ir.CONFIDENTIAL, 0) <> 1 THEN CAST(ir.REPORTHEADER AS VARCHAR(MAX)) END,
+       CASE WHEN ISNULL(ir.CONFIDENTIALFLAG, 0) <> 1 AND ISNULL(ir.CONFIDENTIAL, 0) <> 1 THEN CAST(ir.REPORTBODY AS VARCHAR(MAX)) END,
+       0 AS HasPages
+FROM INCOMINGREPORTS ir
+WHERE ir.InternalId = ? AND ir.RECORDSTATUS > 0
+ORDER BY ItemDate DESC, REPORTID DESC

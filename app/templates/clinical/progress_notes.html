@@ -302,5 +302,12 @@ function scrollToNote(index) {
   card.style.outline = '2px solid var(--accent)';
   setTimeout(() => { card.style.outline = ''; }, 1500);
 }
+
+// Opened from File Search (ADR-212) with ?q=: start with the notes filtered to that search.
+(function () {
+  const q = new URLSearchParams(location.search).get('q');
+  const box = document.getElementById('pn-search');
+  if (q && box) { box.value = q; applySearch(q); }
+})();
 </script>
 {% endblock %}

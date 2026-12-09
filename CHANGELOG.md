@@ -3,6 +3,32 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.72.0 — public pre-release (December 2026)
+
+**Upgrade from 0.71.1**: `./upgrade.sh` (it rebuilds MedUI's image, which adds the `rapidfuzz`
+library, MIT licence). No database change. Nothing to set.
+
+- **New: File Search** (Patient Data → 🔎 File Search), for doctors and administrators. It looks
+  for words everywhere in one patient's file: progress notes, results, letters out, incoming
+  documents (their text from the document store, and their summaries), past history, allergies,
+  medicines, prescribing history, immunisations, appointments and the other records in Best
+  Practice, and MedUI's scribe transcripts, care plans, chatbot conversations and AI outputs.
+  It only reads, and it uses no AI.
+- **Search terms:** spaces and commas separate terms; "quotes" make an exact phrase. **Any**
+  (the default) lists items with at least one term, those with more terms first; **All** needs
+  every term. **Synonyms** (on with Any, off with All) adds the clinical synonym groups
+  (`heart failure` also finds CCF). **Close spellings** find typing slips both ways (`metfromin`
+  finds metformin; `diabetes` finds a mistyped "diabeties"). Every term searched is listed.
+- **What to search in:** **Notes** (progress notes, transcripts) and **History** (everything
+  else) are ticked to start with; **AI Generated** (chatbot conversations, AI outputs) isn't.
+- **Results:** a timeline with a row per kind of record, then the items by best match, date or
+  source, each with the words around the match, how it matched, **Show all** and **Open ↗**.
+  A document found in its text, summary and listing is shown once.
+- **What was searched:** each source with how many items were searched, and why any weren't:
+  confidential items (left out and counted), documents the document store hasn't read yet (with
+  **Read them now**), or a store, OCR or local AI that this installation doesn't have. The
+  search never sends anything to a cloud service.
+
 ## 0.71.1 — public pre-release (December 2026)
 
 **Upgrade from 0.71.0**: `./upgrade.sh`. Nothing to set.

@@ -44,6 +44,9 @@
                 <li><a class="dropdown-item" href="{{ url_for('clinical.pathatom_dashboard', patient_id=_pid) }}">Atomized Pathology</a></li>
                 <li><button type="button" class="dropdown-item" style="background:none; border:none; width:100%; text-align:left; cursor:pointer; font:inherit;"
                             onclick="openResultsRollupModal({{ _pid }})">📄 Results Rollup</button></li>
+                {% if current_user.is_admin or current_user.has_level(5) %}
+                <li><a class="dropdown-item" href="{{ url_for('file_search.page', patient_id=_pid) }}">🔎 File Search</a></li>
+                {% endif %}
                 <li class="dropdown-divider"></li>
                 {% if config.AI_ENABLED and current_user.can_use_ai %}
                 <li><a class="dropdown-item" href="{{ url_for('clinical.ai_panel', patient_id=_pid) }}">🤖 AI Assistant</a></li>

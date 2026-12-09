@@ -1,6 +1,6 @@
 # Release status
 
-**Version 0.71.1, public pre-release (December 2026).** Synced with the upstream MedUI application, with
+**Version 0.72.0, public pre-release (December 2026).** Synced with the upstream MedUI application, with
 the redaction core 0.2.22. Scope: a new practice installation, not migration of existing MedUI data.
 MedUI is public at [github.com/medui-au/medui](https://github.com/medui-au/medui), with its demo
 data at [medui-au/medui_demodata](https://github.com/medui-au/medui_demodata) and the redaction core
@@ -50,6 +50,9 @@ before version 1.0.
   (**Admin → Flagged AI Requests**).
 - Governance: a usage record (Application Usage, My Usage) and a privacy review of what was
   sent.
+- File Search (doctors and administrators): one patient's whole file, in Best Practice and in
+  MedUI, searched by matching words with synonyms and close spellings, no AI. Every search says
+  what it could and couldn't search, and why.
 
 **Intended purpose and documentation**
 - The [AI information sheet](ai-information-sheet.md): every shipped AI function, its purpose, what

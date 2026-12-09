@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% block title %}File Search — {{ patient.get('SURNAME','') | upper }}, {{ patient.get('FIRSTNAME','') }} — {{ app_name }}{% endblock %}
+
+{% block head %}
+<style>
+.fs-top { display:flex; gap:0.4rem 0.9rem; align-items:center; flex-wrap:wrap; margin:0 0 0.5rem;
+  font-size:var(--text-sm); }
+.fs-top h2 { margin-right:0.4rem; }
+.fs-top label { white-space:nowrap; cursor:pointer; }
+.fs-sep { width:1px; align-self:stretch; background:var(--border-color); }
+.fs-bar { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-bottom:0.6rem; }
+.fs-bar input[type=search] { flex:1; min-width:16rem; padding:0.45rem 0.6rem; border:1px solid var(--border-color);
+  border-radius:var(--radius); background:var(--bg-primary); color:var(--text-primary); font-size:var(--text-base); }
+.fs-head { font-size:var(--text-sm); color:var(--text-secondary); margin:0.2rem 0 0.5rem; }
+.fs-chip { display:inline-block; font-size:var(--text-xs); padding:0.05rem 0.45rem; border-radius:var(--radius-sm);
+  background:var(--bg-tertiary); color:var(--text-secondary); white-space:nowrap; margin-right:0.2rem; }
+.fs-chip.exact { background:var(--success-light); color:var(--success); }
+.fs-chip.synonym { background:var(--accent-light); color:var(--accent); }
+.fs-chip.all_words { background:var(--warning-light); color:var(--warning); }
+.fs-chip.ai { background:var(--info-light); color:var(--info); }
+.fs-chip.close { background:var(--bg-tertiary); color:var(--accent); border:1px dashed var(--accent); }
+.fs-chip.some { background:var(--bg-tertiary); color:var(--text-secondary); }
+.fs-mode { display:inline-flex; border:1px solid var(--border-color); border-radius:var(--radius); overflow:hidden; font-size:var(--text-sm); }
+.fs-mode label { padding:0.3rem 0.65rem; cursor:pointer; color:var(--text-secondary); }
+.fs-mode input { position:absolute; opacity:0; pointer-events:none; }
+.fs-mode label:has(input:checked) { background:var(--accent); color:#fff; }
+.fs-mode label:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px; }
+.fs-terms { margin-top:0.25rem; }
+.fs-terms .own { font-weight:600; color:var(--text-primary); }
+.fs-terms .syn { font-style:italic; }
+.fs-cov { background:var(--bg-secondary); border-radius:var(--radius); padding:0.45rem 0.7rem; font-size:var(--text-sm); margin-bottom:0.6rem; }
+.fs-cov summary { cursor:pointer; }
+.fs-cov table { width:100%; border-collapse:collapse; margin-top:0.4rem; }
+.fs-cov td { padding:0.15rem 0.4rem; vertical-align:top; border-top:1px solid var(--border-subtle); }
+.fs-cov td.n { text-align:right; white-space:nowrap; }
+.fs-gap { color:var(--warning); }
+.fs-views a { font-size:var(--text-sm); padding:0.2rem 0.6rem; border-radius:var(--radius); text-decoration:none; color:var(--text-secondary); }
+.fs-views a.on { background:var(--bg-tertiary); color:var(--text-primary); }
+.fs-row { display:grid; grid-template-columns:7.5rem minmax(0,1fr); gap:0.75rem; padding:0.55rem 0; border-top:1px solid var(--border-subtle); }
+.fs-row.dim { display:none; }
+.fs-row .when { font-size:var(--text-xs); color:var(--text-secondary); }
+.fs-row .title { font-size:var(--text-sm); font-weight:600; }
+.fs-row .snip { font-size:var(--text-sm); line-height:1.45; margin:0.15rem 0; }
+.fs-row mark { background:#fde68a; color:inherit; padding:0 1px; border-radius:2px; }
+[data-theme="dark"] .fs-row mark { background:#92400e; }
+.fs-row .meta { display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap; font-size:var(--text-xs); color:var(--text-muted); }
+.fs-row details pre { white-space:pre-wrap; font-family:inherit; font-size:var(--text-sm); max-height:24rem; overflow:auto;
+  background:var(--bg-secondary); padding:0.5rem; border-radius:var(--radius); margin:0.3rem 0 0; }
+.fs-group { font-size:var(--text-sm); font-weight:600; margin:0.9rem 0 0.1rem; }
+.fs-year { font-size:var(--text-xs); color:var(--text-muted); margin-top:0.6rem; }
+#fs-timeline text { font-size:11px; fill:var(--text-secondary); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="workspace">
+  <aside class="workspace-sidebar">
+    <div class="card" style="padding:0.6rem;">
+      {% include 'clinical/_demographics.html' %}
+    </div>
+    {% include 'clinical/_patient_tools.html' %}
+  </aside>
+
+  <section class="workspace-main">
+    <form method="get" action="{{ url_for('file_search.page', patient_id=patient.patient_id) }}">
+      <div class="fs-top">
+        <h2 style="margin:0;">File Search{{ help('file-search.searching') }}</h2>
+        <span class="fs-mode" role="radiogroup" aria-label="Items must contain"
+              title="Any: items with at least one of the terms. All: items with every term.">
+          <label><input type="radio" name="mode" value="any" {% if mode == 'any' %}checked{% endif %}> Any</label>
+          <label><input type="radio" name="mode" value="all" {% if mode == 'all' %}checked{% endif %}> All</label>
+        </span>
+        <input type="hidden" name="syn" value="0">
+        <label title="Also search for the other words in a term's synonym group">
+          <input type="checkbox" name="syn" value="1" id="fs-syn" {% if synonyms %}checked{% endif %}> Synonyms</label>
+        <span class="fs-sep" aria-hidden="true"></span>
+        <input type="hidden" name="inc" value="_">
+        {% for key, label in category_labels %}
+        <label title="{{ {'notes': 'Progress notes and scribe transcripts',
+                          'history': 'Everything else in the file: results, letters, documents and their summaries, history, medicines and other records',
+                          'ai': 'Chatbot conversations and AI outputs'}[key] }}">
+          <input type="checkbox" name="inc" value="{{ key }}" {% if key in categories %}checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+      </div>
+      <div class="fs-bar">
+        <input type="search" name="q" value="{{ q }}" placeholder="metformin renal &quot;hearing impaired&quot;"
+               autofocus aria-label="Search this patient's file" maxlength="200">
+        <input type="hidden" name="view" value="{{ view }}">
+        <button class="btn btn-primary btn-sm" type="submit">Search</button>
+      </div>
+    </form>
+
+    {% if not q %}
+      <p class="fs-head">Searches this patient's whole file: progress notes, results, letters, documents
+        and their summaries, history, medicines, other records, and MedUI's chats, transcripts, care
+        plans and AI outputs. Every search says what it could and couldn't search.</p>
+    {% elif not categories %}
+      <p class="fs-head">Tick at least one of Notes, History or AI Generated.</p>
+    {% elif result is none %}
+      <p class="fs-head">Type a word or phrase to search for.</p>
+    {% else %}
+      {% set cov = result.coverage %}
+
+      {# ── Headline ─────────────────────────────────────────────────── #}
+      <div class="fs-head">
+        {% if result.hits %}
+          <strong>{{ result.hits|length }}</strong> item{{ 's' if result.hits|length != 1 }} with
+          {{ result.match_count }} match{{ 'es' if result.match_count != 1 }}
+          {% if result.first %} · first {{ result.first.item.when.strftime('%d %b %Y') }} ({{ result.first.item.kind|lower }}){% endif %}
+          {% if result.latest %} · latest {{ result.latest.item.when.strftime('%d %b %Y') }} ({{ result.latest.item.kind|lower }}){% endif %}
+        {% else %}
+          <strong>No matches</strong> in {{ cov.searched }} item{{ 's' if cov.searched != 1 }} searched{% if cov.not_searched %}. {{ cov.not_searched }} could not be searched, listed below{% endif %}.
+        {% endif %}
+        {% set qy = result.query %}
+        <div class="fs-terms">Searched for {{ 'any' if qy.mode == 'any' else 'all' }} of:
+          {% for t, is_syn in qy.terms %}<span class="{{ 'syn' if is_syn else 'own' }}">{{ t }}</span>{{ ', ' if not loop.last }}{% endfor %}
+          {%- if qy.use_synonyms and qy.synonyms %} <span style="color:var(--text-muted);">(synonyms in italics)</span>{% endif %}
+          {%- if qy.close_spellings %}<div>Close spellings found in the file:
+            {% for t, words in qy.close_spellings %}{{ words|join(', ') }} <span style="color:var(--text-muted);">(for {{ t }})</span>{{ '; ' if not loop.last }}{% endfor %}</div>{% endif %}
+          {%- if qy.dropped %} <span class="fs-gap">· {{ qy.dropped }} more term{{ 's' if qy.dropped != 1 }} ignored (12 at most)</span>{% endif %}
+        </div>
+      </div>
+
+      {# ── What was searched ────────────────────────────────────────── #}
+      <details class="fs-cov" {% if not result.hits %}open{% endif %}>
+        <summary>What was searched: {{ cov.searched }} of {{ cov.total }} items
+          {%- if cov.not_searched %} · <span class="fs-gap">{{ cov.not_searched }} not searched</span>{% endif %}
+          {%- if cov.left_out %} · not ticked: {{ cov.left_out.keys()|join(', ') }}{% endif %}
+          · {{ (result.ms / 1000)|round(1) }} s{{ help('file-search.what-was-searched') }}</summary>
+        <table>
+          {% for key, s in cov.sources.items() %}{% if s.total or s.note %}
+          <tr>
+            <td>{{ s.label }}</td>
+            <td class="n">{{ s.searched }} of {{ s.total }}</td>
+            <td>
+              {% for reason, n in s.gaps.items() %}<div class="fs-gap">{{ n }} {{ reason }}</div>{% endfor %}
+              {% if s.note %}<div style="color:var(--text-muted);">{{ s.note }}</div>{% endif %}
+            </td>
+          </tr>
+          {% endif %}{% endfor %}
+          <tr>
+            <td>Ways of matching</td>
+            <td colspan="2">
+              {% for name, used, why in result.caps.methods %}
+                {% if used %}<span class="fs-chip exact">{{ name }}{% if name == 'synonyms' and not synonyms %} (off){% endif %}</span>
+                {% else %}<span class="fs-chip" title="{{ why }}">{{ name }}: {{ why }}</span>{% endif %}
+              {% endfor %}
+            </td>
+          </tr>
+          {% if cov.left_out %}
+          <tr>
+            <td>Not ticked</td>
+            <td colspan="2" style="color:var(--text-muted);">
+              {% for label, n in cov.left_out.items() %}{{ label }} ({{ n }} item{{ 's' if n != 1 }}){{ ', ' if not loop.last }}{% endfor %}
+              — tick {{ 'it' if cov.left_out|length == 1 else 'them' }} above to include.</td>
+          </tr>
+          {% endif %}
+          <tr>
+            <td>Left out on purpose</td>
+            <td colspan="2" style="color:var(--text-muted);">Records BP marks deleted or replaced; billing,
+              claims and audit records.</td>
+          </tr>
+        </table>
+        {% if cov.can_read_now %}
+        <form method="post" action="{{ url_for('file_search.read_now', patient_id=patient.patient_id) }}" style="margin-top:0.4rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="view" value="{{ view }}">
+          <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="syn" value="{{ 1 if synonyms else 0 }}">
+          {% for c in categories %}<input type="hidden" name="inc" value="{{ c }}">{% endfor %}
+          <button class="btn btn-secondary btn-sm" type="submit">Read them now ({{ cov.unread_documents }})</button>
+          <span style="color:var(--text-muted);">Queues the unread documents for the document store; search again once they're read.</span>
+        </form>
+        {% endif %}
+      </details>
+
+      {% if result.hits %}
+      {# ── Timeline ─────────────────────────────────────────────────── #}
+      {% if timeline %}
+      <svg id="fs-timeline" width="100%" height="{{ 22 + result.lanes|length * 18 }}" role="img"
+           aria-label="Where the matches fall in the patient's years, by source"></svg>
+      <div style="font-size:var(--text-xs); color:var(--text-muted); margin:-0.2rem 0 0.4rem;">
+        Click a year to show only that year; click it again to show all.
+        {% if timeline.unread %}Shaded years have documents not read yet.{% endif %}
+        <span id="fs-filter-note"></span>
+      </div>
+      {% endif %}
+
+      {# ── Views ────────────────────────────────────────────────────── #}
+      <div class="fs-views" style="margin:0.3rem 0;">
+        <span style="font-size:var(--text-sm); color:var(--text-secondary);">Show by</span>
+        {% for v, label in [('best','Best match'), ('date','Date'), ('source','Source')] %}
+          <a class="{{ 'on' if v == view }}" href="{{ url_for('file_search.page', patient_id=patient.patient_id, q=q, view=v, mode=mode, syn=1 if synonyms else 0, inc=['_'] + categories|sort) }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+
+      {# ── Results ──────────────────────────────────────────────────── #}
+      <div id="fs-list">
+        {% set ns = namespace(group=None, year=None) %}
+        {% for h in hits %}
+          {% if view == 'source' and h.item.lane != ns.group %}
+            {% set ns.group = h.item.lane %}
+            <div class="fs-group">{{ dict(result.lanes)[h.item.lane] }}</div>
+          {% elif view == 'date' %}
+            {% set y = h.item.when.year if h.item.when else 'Undated' %}
+            {% if y != ns.year %}{% set ns.year = y %}<div class="fs-year">{{ y }}</div>{% endif %}
+          {% endif %}
+          <div class="fs-row" data-year="{{ h.item.when.year if h.item.when else '' }}" id="fs-hit-{{ loop.index0 }}">
+            <div class="when">
+              {{ h.item.when.strftime('%d %b %Y') if h.item.when else 'Undated' }}
+              <div style="margin-top:0.15rem;">{{ h.item.kind }}</div>
+              {% if h.item.who %}<div style="color:var(--text-muted);">{{ h.item.who }}</div>{% endif %}
+            </div>
+            <div>
+              <div class="title">{{ h.item.title }}</div>
+              <div class="snip">{% for p, hit in h.parts %}{% if hit %}<mark>{{ p }}</mark>{% else %}{{ p }}{% endif %}{% endfor %}</div>
+              <div class="meta">
+                {% if h.kind == 'exact' %}<span class="fs-chip exact">{{ 'Exact' if h.total == 1 else 'All, as typed' }}</span>
+                {% elif h.kind == 'synonym' %}<span class="fs-chip synonym">Synonym: {{ h.term }}</span>
+                {% elif h.kind == 'close' %}<span class="fs-chip close">Close spelling: {{ h.term }}</span>
+                {% elif h.kind == 'all_words' %}<span class="fs-chip all_words">All the terms</span>
+                {% else %}<span class="fs-chip some">{{ h.found }} of {{ h.total }}: {{ h.term }}</span>{% endif %}
+                {% for c in h.item.chips %}<span class="fs-chip {{ 'ai' if c == 'AI-written' }}">{{ c }}</span>{% endfor %}
+                {% if h.also %}<span>also in {{ h.also|join(', ') }}</span>{% endif %}
+                {% if h.count > 1 %}<span>{{ h.count }} matches</span>{% endif %}
+                <span style="flex:1"></span>
+                {% if h.item.open %}<a href="{{ url_for(h.item.open[0], **h.item.open[1]) }}{% if h.item.open[0] == 'clinical.progress_notes' %}?q={{ result.query.first_text|urlencode }}{% endif %}" target="_blank" rel="noopener">Open ↗</a>{% endif %}
+              </div>
+              <details><summary style="font-size:var(--text-xs); cursor:pointer; color:var(--text-muted);">Show all</summary>
+                <pre>{% for p, hit in h.full %}{% if hit %}<mark>{{ p }}</mark>{% else %}{{ p }}{% endif %}{% endfor %}</pre>
+              </details>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>
+
+{% if timeline %}
+<script>
+(function () {
+  const T = {{ timeline|tojson }};
+  const LANES = {{ result.lanes|tojson }};
+  const svg = document.getElementById('fs-timeline');
+  if (!svg) return;
+  const used = LANES.filter(l => T.dots.some(d => d.lane === l[0]));
+  const W = svg.clientWidth || 800, x0 = 110, x1 = W - 10, y1 = T.y1 + 1;
+  const X = y => x0 + (y - T.y0) / Math.max(1, (y1 - T.y0)) * (x1 - x0);
+  const ns = 'http://www.w3.org/2000/svg';
+  svg.setAttribute('height', 26 + used.length * 18);
+  const el = (n, a, t) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); if (t) e.textContent = t; svg.appendChild(e); return e; };
+  const H = used.length * 18;
+  for (const [y, n] of Object.entries(T.unread)) {
+    el('rect', {x: X(+y), y: 2, width: X(+y + 1) - X(+y), height: H, fill: 'var(--warning-light)'}).appendChild(
+      Object.assign(document.createElementNS(ns, 'title'), {textContent: n + ' document(s) from ' + y + ' not read yet'}));
+  }
+  used.forEach((l, i) => {
+    const y = 12 + i * 18;
+    el('text', {x: 0, y: y + 4}, l[1]);
+    el('line', {x1: x0, x2: x1, y1: y, y2: y, stroke: 'var(--border-color)'});
+  });
+  const span = y1 - T.y0, step = span > 24 ? 5 : span > 10 ? 2 : 1;
+  for (let y = T.y0; y <= T.y1; y++) {
+    if ((y - T.y0) % step === 0) el('text', {x: X(y) + 2, y: H + 18}, y);
+    const band = el('rect', {x: X(y), y: 0, width: X(y + 1) - X(y), height: H + 6, fill: 'transparent', style: 'cursor:pointer'});
+    band.dataset.year = y;
+    band.appendChild(Object.assign(document.createElementNS(ns, 'title'), {textContent: y + ': ' + (T.counts[y] || 0) + ' item(s)'}));
+  }
+  T.dots.forEach(d => {
+    const i = used.findIndex(l => l[0] === d.lane);
+    const c = el('circle', {cx: X(d.y), cy: 12 + i * 18, r: d.exact ? 5 : 3.5,
+      fill: d.exact ? 'var(--accent)' : 'var(--accent-muted)', style: 'cursor:pointer'});
+    c.addEventListener('click', ev => { ev.stopPropagation(); const row = document.getElementById('fs-hit-' + d.i);
+      if (row) { row.scrollIntoView({behavior: 'smooth', block: 'center'}); row.style.background = 'var(--accent-light)';
+        setTimeout(() => row.style.background = '', 1500); } });
+  });
+  let only = null;
+  svg.addEventListener('click', ev => {
+    const y = ev.target.dataset && ev.target.dataset.year;
+    if (!y) return;
+    only = (only === y) ? null : y;
+    document.querySelectorAll('.fs-row').forEach(r => r.classList.toggle('dim', !!only && r.dataset.year !== only));
+    document.getElementById('fs-filter-note').textContent = only ? ' Showing ' + only + ' only.' : '';
+  });
+})();
+</script>
+{% endif %}
+<script>
+// Any starts with synonyms on, All with them off; the user can still change the box.
+document.querySelectorAll('.fs-mode input').forEach(r => r.addEventListener('change', () => {
+  const box = document.getElementById('fs-syn');
+  if (box && r.checked) box.checked = (r.value === 'any');
+}));
+</script>
+{% endblock %}

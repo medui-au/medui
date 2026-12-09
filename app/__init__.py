@@ -75,6 +75,7 @@ def _register_blueprints(app: Flask) -> None:
     from app.blueprints.careplan import bp as careplan_bp
     from app.blueprints.protocols import bp as protocols_bp
     from app.blueprints.gpccmp import bp as gpccmp_bp
+    from app.blueprints.file_search import bp as file_search_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix='/auth')
@@ -100,6 +101,7 @@ def _register_blueprints(app: Flask) -> None:
     app.register_blueprint(careplan_bp, url_prefix='/careplan')
     app.register_blueprint(protocols_bp, url_prefix='/admin/protocols')
     app.register_blueprint(gpccmp_bp, url_prefix='/gpccmp')
+    app.register_blueprint(file_search_bp, url_prefix='/clinical/file-search')
 
 
 def _register_commands(app: Flask) -> None:
