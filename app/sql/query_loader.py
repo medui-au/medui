@@ -148,6 +148,7 @@ QUERY_REGISTRY: dict[str, str] = {
     'file_search_scans':            'file_search_scans.sql',
     'file_search_letters':          'file_search_letters.sql',
     'file_search_structured':       'file_search_structured.sql',
+    'file_search_prescribing':      'file_search_prescribing.sql',
     # Setup: is the BP login read-only? (ADR-139)
     'bp_login_server_perms':        'bp_login_server_perms.sql',
     'bp_login_databases':           'bp_login_databases.sql',

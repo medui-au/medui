@@ -3,6 +3,20 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.72.1 — public pre-release (December 2026)
+
+**Upgrade from 0.72.0**: `./upgrade.sh`. No database change. Nothing to set.
+
+- **Fixed: File Search failed on a demo installation** ("Invalid column name 'EXAM'"), because
+  the demo data has only the Best Practice columns MedUI read when it was made. A part of the
+  search whose Best Practice table or column is missing is now skipped, and **What was searched**
+  says "Not searched: this BP database doesn't have what it needs"; the rest of the file is still
+  searched. With the demo data, everything is searched except prescribing history.
+- Progress notes no longer read BP's old examination field (VISITS.EXAM): in the practice records
+  checked it held layout characters only, never words.
+- Prescribing history is now its own query, so a missing prescribing table leaves the rest of
+  the record searched. Results on a full Best Practice database are unchanged.
+
 ## 0.72.0 — public pre-release (December 2026)
 
 **Upgrade from 0.71.1**: `./upgrade.sh` (it rebuilds MedUI's image, which adds the `rapidfuzz`

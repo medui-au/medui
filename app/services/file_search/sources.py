@@ -202,6 +202,23 @@ def _user_names(ids) -> dict[int, str]:
 
 # ── BP ────────────────────────────────────────────────────────────────────────
 
+NOT_IN_THIS_BP = 'Not searched: this BP database doesn\'t have what it needs.'
+
+
+def _bp_rows(fetch, patient_id: int, sc) -> list[dict]:
+    """One BP source's rows; none, with a note, when this BP database lacks a table or column it
+    reads (the demo data). On a full BP this is the plain query: nothing is checked beforehand.
+    sc: the SourceCount for the note, or a function giving it (made only when needed)."""
+    from app.repositories.file_search_repository import NotInThisBP
+    try:
+        return fetch(patient_id)
+    except NotInThisBP as exc:
+        current_app.logger.warning('file_search: %s skipped: not in this BP database (%s)',
+                                   exc.args[0], exc.__cause__)
+        (sc() if callable(sc) else sc).note = NOT_IN_THIS_BP
+        return []
+
+
 def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
     """Progress notes, results, the listing of documents in and letters out, and the rest of the
     record. Returns (items, documents) where documents = {'scan': [...], 'letter': [...],
@@ -210,13 +227,13 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
 
     # Progress notes
     sc = cov.source('notes', 'Progress notes')
-    for r in bp.visits(patient_id):
+    for r in _bp_rows(bp.visits, patient_id, sc):
         sc.total += 1
         if r.get('Confidential'):
             sc.gap('confidential in BP')
             continue
         text = _join(r.get('Reason') and f"Reason: {r['Reason']}", _rtf(r.get('History')),
-                     _rtf(r.get('Exam')), _rtf(r.get('VisitNotes')))
+                     _rtf(r.get('VisitNotes')))
         sc.searched += 1
         items.append(Item('notes', 'Progress note', f"visit:{r['VISITID']}", _d(r.get('ItemDate')),
                           r.get('Reason') or 'Progress note', text, who=r.get('DrName') or '',
@@ -225,7 +242,7 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
     # Results: the RTF BP holds; reports kept only as a document come from the store.
     sc = cov.source('results', 'Results')
     docs: dict[str, list] = {'scan': [], 'letter': [], 'investigation': [], 'inbox': []}
-    for r in bp.reports(patient_id):
+    for r in _bp_rows(bp.reports, patient_id, sc):
         sc.total += 1
         if r.get('Confidential'):
             sc.gap('confidential in BP')
@@ -248,7 +265,7 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
 
     # Documents in: BP's listing is always searched; the content comes from the store.
     sc = cov.source('scans', 'Documents in')
-    for r in bp.scans(patient_id):
+    for r in _bp_rows(bp.scans, patient_id, sc):
         sc.total += 1
         did = int(r['DOCUMENTID'])
         if r.get('Confidential'):
@@ -267,7 +284,7 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
 
     # Letters out: listing searched; content from the store, else read from BP now.
     sc = cov.source('letters', 'Letters out')
-    for r in bp.letters(patient_id):
+    for r in _bp_rows(bp.letters, patient_id, sc):
         sc.total += 1
         rid = int(r['RECORDID'])
         if r.get('Confidential'):
@@ -281,8 +298,10 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
         items.append(item)                          # its listing is always searched
         docs['letter'].append(item)
 
-    # Everything else.
-    for r in bp.structured(patient_id):
+    # Everything else; prescribing history is its own query (its tables can be missing).
+    rows = _bp_rows(bp.structured, patient_id, lambda: cov.source('bp:structured', 'Rest of the record'))
+    rows += _bp_rows(bp.prescribing, patient_id, lambda: cov.source('bp:Prescribed', 'Prescribed'))
+    for r in rows:
         lane, kind = r['Lane'], r['Kind']
         sc = cov.source(f'bp:{kind}', kind)
         sc.total += 1

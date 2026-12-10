@@ -2,7 +2,7 @@
 title: Searching a patient's whole file
 area: Patients
 roles: [doctor, admin]
-reviewed: 2026-12-09
+reviewed: 2026-12-10
 related: [patient-record]
 ---
 
@@ -95,6 +95,9 @@ open it for each kind of record, how many of its items were searched, and why an
 - **confidential in BP:** records Best Practice marks confidential are never searched; they are
   counted so you know they're there.
 - **a photo:** clinical images have no text; their listing is searched.
+- **Not searched: this BP database doesn't have what it needs:** this Best Practice database lacks
+  a table or column that part of the search reads (seen with the demo data). The rest of the file
+  is still searched.
 
 Outgoing letters that the document store hasn't read are read from Best Practice during the search
 (and not kept). Records BP marks as deleted or replaced, and billing, claims and audit records, are

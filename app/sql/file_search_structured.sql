@@ -2,6 +2,8 @@
 -- Lane, Kind, ItemKey, ItemDate (yyyy-mm-dd), Title, B1..B3 (text parts, joined in Python).
 -- Current rows only (RECORDSTATUS = 1). Billing, claims, audit and identifiers are left out on
 -- purpose. Params: INTERNALID, repeated once per part (see file_search_repository.STRUCTURED_PARAMS).
+-- Prescribing history is file_search_prescribing.sql: its tables can be missing (the demo data),
+-- and one missing table would stop this whole statement.
 
 -- Past history
 SELECT 'history' AS Lane, 'Past history' AS Kind, CAST(RECORDID AS VARCHAR(20)) AS ItemKey,
@@ -52,15 +54,6 @@ UNION ALL -- Current and recent medicines
 SELECT 'meds', 'Medicine', CAST(RECORDID AS VARCHAR(20)), CONVERT(VARCHAR(10), COALESCE(LASTDATE, FIRSTDATE, CREATED), 120),
        TRIM(DRUGNAME), TRIM(CONCAT(TRIM(DOSE), ' ', INSTRUCTIONS)), INDICATION, COMMENT
 FROM CURRENTRX WHERE INTERNALID = ? AND RECORDSTATUS = 1
-
-UNION ALL -- Prescribing history: one row per product (how often, first and last)
-SELECT 'meds', 'Prescribed', 'rx:' + LEFT(TRIM(si.PRODUCTNAME), 80), CONVERT(VARCHAR(10), MAX(p.SCRIPTDATE), 120),
-       TRIM(si.PRODUCTNAME),
-       CONCAT('Prescribed ', COUNT(*), ' times, first ', CONVERT(VARCHAR(10), MIN(p.SCRIPTDATE), 103)),
-       MAX(si.INSTRUCTIONS), NULL
-FROM SCRIPTITEMS si JOIN PRESCRIPTIONS p ON p.SCRIPTID = si.SCRIPTID
-WHERE si.INTERNALID = ? AND si.RECORDSTATUS = 1 AND p.RECORDSTATUS = 1
-GROUP BY TRIM(si.PRODUCTNAME)
 
 UNION ALL -- Immunisations
 SELECT 'other', 'Immunisation', CAST(RECORDID AS VARCHAR(20)), CONVERT(VARCHAR(10), GIVENDATE, 120),

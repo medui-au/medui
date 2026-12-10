@@ -163,9 +163,9 @@ class FakeBP:
     def visits(self, pid):
         return [
             {'VISITID': 1, 'ItemDate': '2024-05-01', 'DrName': 'Dr Invented', 'Confidential': 0,
-             'History': None, 'Exam': None, 'VisitNotes': RTF, 'Reason': 'Review'},
+             'History': None, 'VisitNotes': RTF, 'Reason': 'Review'},
             {'VISITID': 2, 'ItemDate': '2024-06-01', 'DrName': 'Dr Invented', 'Confidential': 1,
-             'History': None, 'Exam': None, 'VisitNotes': None, 'Reason': None},
+             'History': None, 'VisitNotes': None, 'Reason': None},
         ]
 
     def reports(self, pid):
@@ -204,6 +204,11 @@ class FakeBP:
     def structured(self, pid):
         return [{'Lane': 'history', 'Kind': 'Past history', 'ItemKey': '5', 'ItemDate': '2015-03-12',
                  'Title': 'Congestive cardiac failure', 'B1': None, 'B2': None, 'B3': None}]
+
+    def prescribing(self, pid):
+        return [{'Lane': 'meds', 'Kind': 'Prescribed', 'ItemKey': 'rx:Frusemide 40mg', 'ItemDate': '2024-02-01',
+                 'Title': 'Frusemide 40mg', 'B1': 'Prescribed 3 times, first 01/01/2023', 'B2': 'One daily',
+                 'B3': None}]
 
 
 class FakeReader:
@@ -266,6 +271,73 @@ def test_every_item_is_searched_or_has_a_reason(app_ctx):
     _, cov = _collect()
     for s in cov.sources.values():
         assert s.searched + sum(s.gaps.values()) == s.total, s.label
+
+
+class DemoBP(FakeBP):
+    """A BP database without some tables or columns (as the demo data is)."""
+    def __init__(self, missing):
+        self.missing = missing
+
+    def __getattribute__(self, name):
+        from app.repositories.file_search_repository import NotInThisBP
+        if name in object.__getattribute__(self, 'missing'):
+            def fail(pid):
+                raise NotInThisBP(f'file_search_{name}')
+            return fail
+        return object.__getattribute__(self, name)
+
+
+def test_prescribing_history_is_searched(app_ctx):
+    items, cov = _collect()
+    assert any(i.kind == 'Prescribed' and 'One daily' in i.text for i in items)
+    assert cov.sources['bp:Prescribed'].searched == 1
+
+
+def test_a_source_this_bp_lacks_is_skipped_and_said_so(app_ctx):
+    cov = SRC.Coverage()
+    items, _ = SRC.bp_items(DemoBP({'prescribing'}), 1, cov)
+    assert cov.sources['bp:Prescribed'].note == SRC.NOT_IN_THIS_BP
+    assert cov.sources['bp:Prescribed'].total == 0
+    assert any(i.kind == 'Past history' for i in items)        # the rest of the record still searched
+    assert any(i.kind == 'Progress note' for i in items)
+    assert 'bp:structured' not in cov.sources                  # no note when nothing was skipped
+
+
+def test_each_bp_source_can_be_skipped_alone(app_ctx):
+    for name, key in [('visits', 'notes'), ('reports', 'results'), ('scans', 'scans'),
+                      ('letters', 'letters'), ('structured', 'bp:structured')]:
+        cov = SRC.Coverage()
+        items, _ = SRC.bp_items(DemoBP({name}), 1, cov)
+        assert cov.sources[key].note == SRC.NOT_IN_THIS_BP, name
+        assert any(i.kind == 'Prescribed' for i in items), name
+
+
+class _FakeSession:
+    def __init__(self, state):
+        self.state = state
+
+    def execute(self, sql, params):
+        import pyodbc
+        raise pyodbc.ProgrammingError(self.state, f'[{self.state}] invented message (207)')
+
+
+def test_repository_names_only_missing_tables_and_columns():
+    from app.repositories.file_search_repository import BPRecord, NotInThisBP
+    import pyodbc
+    for state in ('42S02', '42S22'):
+        with pytest.raises(NotInThisBP):
+            BPRecord(_FakeSession(state)).visits(1)
+    with pytest.raises(pyodbc.ProgrammingError):           # anything else still fails as before
+        BPRecord(_FakeSession('42000')).visits(1)
+
+
+def test_query_placeholders_match_the_parameters():
+    from app.repositories import file_search_repository as R
+    from app.sql.query_loader import load_query
+    assert load_query('file_search_structured').count('?') == R.STRUCTURED_PARAMS
+    assert load_query('file_search_prescribing').count('?') == 1
+    code = [l.split('--')[0] for l in load_query('file_search_visits').splitlines()]
+    assert not any('EXAM' in l.upper() for l in code)
 
 
 def _hit(kind, group, when=date(2024, 1, 1), score=1.0):
