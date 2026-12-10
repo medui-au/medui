@@ -205,6 +205,9 @@ class FakeBP:
         return [{'Lane': 'history', 'Kind': 'Past history', 'ItemKey': '5', 'ItemDate': '2015-03-12',
                  'Title': 'Congestive cardiac failure', 'B1': None, 'B2': None, 'B3': None}]
 
+    def structured_by_part(self, pid):
+        return FakeBP.structured(self, pid), ['Social history', 'Pregnancies']
+
     def prescribing(self, pid):
         return [{'Lane': 'meds', 'Kind': 'Prescribed', 'ItemKey': 'rx:Frusemide 40mg', 'ItemDate': '2024-02-01',
                  'Title': 'Frusemide 40mg', 'B1': 'Prescribed 3 times, first 01/01/2023', 'B2': 'One daily',
@@ -305,11 +308,51 @@ def test_a_source_this_bp_lacks_is_skipped_and_said_so(app_ctx):
 
 def test_each_bp_source_can_be_skipped_alone(app_ctx):
     for name, key in [('visits', 'notes'), ('reports', 'results'), ('scans', 'scans'),
-                      ('letters', 'letters'), ('structured', 'bp:structured')]:
+                      ('letters', 'letters')]:
         cov = SRC.Coverage()
         items, _ = SRC.bp_items(DemoBP({name}), 1, cov)
         assert cov.sources[key].note == SRC.NOT_IN_THIS_BP, name
         assert any(i.kind == 'Prescribed' for i in items), name
+
+
+def test_structured_falls_back_to_its_parts_and_names_the_rest(app_ctx):
+    cov = SRC.Coverage()
+    items, _ = SRC.bp_items(DemoBP({'structured'}), 1, cov)
+    assert any(i.kind == 'Past history' for i in items)            # the parts that ran are searched
+    note = cov.sources['bp:structured'].note
+    assert 'Social history, Pregnancies' in note and "doesn't have what they need" in note
+
+
+def test_structured_parts_split_label_and_name_the_columns():
+    from app.repositories import file_search_repository as R
+    from app.sql.query_loader import load_query
+    parts = R.structured_parts(load_query('file_search_structured'))
+    assert len(parts) == R.STRUCTURED_PARAMS == sum(n for _, _, n in parts)
+    assert parts[0][0] == 'Past history' and parts[1][0] == 'Allergies and reactions'
+    for label, statement, n in parts:
+        assert statement.startswith('SELECT * FROM (SELECT ') and 'UNION' not in statement, label
+        assert statement.endswith('AS part (Lane, Kind, ItemKey, ItemDate, Title, B1, B2, B3)'), label
+        assert '--' not in statement and n == 1, label
+
+
+class _PartSession:
+    """Fails the whole query and any part that reads an invented missing table."""
+    def execute(self, sql, params):
+        import pyodbc
+        if 'UNION ALL' in sql or 'FROM CLINICAL' in sql:
+            raise pyodbc.ProgrammingError('42S02', '[42S02] invented: missing table (208)')
+        return [dict(zip(('Lane', 'Kind', 'ItemKey', 'ItemDate', 'Title', 'B1', 'B2', 'B3'),
+                         ('history', 'x', '1', None, 't', None, None, None)))]
+
+
+def test_structured_by_part_skips_only_the_failing_parts():
+    from app.repositories.file_search_repository import BPRecord, NotInThisBP
+    bp = BPRecord(_PartSession())
+    with pytest.raises(NotInThisBP):
+        bp.structured(1)
+    rows, missing = bp.structured_by_part(1)
+    assert 'Social history' in missing and 'Past history' not in missing
+    assert len(rows) + len(missing) == 24
 
 
 class _FakeSession:

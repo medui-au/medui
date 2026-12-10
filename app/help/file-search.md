@@ -97,7 +97,7 @@ open it for each kind of record, how many of its items were searched, and why an
 - **a photo:** clinical images have no text; their listing is searched.
 - **Not searched: this BP database doesn't have what it needs:** this Best Practice database lacks
   a table or column that part of the search reads (seen with the demo data). The rest of the file
-  is still searched.
+  is still searched; under **Rest of the record**, the parts that couldn't be searched are named.
 
 Outgoing letters that the document store hasn't read are read from Best Practice during the search
 (and not kept). Records BP marks as deleted or replaced, and billing, claims and audit records, are

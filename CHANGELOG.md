@@ -3,6 +3,16 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.72.2 — public pre-release (December 2026)
+
+**Upgrade from 0.72.1**: `./upgrade.sh`. No database change. Nothing to set.
+
+- **Fixed: on a demo installation, File Search searched none of the rest of the record** (past
+  history, allergies, family history, immunisations, actions, reminders and the like), because
+  the demo data lacks some of the tables that part of the search reads. Those parts are now
+  searched one at a time: the demo searches the ones it has, and **What was searched** names the
+  others under **Rest of the record**. Nothing changes with a full Best Practice database.
+
 ## 0.72.1 — public pre-release (December 2026)
 
 **Upgrade from 0.72.0**: `./upgrade.sh`. No database change. Nothing to set.

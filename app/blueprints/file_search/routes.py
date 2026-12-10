@@ -1,5 +1,5 @@
 """Full Patient File Search (ADR-212): one patient's whole record, BP and MedUI. For doctors
-(level 5+) and administrators (Tony, 2026-12-09)."""
+(level 5+) and administrators (clinical lead, 2026-12-09)."""
 from __future__ import annotations
 
 from collections import Counter
@@ -56,7 +56,7 @@ def page(patient_id: int):
     view = request.args.get('view') if request.args.get('view') in VIEWS else 'best'
     mode = request.args.get('mode') if request.args.get('mode') in MODES else 'any'
     # The form sends syn=0 always and syn=1 when ticked; links send one of them. With neither,
-    # Any starts with synonyms on and All with them off (Tony, 2026-12-09).
+    # Any starts with synonyms on and All with them off (clinical lead, 2026-12-09).
     synonyms = '1' in request.args.getlist('syn') if 'syn' in request.args else mode == 'any'
     categories = _categories()
     result = hits = None

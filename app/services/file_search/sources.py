@@ -29,7 +29,7 @@ LANES = OrderedDict([
     ('medui',   'MedUI'),
 ])
 
-# What the user can include (Tony, 2026-12-09): Notes and History on by default, AI Generated off.
+# What the user can include (clinical lead, 2026-12-09): Notes and History on by default, AI Generated off.
 CATEGORIES = OrderedDict([
     ('notes',   'Notes'),            # progress notes and scribe transcripts
     ('history', 'History'),          # everything else in the file, document summaries included
@@ -219,6 +219,22 @@ def _bp_rows(fetch, patient_id: int, sc) -> list[dict]:
         return []
 
 
+def _structured_rows(bp, patient_id: int, cov: Coverage) -> list[dict]:
+    """The rest of the record in one query; where this BP database lacks a table or column some of
+    its parts read (the demo data), part by part, naming the parts that couldn't be searched."""
+    from app.repositories.file_search_repository import NotInThisBP
+    try:
+        return bp.structured(patient_id)
+    except NotInThisBP as exc:
+        rows, missing = bp.structured_by_part(patient_id)
+        if missing:
+            current_app.logger.warning('file_search: %d structured part(s) skipped: not in this BP database '
+                                       '(first: %s)', len(missing), exc.__cause__)
+            cov.source('bp:structured', 'Rest of the record').note = (
+                'Not searched, as this BP database doesn\'t have what they need: ' + ', '.join(missing) + '.')
+        return rows
+
+
 def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
     """Progress notes, results, the listing of documents in and letters out, and the rest of the
     record. Returns (items, documents) where documents = {'scan': [...], 'letter': [...],
@@ -299,7 +315,7 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
         docs['letter'].append(item)
 
     # Everything else; prescribing history is its own query (its tables can be missing).
-    rows = _bp_rows(bp.structured, patient_id, lambda: cov.source('bp:structured', 'Rest of the record'))
+    rows = _structured_rows(bp, patient_id, cov)
     rows += _bp_rows(bp.prescribing, patient_id, lambda: cov.source('bp:Prescribed', 'Prescribed'))
     for r in rows:
         lane, kind = r['Lane'], r['Kind']
@@ -378,7 +394,7 @@ def store_items(patient_id: int, docs: dict, cov: Coverage, *, store_on: bool, o
                 else:
                     sc.gap(listing + 'not read yet' if listing else 'kept as a document; not read yet')
                     cov.unread(base.when)
-            # The summary, searched whenever there is one (Tony, 2026-12-09).
+            # The summary, searched whenever there is one (clinical lead, 2026-12-09).
             if doc is not None and doc.id in summaries:
                 s = _summary_text(summaries[doc.id], doc)
                 if s:
@@ -431,7 +447,7 @@ def _letter_now(reader, record_id: int, stored) -> str:
 
 def medui_items(patient_id: int, cov: Coverage) -> list[Item]:
     """Chats, scribe transcripts, care plans and AI outputs for this patient, every clinician's,
-    each labelled with who made it (Tony, 2026-12-09)."""
+    each labelled with who made it (clinical lead, 2026-12-09)."""
     from app.extensions import db
     from app.models.careplan import Careplan, CareplanRow
     from app.models.chat import ChatMessage, ChatSession

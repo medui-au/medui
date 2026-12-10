@@ -46,13 +46,18 @@ always say which release it runs.
    - `pytest` passes, including the database tests against a throwaway PostgreSQL.
    - A fresh install with `install.sh` and, for Windows, `scripts/windows/create_medui_wsl2.ps1`
      reaches a working login.
-   - **If a query in `app/sql/` changed, the demo data still answers every query.** The public demo
-     databases hold only the Best Practice columns MedUI reads, so a query that starts reading a new
-     column fails on every demo installation ("Invalid column name") until the demo data has it.
-     In medui_demodata, run `tools/check_queries.py` against its public backups with this release's
-     `app/sql`, as the read-only login (`--as-reader`). If anything fails, remake the public backups
-     there (its README, "When MedUI reads a new BP column") and release medui_demodata first; the
-     changelog then tells demo installations to run `./medui.sh demo update`.
+   - **The demo data still answers every query.** The public demo databases hold only the Best
+     Practice tables and columns MedUI reads, so a query that starts reading a new one fails on every
+     demo installation ("Invalid column name") until the demo data has it. In medui_demodata, run
+     `tools/check_demo_queries.sh <this repository>`: it restores the public backups into a throwaway
+     SQL Server 2022 container on a private Docker network, runs every query in `app/sql` as the
+     read-only login, and removes everything it made (about a minute; needs Docker and ~2 GB of
+     memory). It fails on any query the demo can't answer, except those listed in its
+     `tools/known_gaps.txt`: queries MedUI skips on a demo by design, and says so on the screen. For a
+     new failure, either remake the public backups there (its README, "When MedUI reads a new BP
+     column") and release medui_demodata first, with the changelog telling demo installations to run
+     `./medui.sh demo update`; or, when the demo can't have that table, make sure MedUI skips the
+     query on a demo and add it to `known_gaps.txt` with the reason.
 5. **Seeds**
    - If `app/seed_assets/starter.json` changed, run `python scripts/build_seed_history.py`
      and commit `seed_history.json` and `manifest.json` with it. The seed resync can only

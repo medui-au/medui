@@ -1,6 +1,6 @@
 """Full Patient File Search (ADR-212): how a query matches a piece of text. Pure functions.
 
-The query is a list of search terms (Tony, 2026-12-09):
+The query is a list of search terms (clinical lead, 2026-12-09):
 
   - Spaces and commas both just separate terms: "metformin renal" and "metformin, renal" are the
     same search.
@@ -12,7 +12,7 @@ The query is a list of search terms (Tony, 2026-12-09):
     ("heart failure" stays one term and also finds "CCF"), and a single listed word brings in its
     synonyms ("af" also finds "atrial fibrillation"). A comma ends such a run of words.
 
-Close spellings (phase 2, Tony 2026-12-09): an unquoted single word of 5+ letters also finds words
+Close spellings (phase 2, clinical lead, 2026-12-09): an unquoted single word of 5+ letters also finds words
 in this patient's file that are one edit away (two for words of 9+ letters; swapping two letters
 counts as one edit) and start with the same letter: "metfromin" finds "metformin", "diabetes"
 finds a mistyped "diabeties". Only words that actually occur in the file are tried, so the page
@@ -26,7 +26,7 @@ How an item matched, best first:
   close      every term, at least one only through a close spelling
   some       Any only: some of the terms (more terms rank higher)
 
-Word rule (Tony, 2026-12-09): an unquoted word of 4+ letters also matches the start of a longer
+Word rule (clinical lead, 2026-12-09): an unquoted word of 4+ letters also matches the start of a longer
 word ("diabet" finds "diabetes", "diabetic"); a word of 1-3 letters matches whole words only, so
 "af" doesn't hit "after". Quoted phrases are whole words. Inside a phrase the words may be
 separated by any spaces or punctuation.

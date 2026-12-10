@@ -2,8 +2,9 @@
 -- Lane, Kind, ItemKey, ItemDate (yyyy-mm-dd), Title, B1..B3 (text parts, joined in Python).
 -- Current rows only (RECORDSTATUS = 1). Billing, claims, audit and identifiers are left out on
 -- purpose. Params: INTERNALID, repeated once per part (see file_search_repository.STRUCTURED_PARAMS).
--- Prescribing history is file_search_prescribing.sql: its tables can be missing (the demo data),
--- and one missing table would stop this whole statement.
+-- Prescribing history is file_search_prescribing.sql: its tables can be missing (the demo data).
+-- If this statement fails on a missing table or column, the parts run one at a time
+-- (file_search_repository.structured_parts): keep each part's '-- label' comment, it is shown.
 
 -- Past history
 SELECT 'history' AS Lane, 'Past history' AS Kind, CAST(RECORDID AS VARCHAR(20)) AS ItemKey,
