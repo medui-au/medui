@@ -119,6 +119,8 @@ def _register_commands(app: Flask) -> None:
     app.cli.add_command(protocol_cli)
     from app.commands.gpccmp import gpccmp_cli
     app.cli.add_command(gpccmp_cli)
+    from app.commands.file_search import file_search_cli
+    app.cli.add_command(file_search_cli)
     from app.commands.documents import documents_cli
     app.cli.add_command(documents_cli)
 
@@ -258,6 +260,31 @@ def _get_topnav_pipelines() -> list:
     return result
 
 
+_TOPNAV_PRESET_CACHE: dict = {'value': None, 'expires': 0.0}
+
+
+def _get_topnav_presets() -> list:
+    """Search presets listed under Quick AI Reports (ADR-219): only when a Timeline workflow
+    is active. Read on the first page that shows the patient menu, then cached."""
+    import time as _time
+    now = _time.monotonic()
+    if now < _TOPNAV_PRESET_CACHE['expires']:
+        return _TOPNAV_PRESET_CACHE['value']
+    from sqlalchemy.exc import SQLAlchemyError
+    try:
+        from app.services.file_search import presets as fs_presets
+        items = fs_presets.menu()
+        result = ([{'id': p.id, 'label': p.label} for p in items]
+                  if items and fs_presets.timeline_workflow() is not None else [])
+    except (SQLAlchemyError, ValueError) as exc:
+        from flask import current_app as _ca
+        _ca.logger.warning('topnav presets unavailable: %s', exc)
+        result = []
+    _TOPNAV_PRESET_CACHE['value'] = result
+    _TOPNAV_PRESET_CACHE['expires'] = now + 300
+    return result
+
+
 def _get_topnav_datasources() -> list:
     import time as _time
     now = _time.monotonic()
@@ -293,6 +320,7 @@ def _register_context_processors(app: Flask) -> None:
             'app_version':           __version__,
             'practice_name':         practice_name,
             'topnav_pipelines':      _get_topnav_pipelines(),
+            'topnav_presets':        _get_topnav_presets(),
             'topnav_datasources':    _get_topnav_datasources(),
             'ai_notice_text':        _ai_notice_text,
             'ai_notice_for':         _ai_notice_for,

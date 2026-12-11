@@ -109,6 +109,24 @@ def _signature_label(title: str) -> str | None:
     return None
 
 
+def title_signature(title: str | None) -> str | None:
+    """The label of the practice's exclusion signature (ADR-029) on a document's title, or None:
+    File Search's "Exclude mapped docs" (ADR-214) on a listing, as the store uses it."""
+    return _signature_label(title or '')
+
+
+def text_signature(text: str | None) -> str | None:
+    """The label of a signature matched "in summary" or "any" on a document's text or summary."""
+    from app.services import patient_json_service
+    t = (text or '').lower()
+    if not t:
+        return None
+    for s in patient_json_service._exclusion_signatures():
+        if s['match_in'] in ('summary', 'any') and s['signature'] in t:
+            return s['label']
+    return None
+
+
 def scan_action(subject: str | None, contact: str | None, detail: str | None = None) -> str | None:
     """'exclude', 'block' or None for a CORRESPONDENCEIN document."""
     action, _ = rule_action({'subject': subject, 'contact': contact})

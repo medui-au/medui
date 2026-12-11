@@ -73,6 +73,33 @@ def run_start():
     except Exception as exc:
         return jsonify({'error': str(exc)}), 500
 
+    # Searched context (ADR-215): numbers and choices only, never the terms. The sizes are in the
+    # run's own record (metadata.search).
+    if isinstance(input_data, dict) and isinstance(input_data.get('search'), dict):
+        from app.services import usage_service
+        spec = input_data['search']
+        usage_service.record_task(
+            'file_search.ai_run', 'patient', user_id=current_user.id, patient_linked=True,
+            workstation=request.remote_addr,
+            detail={'from': input_data.get('search_from') if input_data.get('search_from') in
+                    ('file_search', 'assistant', 'tl', 'canned') else 'assistant',
+                    # A preset's label (ADR-219): the practice's own topic name, never the terms.
+                    'preset': str(input_data.get('search_preset'))[:120]
+                    if input_data.get('search_preset') and input_data.get('search_from') in ('tl', 'canned')
+                    else None,
+                    'pipeline_id': int(pipeline_id), 'style': spec.get('style'),
+                    'budget': spec.get('budget'), 'any': spec.get('any'),
+                    'synonyms': spec.get('synonyms'), 'exclude_mapped': spec.get('exclude_mapped'),
+                    'categories': spec.get('categories') if isinstance(spec.get('categories'), list) else None})
+        # Terms past the limit are not searched (ADR-218): the page says which, as the run starts.
+        from app.services.file_search import matcher
+        if isinstance(spec.get('terms'), str):
+            q = matcher.parse(spec['terms'], synonyms=bool(spec.get('synonyms', True)))
+            if q.ignored:
+                return jsonify({'run_id': run_id, 'warning': (
+                    f'Searched Context: only the first {matcher.MAX_TERMS} terms are searched; '
+                    f'not searched: {", ".join(q.ignored)}.')})
+
     return jsonify({'run_id': run_id})
 
 

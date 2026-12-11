@@ -62,11 +62,16 @@
                 {% if config.AI_ENABLED and current_user.can_use_ai %}
                 <li><a class="dropdown-item" href="{{ url_for('chatbot.index', patient_id=_pid) }}">💬 Chat With Records</a></li>
                 {% endif %}
-                {% if config.AI_ENABLED and topnav_pipelines and current_user.can_use_ai %}
+                {% if config.get('AI_ENABLED', True) and (topnav_pipelines or topnav_presets) and current_user.can_use_ai %}
                 <li class="dropdown-divider"></li>
                 <li class="dropdown-header">Quick AI Reports</li>
                 {% for p in topnav_pipelines %}
 {% if config.AI_ENABLED %}                <li><a class="dropdown-item" href="{{ url_for('clinical.ai_panel', patient_id=_pid, run_pipeline=p.id) }}">⚡ {{ p.name }}</a></li>{% endif %}
+                {% endfor %}
+                {# Search presets (ADR-219): a Timeline of the preset's search #}
+                {% for p in topnav_presets %}
+                <li><a class="dropdown-item" href="{{ url_for('clinical.ai_panel', patient_id=_pid, tl=p.id, via='menu') }}"
+                       title="Timeline: a word search of the whole file for {{ p.label }}">⚡ {{ p.label }} (timeline)</a></li>
                 {% endfor %}
                 {% endif %}
                 {% endif %}

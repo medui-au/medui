@@ -102,9 +102,24 @@ def test_empty_query_and_text():
     assert M.match(M.parse('x'), None) is None
 
 
-def test_too_many_terms_are_dropped_and_counted():
-    q = M.parse(' '.join(f'word{i}' for i in range(15)), synonyms=False)
-    assert len(q.groups) == M.MAX_TERMS and q.dropped == 3
+def test_too_many_terms_are_dropped_counted_and_named():
+    words = [f'word{i}' for i in range(M.MAX_TERMS + 3)]
+    q = M.parse(' '.join(words) + ' word21 "past the end"', synonyms=False)
+    assert M.MAX_TERMS == 20
+    assert len(q.groups) == M.MAX_TERMS and q.dropped == 4
+    assert q.ignored == ('word20', 'word21', 'word22', '"past the end"')   # each named once
+
+
+def test_twenty_terms_are_all_used():
+    q = M.parse(', '.join(f'word{i}' for i in range(20)), synonyms=False)
+    assert len(q.groups) == 20 and q.dropped == 0 and q.ignored == ()
+
+
+def test_the_search_boxes_take_room_for_twenty_terms():
+    from app.services.file_search import context as C
+    assert M.MAX_CHARS == C.TERMS_MAX == 400
+    long = ', '.join(f'"invented term {i}"' for i in range(20))         # 20 quoted phrases, 388 chars
+    assert len(long) <= M.MAX_CHARS and len(M.parse(long).groups) == 20
 
 
 def test_snippet_marks_hits_and_trims():
@@ -460,3 +475,73 @@ def test_close_ranks_below_synonym_and_exact():
     exact, close = M.match(q, 'metformin'), M.match(q, 'metfromin')
     assert close.kind == 'close' and M.score(exact) > M.score(close)
     assert M.KIND_WEIGHT['close'] < M.KIND_WEIGHT['synonym']
+
+
+# ── Exclude mapped docs (ADR-214) ─────────────────────────────────────────────
+
+def _signatures(monkeypatch, sigs):
+    from app.services import patient_json_service
+    monkeypatch.setattr(patient_json_service, '_exclusion_signatures', lambda: sigs)
+
+
+def _collect_x(exclude, store_on=False):
+    cov = SRC.Coverage()
+    items, docs = SRC.bp_items(FakeBP(), 1, cov, exclude=exclude)
+    items += SRC.store_items(1, docs, cov, store_on=store_on, ocr_on=True, ai_on=store_on,
+                             bp_reader=FakeReader(), exclude=exclude)
+    return SRC.drop_filtered(items, cov), cov
+
+
+def test_title_signatures_leave_documents_out_and_say_so(app_ctx, monkeypatch):
+    _signatures(monkeypatch, [
+        {'signature': 'cardiology', 'match_in': 'title', 'label': 'Invented A'},
+        {'signature': 'referral', 'match_in': 'title', 'label': 'Invented B'},
+        {'signature': 'bnp', 'match_in': 'any', 'label': 'Invented C'},
+    ])
+    items, cov = _collect_x(True)
+    keys = {i.key for i in items}
+    assert not keys & {'scanlist:20', 'letter:30', 'investigation:10'}
+    assert cov.sources['scans'].gaps[SRC.FILTERED] == 1
+    assert cov.sources['letters'].gaps[SRC.FILTERED] == 1
+    assert cov.sources['results'].gaps[SRC.FILTERED] == 1
+    assert 'letter:31' in keys and 'scanlist:21' in keys
+    for s in cov.sources.values():
+        assert s.searched + sum(s.gaps.values()) == s.total, s.label
+
+
+def test_text_signature_drops_the_whole_document(app_ctx, monkeypatch):
+    # Letter 30's text (read live from BP) has the words; its listing goes too.
+    _signatures(monkeypatch, [{'signature': 'thank you for seeing', 'match_in': 'summary',
+                               'label': 'Invented'}])
+    items, cov = _collect_x(True)
+    assert not any(i.group == 'letter:30' for i in items)
+    assert cov.sources['letters'].gaps[SRC.FILTERED] == 1
+    assert cov.sources['letters'].searched == 0
+    # A "title" signature isn't looked for in the text.
+    _signatures(monkeypatch, [{'signature': 'thank you for seeing', 'match_in': 'title',
+                               'label': 'Invented'}])
+    items, cov = _collect_x(True)
+    assert any(i.key == 'letter:30' for i in items)
+
+
+def test_rtf_result_text_signature(app_ctx, monkeypatch):
+    _signatures(monkeypatch, [{'signature': 'consistent with', 'match_in': 'any', 'label': 'Invented'}])
+    items, cov = _collect_x(True)
+    assert not any(i.key == 'investigation:10' for i in items)
+    assert cov.sources['results'].gaps[SRC.FILTERED] == 1
+
+
+def test_unticked_searches_everything_as_before(app_ctx, monkeypatch):
+    _signatures(monkeypatch, [{'signature': 'cardiology', 'match_in': 'any', 'label': 'Invented'},
+                              {'signature': 'heart failure', 'match_in': 'any', 'label': 'Invented'}])
+    on_keys = {i.key for i in _collect_x(False)[0]}
+    _signatures(monkeypatch, [])
+    plain_keys = {i.key for i in _collect()[0]}
+    assert on_keys == plain_keys
+    _, cov = _collect_x(False)
+    assert not any(SRC.FILTERED in s.gaps for s in cov.sources.values())
+
+
+def test_no_signatures_changes_nothing(app_ctx, monkeypatch):
+    _signatures(monkeypatch, [])
+    assert {i.key for i in _collect_x(True)[0]} == {i.key for i in _collect()[0]}

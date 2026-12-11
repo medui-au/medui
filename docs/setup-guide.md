@@ -222,7 +222,9 @@ Seeded workflows install as **drafts with no model**. In **Admin → Pipeline
 Designer**, open each workflow the practice wants, read its prompt, select a
 **Model** on the inference step, and press **Activate**. The document buttons need
 their own workflows: [SUM] runs *Document Summary* and [EXP] runs *Summarise
-Document*.
+Document*. So do two ways to ask AI about a File Search: **Ask AI about these results**
+runs *Search question*, and the [TL] links beside past history items, with the searches
+under **Quick AI Reports**, run *Timeline*; until *Timeline* is active they don't appear.
 
 A cloud model works only with workflows whose redaction policy is `redact_all`
 (all seeded workflows are). `redact_pii_only` and `redact_none` are refused for

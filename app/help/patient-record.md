@@ -2,7 +2,7 @@
 title: Patient record
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-12-06
+reviewed: 2026-12-12
 related: [results-outside-range, setup]
 ---
 
@@ -51,6 +51,36 @@ you to check against the originals in Best Practice.
 
 The text MedUI reads is kept encrypted in MedUI's own database. It is sent to a cloud AI service
 only with identifying details removed, as for any other request.
+
+## Timeline links [TL] {#timeline}
+
+A past history item that belongs to one of the practice's **search presets** shows a small
+**[TL]** link, such as a myocardial infarction or atrial fibrillation for **Heart history**. Its
+tooltip names the preset. Clicking it opens the AI assistant in a new tab, in its simple view,
+with the preset's search filled in, and runs the **Timeline** workflow at once: a dated list of
+what is recorded about the topic, found by a word search of the whole file (see
+[Searched Context](help:ai-assistant.searched-context)). It is redacted, and a cloud request is
+checked before it is sent, like any other request.
+
+- The search finds words, not meaning: an event worded differently can be missed, and the budget
+  leaves out the lower matches. The timeline ends by saying what wasn't searched. You check the
+  record, and review and edit the draft before filing it, as with any draft.
+- You can change the search or the words in the box and run again; nothing is saved to the preset.
+- Only coded history items get a link: an item typed as free text has no item code. **Patient
+  Data → Quick AI Reports** lists the presets too ("⚡ Heart history (timeline)"), for any patient.
+- [TL] links appear only for users who can use AI, and only once the practice has made the
+  **Timeline** workflow active. It comes with MedUI as a draft with no model: an administrator sets
+  its model and activates it in the Pipeline Designer.
+
+**The presets (administrators):** **Admin → Mapping Tables → search_presets**, one row per topic.
+`label` names it; `conditions` (from condition_codes, comma-separated) and `item_codes` (Best
+Practice past-history codes) choose the items that get the link; `search_terms` are the words, as
+typed on File Search (up to 20 terms). `any_terms` and `synonyms` are as on File Search (blank
+means yes); `style` (passages or whole) and `budget` (5000, 10000 or 20000) are blank for the
+workflow's own; `workflow` names a Timeline workflow, blank for the first; `menu` also lists the
+preset under Quick AI Reports, and a row with no conditions and no codes is always listed there;
+`active` blank or ticked uses the row. The table starts with one row, Heart history. Changes show
+within five minutes.
 
 ## Disease Profile {#disease-profile}
 

@@ -16,9 +16,10 @@ def _before(text, first, then):
 
 
 def test_record_pass_takes_the_practice_name_before_the_patient():
-    da = _src('app/services/pipeline/nodes/data_assembly.py')
-    _before(da, 'redact_identifier_labels(redacted)', 'redact_practice_name(redacted, self._vault)')
-    _before(da, 'redact_practice_name(redacted, self._vault)', 'redacted = RedactionService.redact(\n')
+    # The passes are in redact_all(); the local-only path above it has none of them.
+    da = _src('app/services/pipeline/nodes/data_assembly.py').split('\ndef redact_all(', 1)[1]
+    _before(da, 'redact_identifier_labels(redacted)', 'redact_practice_name(redacted, vault)')
+    _before(da, 'redact_practice_name(redacted, vault)', 'redacted = RedactionService.redact(\n')
 
 
 def test_prompt_pass_takes_the_practice_name_before_the_patient():

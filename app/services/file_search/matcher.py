@@ -40,7 +40,9 @@ from app.services.clinical_synonyms import expand_query
 
 PREFIX_MIN = 4                     # unquoted words this long or longer match word starts
 SNIPPET_SIDE = 90                  # characters either side of the first hit
-MAX_TERMS = 12                     # terms past this are ignored (the page says so)
+MAX_TERMS = 20                     # terms past this are ignored; the page, the AI form and the
+                                   # searched node say which (raised from 12, ADR-218)
+MAX_CHARS = 400                    # longest search typed (room for 20 terms; was 200, ADR-218)
 CONCEPT_MAX_WORDS = 5              # longest synonym-listed phrase looked for in unquoted words
 MODES = ('any', 'all')
 CLOSE_MIN = 5                      # words this long or longer get close spellings
@@ -81,6 +83,7 @@ class Query:
     groups: tuple[Group, ...]
     together: re.Pattern | None     # the terms side by side as typed (2+ terms)
     dropped: int = 0                # terms past MAX_TERMS
+    ignored: tuple[str, ...] = ()   # those terms, as typed
 
     @property
     def empty(self) -> bool:
@@ -197,7 +200,7 @@ def parse(q: str, mode: str = 'any', synonyms: bool = True) -> Query:
     mode = mode if mode in MODES else 'any'
     groups: list[Group] = []
     seen: set[str] = set()
-    dropped = 0
+    ignored: list[str] = []
     for text, quoted in _runs(_tokens(raw), synonyms):
         key = ('"' if quoted else '') + text.lower()
         if key in seen:
@@ -206,7 +209,9 @@ def parse(q: str, mode: str = 'any', synonyms: bool = True) -> Query:
         if own is None:
             continue
         if len(groups) >= MAX_TERMS:
-            dropped += 1
+            if key not in seen:
+                ignored.append(f'"{text}"' if quoted else text)
+            seen.add(key)
             continue
         seen.add(key)
         syns: list[Term] = []
@@ -222,7 +227,7 @@ def parse(q: str, mode: str = 'any', synonyms: bool = True) -> Query:
     if len(groups) > 1:
         together = compile_phrase(' '.join(g.text for g in groups), whole=groups[-1].quoted)
     return Query(raw=raw, mode=mode, use_synonyms=synonyms, groups=tuple(groups),
-                 together=together, dropped=dropped)
+                 together=together, dropped=len(ignored), ignored=tuple(ignored))
 
 
 def close_available() -> bool:
@@ -266,7 +271,8 @@ def with_close_spellings(query: Query, vocabulary) -> Query:
                 break
         groups.append(Group(g.text, g.quoted, g.own, g.synonyms, tuple(close)))
     return Query(raw=query.raw, mode=query.mode, use_synonyms=query.use_synonyms,
-                 groups=tuple(groups), together=query.together, dropped=query.dropped)
+                 groups=tuple(groups), together=query.together, dropped=query.dropped,
+                 ignored=query.ignored)
 
 
 _VOCAB_WORD = re.compile(r'[A-Za-z]{4,}')

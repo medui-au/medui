@@ -3,6 +3,35 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.73.0 — public pre-release (December 2026)
+
+**Upgrade from 0.72.2**: `./upgrade.sh`. No database change. The upgrade adds two draft workflows;
+to use them, set a model and activate them (below).
+
+- **New: ask AI about a File Search.** **Ask AI about these results** opens the AI assistant with
+  the search as the AI's context in place of the usual part of the record: what was searched and
+  what couldn't be, the first and latest match, and the best matches that fit a budget, with age and
+  sex, the latest measurements, eGFR and HbA1c, and the past history. It is redacted, and a cloud
+  request is checked before it is sent, like any other. Nothing is sent until you run it.
+- **New: the AI context tab** on File Search shows how big the results would be as context at each
+  budget, and **Build context** shows the redacted document an AI run would be given. Nothing on
+  the tab is sent.
+- **New: timelines.** A **[TL]** link beside a coded past history item, or a search under
+  **Patient Data → Quick AI Reports**, makes a draft dated list of what is recorded about that topic.
+  The searches are the practice's own table (Admin → Mapping Tables → `search_presets`), which
+  starts with one row, Heart history.
+- **To switch these on:** in **Admin → Pipeline Designer**, set a model on **Search question** and
+  **Timeline** and activate them. Both arrive as drafts with no model; the [TL] links and the
+  searches under Quick AI Reports appear once Timeline is active. With AI off
+  (`AI_ENABLED=false`), none of these AI links appear.
+- **Searched Context** can also be allowed on the practice's own workflows (the Data Assembly step).
+  It is off unless chosen.
+- **File Search takes 20 search terms** (it was 12) and names any beyond that. A long search shows
+  that it is working. **Exclude mapped docs** (ticked to start with) leaves out the documents your
+  document exclusion signatures match, as the document store does.
+- **Fetch Models fills in each model's context size** where the provider's list gives one and the
+  box is empty. A size already entered is never replaced.
+
 ## 0.72.2 — public pre-release (December 2026)
 
 **Upgrade from 0.72.1**: `./upgrade.sh`. No database change. Nothing to set.

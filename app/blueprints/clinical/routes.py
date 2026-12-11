@@ -146,7 +146,27 @@ def api_history(patient_id: int):
     except Exception as e:
         current_app.logger.error('history error for %d: %s', patient_id, e)
         rows = []
-    return render_template('clinical/_panels/history.html', rows=rows)
+    return render_template('clinical/_panels/history.html', rows=rows, patient_id=patient_id,
+                           tl=_timeline_links(rows))
+
+
+def _timeline_links(rows) -> dict:
+    """{item code: preset} for the [TL] links on the past history card (ADR-219): only for
+    users who can use AI, with AI switched on (AI_ENABLED), and only when
+    a Timeline workflow is active."""
+    if not rows or not current_app.config.get('AI_ENABLED', True) or not current_user.can_use_ai:
+        return {}
+    from app.services.file_search import presets as fs_presets
+    items = fs_presets.presets()
+    if not any(p.coded for p in items) or fs_presets.timeline_workflow() is None:
+        return {}
+    by_code = fs_presets.by_item_code(items)
+    out = {}
+    for r in rows:
+        code = str(r.get('ItemCode') or '').strip()
+        if code.isdigit() and int(code) in by_code:
+            out[code] = by_code[int(code)]
+    return out
 
 
 @bp.get('/patient/<int:patient_id>/api/medications')
@@ -675,6 +695,9 @@ def ai_panel(patient_id: int):
                      or_(
                          func.lower(Pipeline.classifier) == 'ai_panel',
                          func.lower(Pipeline.classifier) == '[ai_panel]',
+                         # Searched-context workflows (ADR-215): listed too, never the default.
+                         func.lower(Pipeline.classifier) == '[search]',
+                         func.lower(Pipeline.classifier) == '[tl]',      # Timeline (ADR-219)
                      ),
                      Pipeline.status == PipelineStatus.active,
                  )
@@ -761,9 +784,68 @@ def ai_panel(patient_id: int):
                 break
 
     default_pipeline_id = next(
-        (p.id for p in pipelines if p.is_default),
+        (p.id for p in pipelines if p.is_default and (p.classifier or '').lower() not in ('[search]', '[tl]')),
         pipelines[0].id if pipelines else None,
     )
+
+    # Searched Context (ADR-215): each workflow's setting, and a search handed over from File Search
+    # ("Ask AI about these results"), which selects the first searched-context workflow.
+    from app.services.file_search import context as fs_context
+    from app.services.file_search import matcher as fs_matcher
+    pipeline_search = {}
+    for p in pipelines:
+        da = next((st for st in sorted(p.steps, key=lambda st: st.step_order)
+                   if st.node_type == 'data_assembly'), None)
+        try:
+            cfg = _json.loads(da.config_json or '{}') if da else {}
+        except ValueError:
+            cfg = {}
+        mode = cfg.get('searched_context') or 'off'
+        if mode in ('allowed', 'always'):
+            pipeline_search[p.id] = {'mode': mode, 'style': cfg.get('search_style') or 'passages',
+                                     'budget': cfg.get('search_budget') or '10000'}
+    search_prefill = None
+    search_run = None
+    preset_arg = request.args.get('tl')
+    if preset_arg and not auto_run:
+        # A [TL] link or a preset under Quick AI Reports (ADR-219): the preset's search, the
+        # Timeline workflow, the simple view, and it runs at once. The URL carries only the id.
+        from app.services.file_search import presets as fs_presets
+        preset = fs_presets.get(preset_arg)
+        target = fs_presets.timeline_workflow(preset) if preset else None
+        if preset and target:
+            try:
+                search_prefill = fs_context.clean_spec(preset.spec())
+            except fs_context.SpecError:
+                search_prefill = None
+            if search_prefill:
+                if not any(p.id == target.id for p in pipelines):
+                    pipelines = [target] + list(pipelines)
+                default_pipeline_id = target.id
+                if target.id not in pipeline_search:
+                    pipeline_search[target.id] = {'mode': 'always', 'style': 'passages', 'budget': '10000'}
+                search_run = {'from': 'canned' if request.args.get('via') == 'menu' else 'tl',
+                              'preset': preset.label, 'request': preset.request(),
+                              'title': preset.label}
+    elif request.args.get('search') == '1' and not auto_run:
+        try:
+            search_prefill = fs_context.clean_spec({
+                'terms': (request.args.get('q') or '').strip(),
+                'any': request.args.get('mode', 'any') != 'all',
+                'synonyms': request.args.get('syn', '1') == '1',
+                'categories': [c for c in request.args.getlist('inc') if c != '_'] or None,
+                'exclude_mapped': request.args.get('xm', '1') == '1',
+                'style': request.args.get('style'),
+                'budget': request.args.get('budget') or 10000})
+        except fs_context.SpecError:
+            search_prefill = None
+        if search_prefill:
+            # Search question ([SEARCH]) first; the Timeline workflow is for its own links.
+            always = [p for p in pipelines if pipeline_search.get(p.id, {}).get('mode') == 'always']
+            target = next((p.id for p in always if (p.classifier or '').lower() == '[search]'),
+                          always[0].id if always else None)
+            if target:
+                default_pipeline_id = target
 
     ai_models = (AIModel.query
                  .filter_by(is_enabled=True, show_in_ai_assist=True, is_asr=False)
@@ -780,12 +862,24 @@ def ai_panel(patient_id: int):
         pipelines=pipelines,
         pipeline_models=pipeline_models,
         default_pipeline_id=default_pipeline_id,
+        pipeline_search=pipeline_search,
+        search_prefill=search_prefill,
+        search_run=search_run,
+        search_budgets=fs_context.BUDGETS,
+        fs_max_terms=fs_matcher.MAX_TERMS,
+        fs_max_chars=fs_matcher.MAX_CHARS,
+        search_categories=_search_category_labels(),
         ai_models=ai_models,
         auto_run=auto_run,
         doc_load=doc_load,
         practice_name=practice_name,
         show_instructions_expanded=user_settings.get(current_user, 'ai.show_instructions_expanded'),
     )
+
+
+def _search_category_labels():
+    from app.services.file_search.sources import CATEGORIES
+    return list(CATEGORIES.items())
 
 
 @bp.get('/patient/<int:patient_id>/ai/pipeline/<int:pipeline_id>/prompt-text')

@@ -2,7 +2,7 @@
 title: Application Setup
 area: Administration
 roles: [admin]
-reviewed: 2026-12-07
+reviewed: 2026-12-11
 related: [prompts, my-settings, ai-drafts]
 ---
 
@@ -73,9 +73,11 @@ sets itself (the model, the messages, temperature, maximum length); these settin
 what is removed before the AI sees the text. Not used for Anthropic's own API.
 
 **Context length** (optional, under each model's name) is how many tokens the model takes in one
-request. Type the number and press **Save**; leave it blank to clear it. It is filled from the
-provider's list where the provider publishes one; Ollama's list doesn't, so enter it for local
-models. For a local model it must be the context the server really runs: Ollama's
+request. Type the number and press **Save**; leave it blank to clear it. **Fetch Models** fills
+it in where the provider's list gives one (OpenRouter's does) and the box is empty; a number
+already entered is never replaced. Where several of OpenRouter's providers serve the same model
+with different sizes, the smallest is used, because a request may go to any of them. Ollama's list
+gives no size, so enter it for local models. For a local model it must be the context the server really runs: Ollama's
 `OLLAMA_CONTEXT_LENGTH`, or the model's own `num_ctx`. MedUI can't change that, and a larger
 number here makes Ollama silently cut what it can't fit. MedUI uses it to size document text:
 - the document store sends less text to a model whose context is too small for the practice's cap

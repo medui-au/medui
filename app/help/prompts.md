@@ -3,7 +3,7 @@ title: Prompts and workflows
 area: Administration
 roles: [admin]
 requires_ai: true
-reviewed: 2026-12-06
+reviewed: 2026-12-12
 related: [ai-drafts]
 ---
 
@@ -65,8 +65,17 @@ into the reply). Each model's own parameters are set in Setup → Models.
     each marked as from a report of the procedure or a mention in another document. Booked
     or recommended ones are listed only from the last 12 months, and only when no later
     document says they were done.
+- **Data Assembly** can also gather **no patient data** (for a request that brings its own text,
+  such as a document), or use **Searched Context**: the results of a File Search for the user's
+  words in place of the bundle, as `{{data.file_search}}`. **Off** (the start) never; **Allowed**
+  shows the Searched Context box in the AI assistant; **Always** only searches. Leave it off for a
+  workflow that reads particular blocks. The step's **Search text default** and **Search budget
+  default** fill the form. Two workflows that always search come with MedUI as drafts with no
+  model: **Search question** (classifier `[SEARCH]`), which File Search's **Ask AI about these
+  results** opens, and **Timeline** (classifier `[TL]`), which the [TL] links and search presets
+  run. Set each one's model in its Inference step, then activate it.
 - Its **classifier** decides where it appears: the AI assistant, a chatbot, the scribe, the
-  Library.
+  Library. `[SEARCH]` and `[TL]` workflows appear in the AI assistant too, but are never its default.
 - Its **redaction policy** decides what is removed before the AI sees it. Only a workflow that
   removes all identifiers may use a cloud model; MedUI refuses anything else.
 - **Activate** makes it available; **Deactivate** puts it back to draft, and anything that

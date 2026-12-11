@@ -2,7 +2,7 @@
 title: Searching a patient's whole file
 area: Patients
 roles: [doctor, admin]
-reviewed: 2026-12-10
+reviewed: 2026-12-12
 related: [patient-record]
 ---
 
@@ -19,6 +19,14 @@ search and what to search in:
 - **History** (ticked to start with): everything else in the file: results, letters, incoming
   documents and their summaries, past history, allergies, medicines and the other records.
 - **AI Generated** (not ticked to start with): chatbot conversations and AI outputs.
+
+- **Exclude mapped docs** (ticked to start with): leaves out the documents that the practice's
+  **document exclusion signatures** match (Admin → Mapping Tables → `doc_exclusion_signatures`):
+  the same ones the document store doesn't read or summarise, such as the practice's own care
+  plans. A signature is looked for in an incoming document's subject and detail, an outgoing
+  letter's subject or a result's name; a signature set to look in the summary (or anywhere) is
+  also looked for in the document's text and summary. A document left out isn't searched at all,
+  not even its listing. Untick it to search those documents too.
 
 What you left unticked is named under **What was searched**, with how many items it holds.
 
@@ -44,7 +52,11 @@ What you left unticked is named under **What was searched**, with how many items
   `diabetes` finds a mistyped "diabeties". Close spellings can also find real words
   (`statin` → "station"); they're named under the headline and on each item, and they rank last.
 - **Searched for** under the headline lists every term searched, with the synonyms in italics,
-  and any close spellings found. Up to 12 terms are used; any more are ignored, and the page says so.
+  and any close spellings found. Up to 20 terms (400 characters) are used; any more aren't searched, and the page
+  names them.
+
+A search reads the whole file each time it runs, so a very large file can take a minute or more.
+While it runs, the page says **Searching the whole file…** with the seconds so far.
 
 What it searches: progress notes, results, outgoing letters, incoming documents (scans) and their
 stored summaries, past history, allergies, family and social history, medicines and prescribing
@@ -92,6 +104,8 @@ open it for each kind of record, how many of its items were searched, and why an
   read here, so only their listing is searched.
 - **text removed after the retention window:** the document's text has been removed as set in
   Setup; its summary, if there is one, is still searched.
+- **left out by a practice document signature:** documents **Exclude mapped docs** left out.
+  With the box unticked they're searched, and the page says so.
 - **confidential in BP:** records Best Practice marks confidential are never searched; they are
   counted so you know they're there.
 - **a photo:** clinical images have no text; their listing is searched.
@@ -102,3 +116,43 @@ open it for each kind of record, how many of its items were searched, and why an
 Outgoing letters that the document store hasn't read are read from Best Practice during the search
 (and not kept). Records BP marks as deleted or replaced, and billing, claims and audit records, are
 left out on purpose.
+
+## AI context {#ai-context}
+
+The **AI context** tab, above the results, shows how big these results would be if they were given
+to an AI query as context. It is for measuring: **nothing on it is sent to any AI**, and nothing is
+stored.
+
+The results are rolled up as one document (JSON), in this order:
+
+- the patient's age and sex (nothing that identifies them);
+- the latest height (metres), weight and blood pressure recorded, each with its date;
+- the latest eGFR, as the laboratory wrote it, and the latest HbA1c, each with its date;
+- every active and inactive past-history item, with its year when recorded;
+- what was searched for, and what couldn't be searched;
+- the first and the latest match;
+- then the best matches, taken in best-match order until the budget is used, and listed by date.
+  An item is put in whole or left out; the document says how much was left out.
+
+Values not recorded show as `null`. Best-match order is the order of the word matching (exact
+matches, important places, recent items first); it isn't a judgement of clinical importance.
+
+**Ask AI about these results ↗** (beside the tabs) opens the AI assistant with this search
+filled in as its [Searched Context](help:ai-assistant.searched-context), with the style and budget
+chosen here. Nothing is sent until you type your question and run it.
+
+The table gives the size at budgets of 5,000, 10,000 and 20,000 tokens and with no limit, for two
+kinds of text: **Passages** (the text around each match) and **Whole items**, and how many of the
+best matches fit. Tokens are estimated at 3.5 characters each, as the document store counts them,
+before redaction; redacted text is usually a little longer. Working out the table redacts nothing.
+
+Choose **Passages** or **Whole items** and a **Budget**: the matching row is highlighted, and
+**Ask AI about these results** takes that choice. Changing it redacts nothing. Press **Build
+context** to redact that choice as an AI run would (only the matches that fit the budget) and show
+it below, in full or redacted, with its redacted size and what the pre-send check found. That
+usually takes a few seconds and says **Working** meanwhile. If you change the choice afterwards,
+the document is greyed out until you press **Build again**. Building is only for looking:
+**Ask AI without building ↗**, beside it, goes straight to the AI assistant with the same choice. A run from the AI assistant searches
+and redacts again itself, so what it sends follows the record as it is then. The same **Exclude mapped docs**
+choice applies here: a document left out of the search is left out of this document too. You stay responsible for what the
+record says; the document only gathers what the search found.

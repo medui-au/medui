@@ -1,3 +1,6 @@
+{# [TL]: a Timeline of a search preset covering this item (ADR-219). #}
+<style>.tl-link { font-size:0.65rem; font-weight:600; color:var(--accent); text-decoration:none; margin-left:0.25rem; white-space:nowrap; }
+.tl-link:hover { text-decoration:underline; }</style>
 {% if rows %}
 <div style="overflow-x:auto; max-height:400px; overflow-y:auto;">
     <table style="width:100%; border-collapse:collapse; font-size:var(--text-sm); line-height:1.2;">
@@ -15,6 +18,9 @@
                 </td>
                 <td style="padding:0.25rem 0.5rem; vertical-align:top;">
                     {{ row.get('ItemText', '') }}
+                    {% set preset = tl.get((row.get('ItemCode') or '')|trim) if tl else none %}
+                    {% if preset %}<a class="tl-link" href="{{ url_for('clinical.ai_panel', patient_id=patient_id, tl=preset.id) }}" target="_blank" rel="noopener"
+                       title="Timeline: {{ preset.label }}. Runs the Timeline workflow on a word search of the whole file.">[TL]</a>{% endif %}
                     {% set detail = row.get('DiagDetail', '') %}
                     {% if detail and detail.strip() %}
                     <span style="display:block; font-size:0.8em; color:var(--text-muted); font-weight:500; margin-top:0.1rem;">

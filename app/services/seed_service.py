@@ -26,8 +26,27 @@ _SEQUENCES = {
 # notice a workflow chooses (upstream ADR-087/088). 'none' only for utility prompts.
 _SCOPE_KEYS = {'record', 'scribe', 'correspondence', 'general', 'none'}
 _NOTICE_KEYS = {'draft', 'chat_patient', 'chat_general', 'summary', 'scribe'}
-_STEP_KEYS = {'data_assembly': {'bundle_name'}, 'prompt_assembly': {'user_prompt_name', 'scope_key'},
+_STEP_KEYS = {'data_assembly': {'bundle_name', 'searched_context', 'search_style', 'search_budget'}, 'prompt_assembly': {'user_prompt_name', 'scope_key'},
               'inference': {'model_default', 'ai_notice'}, 'deredaction': set()}
+
+# A workflow that always searches (upstream ADR-215) reads the File Search results for the
+# user's words and names no bundle; a seeded budget is always a number, never "no limit".
+_SEARCH_STYLES = {None, 'passages', 'whole'}
+_SEARCH_BUDGETS = {None, '5000', '10000', '20000'}
+
+
+def _check_data_assembly(config, bundles):
+    if 'searched_context' not in config:
+        if {'search_style', 'search_budget'} & set(config):
+            raise ValueError('Unsupported search settings')
+        if config.get('bundle_name') not in bundles:
+            raise ValueError('Missing workflow bundle')
+        return
+    if config['searched_context'] != 'always' or 'bundle_name' in config \
+            or config.get('search_style') not in _SEARCH_STYLES \
+            or config.get('search_budget') not in _SEARCH_BUDGETS:
+        raise ValueError('Unsupported search settings')
+
 
 # An admin list's starting rows: labels only, never a pattern a typo could widen.
 _SHAPE_CHARS = set('9AX-/. ')
@@ -103,8 +122,8 @@ def load_package():
         if config.get('prompt_assembly', {}).get('scope_key', 'record') not in _SCOPE_KEYS or \
                 config['inference'].get('ai_notice', 'draft') not in _NOTICE_KEYS:
             raise ValueError('Unsupported scope or notice')
-        if 'data_assembly' in config and config['data_assembly']['bundle_name'] not in bundles:
-            raise ValueError('Missing workflow bundle')
+        if 'data_assembly' in config:
+            _check_data_assembly(config['data_assembly'], bundles)
         if config['prompt_assembly']['user_prompt_name'] not in prompts:
             raise ValueError('Missing workflow prompt')
         if config['inference'].get('model_default', 'local') not in _MODEL_DEFAULTS:

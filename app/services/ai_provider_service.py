@@ -233,7 +233,7 @@ def fetch_models(provider_id: int) -> dict:
                 items = payload.get('data') or payload.get('models') or []
             else:
                 items = payload
-            remote_models = []
+            by_id: dict[str, dict] = {}
             for m in items:
                 if not isinstance(m, dict):
                     continue
@@ -242,11 +242,13 @@ def fetch_models(provider_id: int) -> dict:
                 #   OpenRouter /endpoints/zdr:            "model_id"
                 #   Ollama /api/tags:                     "name"
                 model_id = m.get('id') or m.get('model_id') or m.get('name')
-                if model_id:
-                    remote_models.append({
-                        'model_id': model_id,
-                        'display_name': m.get('name', model_id),
-                    })
+                if not model_id:
+                    continue
+                entry = by_id.setdefault(model_id, {'model_id': model_id, 'context_length': None})
+                entry['display_name'] = m.get('name', model_id)
+                entry['context_length'] = _smaller_context(entry['context_length'],
+                                                           m.get('context_length'))
+            remote_models = list(by_id.values())
         else:
             from .ai_providers.factory import get_provider
             from .ai_providers.openai_compatible import OpenAICompatibleProvider
@@ -257,24 +259,45 @@ def fetch_models(provider_id: int) -> dict:
     except Exception as exc:
         return {'added': 0, 'updated': 0, 'error': str(exc)[:200]}
 
-    added = updated = 0
+    added = updated = sized = 0
     for m in remote_models:
         mid = m['model_id']
+        ctx = m.get('context_length')
         existing = AIModel.query.filter_by(provider_id=provider_id, model_id=mid).first()
         if existing:
             existing.display_name = m.get('display_name', mid)
+            # A size the list gives fills an empty one; one already entered is never replaced.
+            if ctx and not existing.context_length:
+                existing.context_length = ctx
+                sized += 1
             updated += 1
         else:
             db.session.add(AIModel(
                 provider_id=provider_id,
                 model_id=mid,
                 display_name=m.get('display_name', mid),
+                context_length=ctx,
                 is_enabled=False,  # new fetched models start disabled; admin enables what's needed
             ))
             added += 1
+            sized += 1 if ctx else 0
 
     db.session.commit()
-    return {'added': added, 'updated': updated, 'error': None}
+    return {'added': added, 'updated': updated, 'sized': sized, 'error': None}
+
+
+def _smaller_context(current: int | None, value) -> int | None:
+    """The smaller of two context sizes, ignoring a missing or non-numeric one (ADR-216).
+
+    OpenRouter's /endpoints/zdr lists one entry per provider serving a model, and their sizes can
+    differ; a request may go to any of them, so the smallest is the one a run can rely on."""
+    try:
+        value = int(value) if value is not None else None
+    except (TypeError, ValueError):
+        value = None
+    if not value or value <= 0:
+        return current
+    return min(current, value) if current else value
 
 
 # ---------------------------------------------------------------------------

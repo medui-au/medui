@@ -51,6 +51,10 @@ WEIGHT = {
     'Chat': 0.8, 'AI output': 0.7, 'Appointment': 0.7,
 }
 
+# Exclude mapped docs (ADR-214): the coverage reason for a document the practice's exclusion
+# signatures (ADR-029, Admin → Mapping Tables → doc_exclusion_signatures) leave out.
+FILTERED = 'left out by a practice document signature'
+
 LETTERS_ON_THE_FLY_MAX = 150        # letters read from BP during one search (the rest: not read yet)
 FULL_TEXT_MAX = 20000               # characters kept for "Show all" under a result
 
@@ -98,6 +102,7 @@ class Coverage:
     unread_years: dict = field(default_factory=dict)    # year -> unread documents (timeline shading)
     can_read_now: bool = False
     left_out: dict = field(default_factory=dict)        # category label -> items, unticked by the user
+    filtered_groups: set = field(default_factory=set)   # documents left out by a signature (ADR-214)
 
     def source(self, key: str, label: str) -> SourceCount:
         if key not in self.sources:
@@ -235,10 +240,15 @@ def _structured_rows(bp, patient_id: int, cov: Coverage) -> list[dict]:
         return rows
 
 
-def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
+def bp_items(bp, patient_id: int, cov: Coverage, *, exclude: bool = False) -> tuple[list[Item], dict]:
     """Progress notes, results, the listing of documents in and letters out, and the rest of the
     record. Returns (items, documents) where documents = {'scan': [...], 'letter': [...],
-    'investigation': [...], 'inbox': [...]}: what the document store is asked about next."""
+    'investigation': [...], 'inbox': [...]}: what the document store is asked about next.
+
+    exclude: leave out documents the practice's exclusion signatures match (ADR-214), on the
+    title as the document store does (a scan's subject and detail, a letter's subject, a result's
+    test name) and, for a result BP holds as text, on that text too."""
+    from app.services import doc_store_filters as filters
     items: list[Item] = []
 
     # Progress notes
@@ -265,6 +275,9 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
             continue
         source, rid = r['Source'], int(r['REPORTID'])
         text = _join(r.get('Comment'), _report_text(r.get('ReportHeader'), r.get('ReportBody')))
+        if exclude and (filters.title_signature(r.get('TestName')) or filters.text_signature(text)):
+            sc.gap(FILTERED)
+            continue
         open_ = ('viewer.pathology_viewer', {'patient_id': patient_id, 'report_id': rid,
                                              'inbox': 1 if source == 'inbox' else 0})
         item = Item('results', 'Result', f'{source}:{rid}', _d(r.get('ItemDate')),
@@ -287,6 +300,9 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
         if r.get('Confidential'):
             sc.gap('confidential in BP')
             continue
+        if exclude and filters.title_signature(' '.join(x for x in (r.get('Subject'), r.get('Detail')) if x)):
+            sc.gap(FILTERED)
+            continue
         title = r.get('Subject') or r.get('Category') or 'Document'
         item = Item('scans', 'Document listing', f'scanlist:{did}', _d(r.get('ItemDate')), title,
                     _join(r.get('Category'), r.get('Subject'), r.get('Detail'), r.get('Comment')),
@@ -305,6 +321,9 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
         rid = int(r['RECORDID'])
         if r.get('Confidential'):
             sc.gap('confidential in BP')
+            continue
+        if exclude and filters.title_signature(r.get('Subject')):
+            sc.gap(FILTERED)
             continue
         item = Item('letters', 'Letter out', f'letter:{rid}', _d(r.get('ItemDate')),
                     r.get('Subject') or 'Letter', _join(r.get('Subject'), r.get('Comment')),
@@ -332,10 +351,14 @@ def bp_items(bp, patient_id: int, cov: Coverage) -> tuple[list[Item], dict]:
 # ── The document store ────────────────────────────────────────────────────────
 
 def store_items(patient_id: int, docs: dict, cov: Coverage, *, store_on: bool, ocr_on: bool,
-                ai_on: bool, bp_reader=None) -> list[Item]:
+                ai_on: bool, bp_reader=None, exclude: bool = False) -> list[Item]:
     """The stored text (and summary) of each document BP listed; letters not in the store are
-    read from BP now (RTF only). Adds the gaps to the coverage."""
+    read from BP now (RTF only). Adds the gaps to the coverage.
+
+    exclude: a document whose text or summary an "in summary" or "any" signature matches is left
+    out (ADR-214); its group goes in cov.filtered_groups so its listing is dropped too."""
     from app.repositories import doc_store_repository as repo
+    from app.services import doc_store_filters as filters
     from app.services.doc_store_summary_view import USABLE
 
     items: list[Item] = []
@@ -367,6 +390,12 @@ def store_items(patient_id: int, docs: dict, cov: Coverage, *, store_on: bool, o
                 text = _letter_now(bp_reader, bp_id, base.bp_stored)
                 if text:
                     sc.note = 'Letters not in the document store were read from BP for this search.'
+            summary = _summary_text(summaries[doc.id], doc) \
+                if doc is not None and doc.id in summaries else ''
+            if exclude and (filters.text_signature(text) or filters.text_signature(summary)):
+                sc.gap(FILTERED)
+                cov.filtered_groups.add(base.group)
+                continue
             if text:
                 sc.searched += 1
                 items.append(Item(base.lane, kinds[src], f'{src}:{bp_id}', base.when, base.title, text,
@@ -395,20 +424,26 @@ def store_items(patient_id: int, docs: dict, cov: Coverage, *, store_on: bool, o
                     sc.gap(listing + 'not read yet' if listing else 'kept as a document; not read yet')
                     cov.unread(base.when)
             # The summary, searched whenever there is one (clinical lead, 2026-12-09).
-            if doc is not None and doc.id in summaries:
-                s = _summary_text(summaries[doc.id], doc)
-                if s:
-                    ss = cov.source('summary', 'Document summaries')
-                    ss.total += 1
-                    ss.searched += 1
-                    items.append(Item('summary', 'Summary', f'sum:{src}:{bp_id}', base.when, base.title,
-                                      s, who=base.who, chips=('From the summary',), group=base.group,
-                                      open=base.open))
+            if summary:
+                ss = cov.source('summary', 'Document summaries')
+                ss.total += 1
+                ss.searched += 1
+                items.append(Item('summary', 'Summary', f'sum:{src}:{bp_id}', base.when, base.title,
+                                  summary, who=base.who, chips=('From the summary',), group=base.group,
+                                  open=base.open))
     if not (store_on and ai_on):
         cov.source('summary', 'Document summaries').note = (
             'Not searched: summaries need the document store and local AI.')
     cov.can_read_now = store_on and cov.unread_documents > 0
     return items
+
+
+def drop_filtered(items: list[Item], cov: Coverage) -> list[Item]:
+    """Drop every item of a document left out on its text or summary (ADR-214): its listing was
+    collected before its text was read, and a document is either searched or left out, never half."""
+    if not cov.filtered_groups:
+        return items
+    return [it for it in items if not it.group or it.group not in cov.filtered_groups]
 
 
 def _summary_text(res, doc) -> str:

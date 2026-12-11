@@ -1081,7 +1081,9 @@ def provider_fetch_models(provider_id: int):
     if result.get('error'):
         return f'<span style="color:var(--danger); font-size:0.75rem;">✗ {result["error"]}</span>'
     return (f'<span style="color:var(--success); font-size:0.75rem;">'
-            f'✓ {result["added"]} added, {result["updated"]} updated</span>')
+            f'✓ {result["added"]} added, {result["updated"]} updated'
+            f'{", " + str(result["sized"]) + " context sizes filled in" if result.get("sized") else ""}'
+            f'</span>')
 
 
 # ── Model management ───────────────────────────────────────────────────────────

@@ -30,6 +30,9 @@
   "Document Enrichment (JSON)": [
    "945ce595c21d2a3eb92db8d5fb5a55b33008d580ffc3fa52c3a1dbe43f432729"
   ],
+  "File Search context": [
+   "2da91edf43818241102cbbb460384177e01e9cb9467862a7d2de241bac1815e8"
+  ],
   "LLM Speaker Diarization": [
    "0c53cc2eccd52dbc5e6955c525e5978848e21ba37bbdfc233b8d431e5df4c9aa"
   ],
@@ -168,6 +171,12 @@
   ],
   "[LIB] Library Assistant Placeholder": [
    "14e1417cdbde78ab94c921fd601b8ab2fc924f80ef2e2d1980cd6b01c475269c"
+  ],
+  "[SEARCH] Search question": [
+   "0f240c0f885b28c13f7a9cbeaee918daff8eb4a0a60cbb27516f0880a6093ab0"
+  ],
+  "[TL] Timeline": [
+   "ae2c40328093f96a743e5c0fe23ccb04854b1ef6a2b8765bb81dc8c916d4287a"
   ]
  },
  "pipelines": {
@@ -217,6 +226,9 @@
   "Patient Chatbot": [
    "8055d27bdacc9359cbe6c97172d8e5f87efad9ad22ad428530de65d86f1c4f8b"
   ],
+  "Search question": [
+   "7f3fb49ee1aa775954e1dffdf13b2c292bd7d53f462fd86aa3a985e8968752e4"
+  ],
   "Second Opinion": [
    "5bc6724e72020e846b47629223f93fde3870d6a41947cfddcfedd767ad17cf95"
   ],
@@ -226,6 +238,9 @@
   ],
   "Summarize and Explain Document": [
    "fe21578c45bc5561a4c85b77b870e33a988cbaa7d10af49e481e074211b53b24"
+  ],
+  "Timeline": [
+   "cd3d7a1c5ce539d3a0d98fc6f6f4ac63fd9b2ed242459f9f406f3a323852b73b"
   ],
   "User Query": [
    "6e206be11c414c2c7e6760fddcc0eb47fb77341c08d02c668c63bee6f66de605"

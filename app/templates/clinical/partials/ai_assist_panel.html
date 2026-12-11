@@ -31,6 +31,23 @@
                    max-height:180px; overflow-y:auto; }
 .aip-toolbar     { flex-shrink:0; padding:0.5rem 1.25rem; border-top:1px solid var(--border-color);
                    background:var(--bg-secondary); display:flex; align-items:center; gap:0.5rem; }
+.aip-sc          { font-size:0.75rem; border:1px solid var(--border-color); border-radius:6px; padding:0.35rem 0.6rem; }
+.aip-sc-head     { display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; }
+.aip-sc-head > label { font-weight:600; }
+.aip-sc-sum      { color:var(--text-muted); }
+.aip-sc-form     { margin-top:0.4rem; display:flex; flex-direction:column; gap:0.35rem; }
+.aip-sc-row      { display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center; }
+.aip-sc-row > label { display:flex; flex-direction:column; gap:0.1rem; }
+.aip-sc-row span label, .aip-sc-row > label:has(input[type=checkbox]) { flex-direction:row; align-items:center; gap:0.2rem; }
+.aip-sc-sep      { width:1px; align-self:stretch; background:var(--border-color); }
+.aip-sc-note     { color:var(--text-muted); font-style:italic; }
+/* Simple view (ADR-217): opened from File Search — the search, the model, one box for the request. */
+.aip-simple-only { display:none; }
+.aip-simple .aip-simple-only { display:revert; }
+.aip-simple .aip-full-only, .aip-simple #aip-pipe-block { display:none; }
+.aip-simple #aip-sc { order:-1; }
+.aip-sc-all      { margin-left:auto; font-size:0.7rem; color:var(--accent); cursor:pointer; text-decoration:underline; }
+.aip-instr-sub   { margin:0; padding:0.35rem 0.65rem 0; border-top:1px solid var(--border-color); }
 .aip-instr       { font-size:0.72rem; color:var(--text-muted); border:1px solid var(--border-color);
                    border-radius:var(--radius-sm); background:var(--bg-secondary); }
 .aip-instr summary { cursor:pointer; padding:0.3rem 0.6rem; list-style-position:inside; }
@@ -44,6 +61,7 @@
 .sse-step-done   { color:var(--success); }
 .sse-step-start  { color:var(--text-secondary); }
 .sse-error       { color:var(--danger); font-weight:600; }
+.sse-warn        { color:var(--warning, #b26a00); font-weight:600; }
 .sse-complete    { color:var(--accent); font-weight:600; }
 
 /* ── Progress waiting indicator (shown only while a run is in flight) ── */
@@ -159,7 +177,7 @@
         <div class="aip-prompt-body">
 
             {# Pipeline selector #}
-            <div>
+            <div id="aip-pipe-block">
                 <label class="aip-field-lbl" for="aip-pipeline-sel">Function / Pipeline</label>{{ help('ai-assistant.choosing') }}
                 <select id="aip-pipeline-sel" class="aip-select" onchange="onPipelineChange(this.value)">
                     <option value="">— Select an AI Task —</option>
@@ -205,7 +223,7 @@
             {# User prompt textarea #}
             <div style="flex:1; display:flex; flex-direction:column;">
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.2rem;">
-                    <label class="aip-field-lbl" for="aip-user-prompt" style="margin-bottom:0;">Prompt / Query</label>
+                    <label class="aip-field-lbl" for="aip-user-prompt" style="margin-bottom:0;"><span class="aip-full-only">Prompt / Query</span><span class="aip-simple-only">What do you want the AI to do?</span></label>
                     <button class="dictation-btn"
                             data-dictate-for="aip-user-prompt"
                             data-dictate-url="{{ url_for('voice.dictate') }}"
@@ -219,11 +237,62 @@
                           placeholder="Type a query about this patient, or make a pipeline selection above…"></textarea>
             </div>
 
+            {# Searched Context (ADR-215): File Search results in place of the workflow's usual data,
+               for this run only. Shown for workflows whose Data Assembly allows it. #}
+            <div id="aip-sc" class="aip-sc" style="display:none;">
+                <div class="aip-sc-head">
+                    <strong class="aip-simple-only">Search of the file:</strong>
+                    <label class="aip-full-only" title="Use a search of this patient's file as the AI's context instead of the workflow's usual data">
+                        <input type="checkbox" id="aip-sc-on" onchange="scToggle()"> Searched Context</label>{{ help('ai-assistant.searched-context') }}
+                    <span id="aip-sc-sum" class="aip-sc-sum"></span>
+                    <button type="button" id="aip-sc-edit" class="btn btn-outline" style="font-size:0.68rem; padding:0.05rem 0.4rem; display:none;"
+                            onclick="scOpen(true)">Change</button>
+                    <a class="aip-sc-all aip-simple-only" onclick="setSimple(false)"
+                       title="Show the workflow list and the workflow's prompt in the box, as the AI Assistant usually does">All options</a>
+                </div>
+                <div id="aip-sc-form" class="aip-sc-form" hidden>
+                    <div class="aip-sc-row">
+                        <label style="flex:2;">Search for <span class="aip-sc-note">(up to {{ fs_max_terms }} terms)</span>
+                            <input type="text" id="aip-sc-terms" class="aip-select" maxlength="{{ fs_max_chars }}" oninput="scTouched=true; scSummary()"
+                                   placeholder="e.g. cardiac echo angiogram &quot;chest pain&quot;"></label>
+                        <label style="flex:1;">Label (optional)
+                            <input type="text" id="aip-sc-label" class="aip-select" maxlength="120" oninput="scTouched=true; scSummary()"
+                                   placeholder="Cardiac history"></label>
+                    </div>
+                    <div class="aip-sc-row">
+                        <span><label><input type="radio" name="aip-sc-mode" value="any" checked onchange="scTouched=true"> Any</label>
+                              <label><input type="radio" name="aip-sc-mode" value="all" onchange="scTouched=true"> All</label></span>
+                        <label><input type="checkbox" id="aip-sc-syn" checked onchange="scTouched=true"> Synonyms</label>
+                        <span class="aip-sc-sep"></span>
+                        {% for key, label in search_categories %}
+                        <label><input type="checkbox" class="aip-sc-cat" value="{{ key }}" {% if key != 'ai' %}checked{% endif %} onchange="scTouched=true"> {{ label }}</label>
+                        {% endfor %}
+                        <label title="Leave out the documents the practice's document exclusion signatures match">
+                            <input type="checkbox" id="aip-sc-xm" checked onchange="scTouched=true"> Exclude mapped docs</label>
+                    </div>
+                    <div class="aip-sc-row">
+                        <span><label><input type="radio" name="aip-sc-style" value="passages" checked onchange="scTouched=true; scSummary()"> Passages</label>
+                              <label><input type="radio" name="aip-sc-style" value="whole" onchange="scTouched=true; scSummary()"> Whole items</label></span>
+                        <label>Budget
+                            <select id="aip-sc-budget" class="aip-select" style="width:auto;" onchange="scTouched=true; scSummary()">
+                                {% for b in search_budgets %}
+                                <option value="{{ b if b else 'none' }}">{{ '{:,}'.format(b) ~ ' tokens' if b else "The model's limit" }}</option>
+                                {% endfor %}
+                            </select></label>
+                        <span class="aip-sc-note">For this run only; not saved.</span>
+                    </div>
+                </div>
+            </div>
+
             {# Instructions given to the AI — the system prompt this workflow sends; read-only (ADR-086) #}
             <details id="aip-instr" class="aip-instr" style="display:none;"
                      {% if show_instructions_expanded %}open{% endif %}>
-                <summary><strong>Instructions given to the AI</strong> — <span id="aip-instr-name"></span></summary>
+                <summary><strong><span class="aip-full-only">Instructions given to the AI</span><span class="aip-simple-only">What the AI is given</span></strong> — <span id="aip-instr-name"></span></summary>
                 <pre id="aip-instr-text" class="aip-instr-text"></pre>
+                <p class="aip-instr-sub aip-simple-only">Then this prompt: your words go in place of
+                    <code>{{ '{{input.user_prompt}}' }}</code> and the redacted search results in place of
+                    <code>{{ '{{data.file_search}}' }}</code>.</p>
+                <pre id="aip-instr-prompt" class="aip-instr-text aip-simple-only"></pre>
             </details>
 
             {# SSE Progress log — shown during run #}
@@ -348,10 +417,23 @@ const EMAIL_URL          = `/clinical/patient/${PATIENT_ID}/ai/send-email`;
 
 const PIPELINE_MODELS        = {{ pipeline_models | tojson }};
 const AUTO_RUN               = {{ auto_run | tojson }};
+const PIPELINE_SEARCH        = {{ pipeline_search | tojson }};   // ADR-215: {id: {mode, style, budget}}
+const SEARCH_PREFILL         = {{ search_prefill | tojson }};
+const SEARCH_RUN             = {{ search_run | tojson }};      // ADR-219: a preset, run at once
 const DOC_LOAD               = {{ doc_load | tojson }};
 
 let selectedPipelineId = null;
 let activeEventSource  = null;
+let aipSimple          = false;   // ADR-217: the simple view, when opened from File Search
+
+function setSimple(on) {
+    aipSimple = on;
+    document.getElementById('tab-prompt').classList.toggle('aip-simple', on);
+    const ta = document.getElementById('aip-user-prompt');
+    ta.placeholder = on
+        ? 'Say what you want the AI to do with these search results, e.g. "When was this medicine started and stopped, and why?"'
+        : 'Type a query about this patient, or make a pipeline selection above…';
+}
 let isPrintView        = false;
 let _lastAiOutput      = '';
 let _lastRunDbId       = null;   // the run behind _lastAiOutput, sent with an export (usage record)
@@ -443,7 +525,7 @@ function onPipelineChange(val) {
     document.getElementById('aip-run-btn').disabled = !selectedPipelineId;
 
     const promptEl = document.getElementById('aip-user-prompt');
-    if (promptEl) promptEl.value = '';
+    if (promptEl && !aipSimple) promptEl.value = '';
 
     const sel = document.getElementById('aip-pipeline-sel');
     const opt = sel.options[sel.selectedIndex];
@@ -458,7 +540,11 @@ function onPipelineChange(val) {
         fetch(`/clinical/patient/${PATIENT_ID}/ai/pipeline/${selectedPipelineId}/prompt-text`)
             .then(r => r.json())
             .then(d => {
-                if (promptEl && d.prompt_text) promptEl.value = d.prompt_text;
+                // The simple view keeps the box for the user's own words; the prompt is shown
+                // under "What the AI is given" instead (ADR-217).
+                if (promptEl && d.prompt_text && !aipSimple) promptEl.value = d.prompt_text;
+                const promptView = document.getElementById('aip-instr-prompt');
+                if (promptView) promptView.textContent = d.prompt_text || '';
                 showInstructions(d.system_prompt);
                 // The workflow's own output notice, if it chose one (ADR-088)
                 const noticeEl = document.getElementById('aip-notice');
@@ -471,6 +557,80 @@ function onPipelineChange(val) {
 
     // Update model hint
     updateModelHint();
+    scForPipeline(selectedPipelineId);
+}
+
+// ── Searched Context (ADR-215) ────────────────────────────────────────────────
+// What the user chooses stays on the page while it is open (a re-run, another workflow);
+// nothing is saved. A workflow's own defaults fill the form until the user changes it.
+let scTouched = false;
+
+function scForPipeline(pid) {
+    const box = document.getElementById('aip-sc');
+    const on  = document.getElementById('aip-sc-on');
+    const conf = pid ? PIPELINE_SEARCH[pid] : null;
+    if (!conf) { box.style.display = 'none'; on.checked = false; return; }
+    box.style.display = '';
+    if (!scTouched) {
+        document.querySelector(`input[name=aip-sc-style][value=${conf.style === 'whole' ? 'whole' : 'passages'}]`).checked = true;
+        document.getElementById('aip-sc-budget').value = conf.budget || '10000';
+    }
+    on.disabled = conf.mode === 'always';
+    if (conf.mode === 'always') on.checked = true;
+    on.title = conf.mode === 'always' ? 'This workflow always uses a search of the file' : '';
+    scOpen(on.checked && !(document.getElementById('aip-sc-terms').value.trim()));
+    scSummary();
+}
+
+function scToggle() {
+    scOpen(document.getElementById('aip-sc-on').checked);
+    scSummary();
+}
+
+function scOpen(open) {
+    const on = document.getElementById('aip-sc-on');
+    if (open && !on.checked) on.checked = true;
+    document.getElementById('aip-sc-form').hidden = !open;
+    document.getElementById('aip-sc-edit').style.display = (on.checked && !open) ? '' : 'none';
+    if (open) document.getElementById('aip-sc-terms').focus();
+}
+
+function scSpec() {
+    const v = id => (document.getElementById(id).value || '').trim();
+    const budget = document.getElementById('aip-sc-budget').value;
+    return {
+        terms: v('aip-sc-terms'),
+        label: v('aip-sc-label'),
+        any: document.querySelector('input[name=aip-sc-mode]:checked').value === 'any',
+        synonyms: document.getElementById('aip-sc-syn').checked,
+        categories: Array.from(document.querySelectorAll('.aip-sc-cat:checked')).map(x => x.value),
+        exclude_mapped: document.getElementById('aip-sc-xm').checked,
+        style: document.querySelector('input[name=aip-sc-style]:checked').value,
+        budget: budget === 'none' ? 'none' : parseInt(budget),
+    };
+}
+
+function scSummary() {
+    const sum = document.getElementById('aip-sc-sum');
+    const on = document.getElementById('aip-sc-on').checked;
+    if (!on) { sum.textContent = ''; return; }
+    const s = scSpec();
+    const what = s.label || s.terms;
+    sum.textContent = what
+        ? `${what} · ${s.style === 'whole' ? 'whole items' : 'passages'} · ${s.budget === 'none' ? "model's limit" : (s.budget / 1000) + 'k'}`
+        : 'type the words to search for';
+}
+
+function scPrefill(p) {
+    document.getElementById('aip-sc-terms').value = p.terms || '';
+    document.getElementById('aip-sc-label').value = (p.label && p.label !== p.terms) ? p.label : '';
+    document.querySelector(`input[name=aip-sc-mode][value=${p.any ? 'any' : 'all'}]`).checked = true;
+    document.getElementById('aip-sc-syn').checked = !!p.synonyms;
+    document.querySelectorAll('.aip-sc-cat').forEach(x => x.checked = (p.categories || []).includes(x.value));
+    document.getElementById('aip-sc-xm').checked = !!p.exclude_mapped;
+    document.querySelector(`input[name=aip-sc-style][value=${p.style === 'whole' ? 'whole' : 'passages'}]`).checked = true;
+    document.getElementById('aip-sc-budget').value = p.budget ? String(p.budget) : 'none';
+    scTouched = true;
 }
 
 // Read-only view of the system prompt the selected workflow sends (ADR-086).
@@ -617,9 +777,35 @@ function runPipeline() {
     const overrideSel = document.getElementById('aip-model-override');
     const modelOverride = overrideSel && overrideSel.value ? parseInt(overrideSel.value) : null;
 
+    if (aipSimple && !userPrompt) {
+        _logLine('✗ Type what you want the AI to do.', 'sse-error');
+        btn.disabled = false;
+        status.textContent = '';
+        _aipProgressError();
+        document.getElementById('aip-user-prompt').focus();
+        return;
+    }
+
     const inputData = {};
     if (userPrompt)   inputData.user_prompt = userPrompt;
     if (modelOverride) inputData.model_id_override = modelOverride;
+    const scOn = PIPELINE_SEARCH[selectedPipelineId] && document.getElementById('aip-sc-on').checked;
+    if (scOn) {
+        const spec = scSpec();
+        if (!spec.terms || !spec.categories.length) {
+            scOpen(true);
+            _logLine(spec.terms ? '✗ Searched Context: tick at least one of Notes, History or AI Generated.'
+                                : '✗ Searched Context: type the words to search for.', 'sse-error');
+            btn.disabled = false;
+            status.textContent = '';
+            _aipProgressError();
+            return;
+        }
+        inputData.search = spec;
+        inputData.search_label = spec.label || spec.terms;
+        inputData.search_from = SEARCH_RUN ? SEARCH_RUN.from : (SEARCH_PREFILL ? 'file_search' : 'assistant');
+        if (SEARCH_RUN) inputData.search_preset = SEARCH_RUN.preset;
+    }
 
     fetch(RUN_URL, {
         method: 'POST',
@@ -641,6 +827,7 @@ function runPipeline() {
             _aipProgressError();
             return;
         }
+        if (data.warning) _logLine('⚠ ' + data.warning, 'sse-warn');
         subscribeSSE(data.run_id);
     })
     .catch(err => {
@@ -1480,10 +1667,24 @@ function _showStoredSummary(d) {
         return;
     }
 
+    // A search handed over from File Search (ADR-215): fill the Searched Context form.
+    if (SEARCH_PREFILL) scPrefill(SEARCH_PREFILL);
+
     // Default: trigger pipeline selection if there is a pre-selected one
     const sel = document.getElementById('aip-pipeline-sel');
+    // Opened from File Search with a workflow that takes the search: the simple view (ADR-217).
+    if (SEARCH_PREFILL && sel && sel.value && PIPELINE_SEARCH[sel.value]) setSimple(true);
     if (sel && sel.value) {
         onPipelineChange(sel.value);
+    }
+    // A [TL] link or a preset under Quick AI Reports (ADR-219): the request's own words in the
+    // box, the preset's label as the draft's title, and run at once.
+    if (SEARCH_RUN && SEARCH_PREFILL && selectedPipelineId) {
+        const ta = document.getElementById('aip-user-prompt');
+        if (ta) ta.value = SEARCH_RUN.request;
+        const titleEl = document.getElementById('aip-out-title');
+        if (titleEl) titleEl.value = SEARCH_RUN.title;
+        setTimeout(runPipeline, 150);
     }
 
 })();

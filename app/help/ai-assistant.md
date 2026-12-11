@@ -3,7 +3,7 @@ title: The AI assistant
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-06
+reviewed: 2026-12-12
 related: [ai-drafts, scribe]
 ---
 
@@ -22,8 +22,58 @@ gives you a draft to review.
 - **Instructions given to the AI:** the standing instructions this workflow gives the AI,
   read-only, folded until you open them.
 
+- **Searched Context:** shown for the workflows the practice allows it on (see
+  [Searched Context](#searched-context)).
+
 Press **▶ Run**. **Progress** shows each step; a cloud request may stop on the **Sending** tab
 first (see [the Sending tab](help:ai-drafts.sending)).
+
+## Searched Context {#searched-context}
+
+**Searched Context** gives the AI the results of a search of this patient's whole file (see
+[File Search](help:file-search.searching)) instead of the workflow's usual part of the record.
+Use it when your question is about one topic across the whole history, such as everything
+recorded about the heart.
+
+Tick **Searched Context** and fill in the form:
+
+- **Search for:** the words, as on the File Search page, up to 20 terms (400 characters). Any more aren't
+  searched: the run says which as it starts, and the AI is told they weren't searched. **Label** (optional) names the topic
+  for the request, such as "Cardiac history".
+- **Any / All**, **Synonyms**, **Notes / History / AI Generated** and **Exclude mapped docs**:
+  as on the File Search page.
+- **Passages** (the text around each match) or **Whole items**, and a **Budget** in tokens:
+  5,000, 10,000, 20,000 or the model's limit. A model with a smaller context takes less.
+
+The AI is given: the patient's age and sex, the latest height, weight, blood pressure, eGFR and
+HbA1c, the past history, what was searched and what couldn't be, the first and latest match, and
+the best matches that fit the budget, listed by date. It is redacted like any other request, and a
+cloud request is checked before it is sent, as always.
+
+What you choose is used for this run, and stays on the page for another run while it is open; it
+isn't saved. **File Search → Ask AI about these results** opens the AI assistant in a simpler view:
+
+- the search, in one line, with **Change** to open its form;
+- the model, which you can override;
+- one box, **What do you want the AI to do?**, for your own words;
+- **What the AI is given** (closed until you open it): the instructions, then the workflow's
+  prompt. Your words go where it says `{{input.user_prompt}}`, and the redacted search results
+  where it says `{{data.file_search}}`.
+
+Type your request and run it. **All options** shows the usual AI assistant: the workflow list,
+and the workflow's prompt in the box.
+
+A **[TL]** link on the past history card, or a preset under **Quick AI Reports**, opens the same
+simple view with the preset's search and the **Timeline** workflow, puts "Timeline of what is
+recorded about …" in the box and runs at once (see [Timeline links](help:patient-record.timeline)).
+
+The search finds words, not meaning: an item worded differently can be missed, and the budget
+leaves out the lower matches. The request tells the AI to say what wasn't searched, and you still
+check the record.
+
+Some workflows always use a search (the box is ticked and can't be unticked); the practice
+decides which workflows allow it, because a workflow built on particular parts of the record
+needs those parts.
 
 ## The draft {#output}
 

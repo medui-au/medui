@@ -575,6 +575,60 @@ def test_seed_history_covers_current_seeds():
     assert set(history['user_prompts']) >= {r['name'] for r in starter['user_prompts']}
 
 
+def test_search_workflows_are_seeded_as_the_app_expects():
+    """Search question and Timeline (upstream ADR-215/219) are drafts in the starter pack, with the
+    same names, classifiers and prompt text the app's own seed module has."""
+    from app.services.file_search import prompt_seed as ps
+    from app.services.seed_service import load_package
+    starter, _ = load_package()
+    systems = {r['name']: r for r in starter['system_prompts']}
+    prompts = {r['name']: r for r in starter['user_prompts']}
+    pipes = {r['name']: r for r in starter['pipelines']}
+    assert systems[ps.SYSTEM_PROMPT_NAME]['prompt_text'] == ps.SYSTEM_PROMPT
+    for name, classifier, prompt, body, search in (
+            (ps.PIPELINE_NAME, ps.CLASSIFIER, ps.USER_PROMPT_NAME, ps.USER_PROMPT,
+             {'searched_context': 'always'}),
+            (ps.TL_PIPELINE_NAME, ps.TL_CLASSIFIER, ps.TL_USER_PROMPT_NAME, ps.TL_USER_PROMPT,
+             {'searched_context': 'always', 'search_style': 'passages', 'search_budget': '20000'})):
+        assert pipes[name]['classifier'] == prompts[prompt]['classifier'] == classifier
+        assert prompts[prompt]['prompt_text'] == body
+        assert prompts[prompt]['system_prompt_name'] == ps.SYSTEM_PROMPT_NAME
+        config = {s['node_type']: s['config'] for s in pipes[name]['steps']}
+        assert config['data_assembly'] == search and config['inference'] == {}
+        assert 'redaction_policy' not in pipes[name]          # redact_all
+
+
+def test_seeded_search_settings_are_checked():
+    from app.services.seed_service import _check_data_assembly as check
+    check({'bundle_name': 'a'}, {'a'})
+    check({'searched_context': 'always', 'search_budget': '5000'}, {'a'})
+    for bad in ({}, {'bundle_name': 'b'}, {'bundle_name': 'a', 'search_style': 'whole'},
+                {'searched_context': 'allowed'}, {'searched_context': 'always', 'bundle_name': 'a'},
+                {'searched_context': 'always', 'search_budget': 'none'},
+                {'searched_context': 'always', 'search_style': 'odd'}):
+        with pytest.raises(ValueError):
+            check(bad, {'a'})
+
+
+def test_seeded_search_workflows_install_as_drafts(installed_app):
+    import json
+    from app.models.pipeline import Pipeline, PipelineStatus, PipelineStep
+    from app.services.file_search import presets
+    from app.services.seed_service import install_seeds
+    with installed_app.app_context():
+        install_seeds()
+        for name in ('Search question', 'Timeline'):
+            p = Pipeline.query.filter_by(name=name).one()
+            assert p.status == PipelineStatus.draft and not p.is_default
+            first = PipelineStep.query.filter_by(pipeline_id=p.id, step_order=0).one()
+            assert json.loads(first.config_json)['searched_context'] == 'always'
+        assert presets.timeline_workflow() is None            # no [TL] link until it is activated
+        Pipeline.query.filter_by(name='Timeline').one().status = PipelineStatus.active
+        assert presets.timeline_workflow().name == 'Timeline'
+        from app.extensions import db
+        db.session.rollback()
+
+
 def test_seed_fingerprint_ignores_practice_choices():
     from app.services import seed_fingerprint as fp
     base = {'name': 'Invented', 'prompt_text': ' Summarise. ', 'description': '',

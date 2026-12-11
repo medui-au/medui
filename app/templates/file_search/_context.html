@@ -1,0 +1,127 @@
+{# AI context tab (ADR-213; redact on request, ADR-217). Nothing here is sent to any AI.
+   The sizes are estimated without redaction; the document is redacted only when Build is pressed. #}
+{% set p = ctx.preview %}
+<div class="fs-ctx">
+  <p class="facts">These {{ result.hits|length }} result{{ 's' if result.hits|length != 1 }} rolled up as one document,
+    as an AI query could be given them: age and sex, the latest height, weight, blood pressure, eGFR
+    and HbA1c, past history, what was searched, the first and latest match, then the best matches
+    that fit the budget, listed by date. <strong>Nothing here is sent to any AI.</strong>
+    Tokens are estimated (3.5 characters each).{{ help('file-search.ai-context') }}</p>
+
+  <form class="fs-ctx-pick" method="get" action="{{ url_for('file_search.page', patient_id=patient.patient_id) }}"
+        data-built-style="{{ p.style if p else '' }}" data-built-budget="{{ (p.built.budget if p.built.budget else 'none') if p else '' }}">
+    {% for k, v in base.items() if k != 'patient_id' %}{% if v is string or v is number %}
+    <input type="hidden" name="{{ k }}" value="{{ v }}">{% else %}{% for x in v %}
+    <input type="hidden" name="{{ k }}" value="{{ x }}">{% endfor %}{% endif %}{% endfor %}
+    <input type="hidden" name="tab" value="context">
+    <input type="hidden" name="build" value="1">
+    <span role="radiogroup" aria-label="Text">
+      <label title="160 characters either side of each match"><input type="radio" name="style" value="passages" {% if ctx.style == 'passages' %}checked{% endif %}> Passages</label>
+      <label title="Each matching item in full"><input type="radio" name="style" value="whole" {% if ctx.style == 'whole' %}checked{% endif %}> Whole items</label>
+    </span>
+    <label>Budget
+      <select name="budget" aria-label="Budget in tokens">
+        {% for b in ctx.budgets %}
+        <option value="{{ b if b else 'none' }}" {% if b == ctx.budget %}selected{% endif %}>{{ '{:,}'.format(b) ~ ' tokens' if b else 'No limit' }}</option>
+        {% endfor %}
+      </select></label>
+    <button class="btn btn-primary btn-sm" type="submit"
+            title="Redact this choice and show what an AI run would be given. Nothing is sent.">{{ 'Build again' if p else 'Build context' }}</button>
+    {% if config.get('AI_ENABLED', True) and current_user.can_use_ai %}
+    <a class="btn btn-secondary btn-sm fs-ask-now" href="#"
+       title="Go straight to the AI Assistant with this choice. The run searches and redacts it itself, so building it here first isn't needed. Nothing is sent until you run it.">Ask AI without building ↗</a>
+    {% endif %}
+    <span class="fs-ctx-busy" hidden>Working: searching and redacting (usually a few seconds)…</span>
+  </form>
+
+  <table class="sizes">
+    <thead><tr>
+      <th>Text</th><th>Budget</th><th>Best matches</th><th>Tokens (est., before redaction)</th>
+    </tr></thead>
+    <tbody>
+    {% for r in ctx.rows %}
+      <tr data-style="{{ r.style }}" data-budget="{{ r.budget if r.budget else 'none' }}"
+          class="{{ 'on' if r.budget == ctx.budget and r.style == ctx.style }}">
+        <td>{{ 'Passages' if r.style == 'passages' else 'Whole items' }}</td>
+        <td>{{ '{:,}'.format(r.budget) if r.budget else 'No limit' }}</td>
+        <td>{{ r.included }} of {{ r.total }}{% if r.over_budget %} <span class="fs-gap" title="The fixed parts and the first and latest match alone are over this budget">over</span>{% endif %}</td>
+        <td>{{ '{:,}'.format(r.tokens) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if not p %}
+  <p class="facts">Choose the text and budget, then press <strong>Build context</strong> to redact it and see
+    what an AI run would be given. Changing the choice redacts nothing until you build again.</p>
+  {% else %}
+  <div class="fs-ctx-built">
+    {% if not p.redacted_ok %}
+    <div class="alert alert-warning" style="margin:0 0 0.5rem;">The patient's identifiers couldn't be read
+      from BP, so the redacted version below is not fully redacted.</div>
+    {% endif %}
+    <p class="fs-ctx-stale" hidden>The choice above has changed since this was built. Press <strong>Build again</strong>
+      to redact the new choice.</p>
+    <div class="facts">
+      Built: {{ 'passages' if p.style == 'passages' else 'whole items' }},
+      {{ '{:,}'.format(p.built.budget) ~ ' tokens' if p.built.budget else 'no limit' }}:
+      {{ p.built.included }} of {{ p.built.total }} best matches{% if p.built.included == p.built.total and p.built.total %} (all of them fit, so a larger budget gives the same document){% endif %},
+      {{ '{:,}'.format(p.tokens_redacted) }} tokens redacted.<br>
+      Pre-send check:
+      {% if p.check.hits %}<span class="fs-gap">{{ p.check.hits }} mark{{ 's' if p.check.hits != 1 }}
+        ({% for t, n in p.check.by_tier|dictsort %}tier {{ t }}: {{ n }}{{ ', ' if not loop.last }}{% endfor %})</span>
+      {% else %}no marks{% endif %}.
+      Time: search {{ (result.ms / 1000)|round(1) }} s · build and redaction {{ (p.built.build_ms / 1000)|round(1) }} s
+      ({{ p.built.redact_calls }} redaction call{{ 's' if p.built.redact_calls != 1 }}) · pre-send check {{ p.check_ms }} ms.
+    </div>
+    <div class="sub" style="margin:0.4rem 0 0;">
+      <a class="on" data-show="fs-ctx-full">Full text</a>
+      <a data-show="fs-ctx-red">Redacted</a>
+    </div>
+    <pre id="fs-ctx-full">{{ p.shown.full }}</pre>
+    <pre id="fs-ctx-red" hidden>{{ p.shown.redacted }}</pre>
+  </div>
+  {% endif %}
+</div>
+<script>
+// Changing the text or budget only marks the choice (and the Ask AI link); nothing is redacted
+// until Build is pressed (ADR-217). A preview built for another choice is greyed out.
+(function () {
+  const f = document.querySelector('.fs-ctx-pick');
+  if (!f) return;
+  const choice = () => ({style: f.querySelector('input[name=style]:checked').value,
+                         budget: f.querySelector('select[name=budget]').value});
+  const sync = () => {
+    const c = choice();
+    document.querySelectorAll('.fs-ctx table.sizes tr[data-style]').forEach(tr =>
+      tr.classList.toggle('on', tr.dataset.style === c.style && tr.dataset.budget === c.budget));
+    const built = document.querySelector('.fs-ctx-built');
+    if (built) {
+      const stale = c.style !== f.dataset.builtStyle || c.budget !== f.dataset.builtBudget;
+      built.classList.toggle('stale', stale);
+      built.querySelector('.fs-ctx-stale').hidden = !stale;
+    }
+    const ask = document.querySelector('.fs-tabs a.fs-ask');
+    if (ask) {
+      const u = new URL(ask.href, location.href);
+      u.searchParams.set('style', c.style);
+      u.searchParams.set('budget', c.budget);
+      ask.href = u.toString();
+      const now = document.querySelector('.fs-ask-now');
+      if (now) now.href = ask.href;
+    }
+  };
+  f.querySelectorAll('input[type=radio], select').forEach(el => el.addEventListener('change', sync));
+  f.addEventListener('submit', e => {
+    if (f.dataset.sent) { e.preventDefault(); return; }
+    f.dataset.sent = '1';
+    f.querySelector('.fs-ctx-busy').hidden = false;
+    f.querySelector('button[type=submit]').disabled = true;
+  });
+  sync();
+})();
+document.querySelectorAll('.fs-ctx .sub a').forEach(a => a.addEventListener('click', () => {
+  document.querySelectorAll('.fs-ctx .sub a').forEach(b => b.classList.toggle('on', b === a));
+  document.querySelectorAll('.fs-ctx pre').forEach(p => p.hidden = p.id !== a.dataset.show);
+}));
+</script>

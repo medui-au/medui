@@ -4,7 +4,7 @@
 anyone reviewing them. **You'll know:** every AI function MedUI ships, what each is for, what it
 reads, where it can run, its limits, and where it sits against MedUI's intended purpose.
 
-**Version:** MedUI 0.72 (pre-release, December 2026). This sheet changes with any release that adds,
+**Version:** MedUI 0.73 (pre-release, December 2026). This sheet changes with any release that adds,
 removes or rewords a shipped AI function; see the [changelog](../CHANGELOG.md).
 **Support:** [getting help](support.md), or an issue at
 [github.com/medui-au/medui/issues](https://github.com/medui-au/medui/issues), without patient details.
@@ -57,11 +57,15 @@ Each function runs one of the practice's AI workflows (the seeded workflow names
 | *Case Summary* | A factual summary of the recorded patient data, for the clinician to review | The patient's record (a data bundle the practice can change) |
 | *Consultation To-Do List* | Items the record shows as outstanding, and recent issues, for the next doctor | The patient's record |
 | *User Query* | An answer to a question the clinician types about this patient's record | The patient's record and the question |
+| *Search question* | An answer to a question the clinician types, from a word search of the patient's file (**File Search → Ask AI about these results**, or **Searched Context** in the assistant) | What the search found, with age, sex, latest measurements, eGFR and HbA1c, and the past history |
+| *Timeline* (the **[TL]** links and search presets) | A dated list of what is recorded about one topic, such as the heart, with no interpretation | The same, for the practice's search words for that topic |
 | *Diabetes Education - Medication* | A draft information sheet on the groups of diabetes medicines, in the order the Australian diabetes algorithm introduces them, for the clinician to check before giving it | The patient's record, as context |
 
 The assistant also offers the practice's other prompts (for example a results grid or a health
 timeline) as requests the clinician can choose. **Limits:** a summary can leave things out, add
-things that aren't recorded, or misread a date or value: check it against the record.
+things that aren't recorded, or misread a date or value: check it against the record. *Search
+question* and *Timeline* see only what the word search found: an item worded differently is missed,
+and the lower matches are left out when they don't fit. The AI is told to say what wasn't searched.
 
 ### Document summary (beside a document or result)
 

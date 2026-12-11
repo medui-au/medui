@@ -6,7 +6,7 @@ The installer reads only these packaged files, never `.legacy/` or its database.
 
 | Package | Contents |
 | --- | --- |
-| Starter | 13 system prompts, 18 user prompts, 4 data bundles, 13 draft pipelines, 6 inactive message templates |
+| Starter | 14 system prompts, 20 user prompts, 4 data bundles, 15 draft pipelines, 6 inactive message templates |
 | Reference | 402 drug mappings (generic name and ATC code, in use), 59 vaccine mappings, installed with the starter package |
 | Admin lists | 18 identifier labels, 13 document exclusion signatures, and three empty lists (`always_redact`, `first_names`, `name_variants`), installed with the starter package |
 
@@ -122,6 +122,12 @@ document's text unredacted, so it runs only on a local model, and the pipeline's
 refuses a cloud one. To use it: switch the document store on, then in Application Setup →
 Document store choose this workflow and a local model with a context long enough for your
 documents. MedUI checks each reply before keeping it (quotes must be found in the document).
+
+The **Search question** (classifier `[SEARCH]`) and **Timeline** (`[TL]`) workflows read the results
+of a File Search of the patient's file instead of a data bundle. They are drafts with no model, so
+until they are activated **Ask AI about these results** has no workflow of its own to run and no
+[TL] links appear. The searches behind the [TL] links are the `search_presets` mapping table, which
+MedUI makes on first use with one row, Heart history; after that the table is the practice's.
 
 Message templates are inactive. Review their text and configure this practice's
 identity and delivery settings before activating them. Practice-specific phone,

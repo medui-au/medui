@@ -43,6 +43,10 @@ class PatientJsonRepository:
     def get_atomic_history(self, patient_id: int) -> list:
         return self._session.execute(load_query('patient_json_history'), [patient_id])
 
+    def get_hba1c_series(self, patient_id: int) -> list:
+        """Every HbA1c result, as the Disease Profile badge reads them (hba1c_criterion)."""
+        return self._session.execute(load_query('patient_hba1c_series'), [patient_id, patient_id])
+
     # ── Medications ───────────────────────────────────────────────────────────
 
     def get_atomic_medications(self, patient_id: int, deidentify: bool = False) -> list:

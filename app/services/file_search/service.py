@@ -16,7 +16,7 @@ from datetime import date
 from flask import current_app
 
 from app.services.file_search import matcher
-from app.services.file_search.sources import (DEFAULT_CATEGORIES, LANES, Coverage, Item, bp_items,
+from app.services.file_search.sources import (DEFAULT_CATEGORIES, drop_filtered, LANES, Coverage, Item, bp_items,
                                               medui_items, store_items)
 
 FOLD_ORDER = ('Document in', 'Letter out', 'Result', 'Summary', 'Document listing')   # best first
@@ -59,6 +59,7 @@ class SearchResult:
     ms: int
     items_searched: int
     categories: frozenset = DEFAULT_CATEGORIES
+    exclude_mapped: bool = True
 
     @property
     def first(self) -> Hit | None:
@@ -92,19 +93,20 @@ def capabilities() -> Capabilities:
     return Capabilities(store=store, ocr=ocr, summaries=summaries)
 
 
-def collect(patient_id: int, caps: Capabilities) -> tuple[list[Item], Coverage]:
+def collect(patient_id: int, caps: Capabilities, exclude_mapped: bool = True) -> tuple[list[Item], Coverage]:
     from app.repositories.doc_store_repository import ReaderConnections
     from app.repositories.file_search_repository import BPRecord
     cov = Coverage()
     uri = current_app.config['BPSDB_URI']
     reader = ReaderConnections(uri)
     try:
-        items, docs = bp_items(BPRecord(reader.main()), patient_id, cov)
+        items, docs = bp_items(BPRecord(reader.main()), patient_id, cov, exclude=exclude_mapped)
         # Summaries are searched whenever the store has them, even if enrichment is now off.
         items += store_items(patient_id, docs, cov, store_on=caps.store, ocr_on=caps.ocr,
-                             ai_on=caps.store, bp_reader=reader)
+                             ai_on=caps.store, bp_reader=reader, exclude=exclude_mapped)
     finally:
         reader.close()
+    items = drop_filtered(items, cov)
     if caps.store and not caps.summaries:
         cov.source('summary', 'Document summaries').note = (
             'New summaries need the document store\'s local AI, which is off; existing ones were searched.')
@@ -189,13 +191,13 @@ def order(hits: list[Hit], view: str) -> list[Hit]:
 
 
 def run(patient_id: int, q: str, mode: str = 'any', synonyms: bool = True,
-        categories: frozenset = DEFAULT_CATEGORIES) -> SearchResult | None:
+        categories: frozenset = DEFAULT_CATEGORIES, exclude_mapped: bool = True) -> SearchResult | None:
     query = matcher.parse(q, mode=mode, synonyms=synonyms)
     if query.empty or not categories:
         return None
     t0 = time.perf_counter()
     caps = capabilities()
-    items, cov = collect(patient_id, caps)
+    items, cov = collect(patient_id, caps, exclude_mapped)
     items = [it for it in items if it.category in categories]
     cov = cov.only(categories)
     query = matcher.with_close_spellings(
@@ -204,7 +206,7 @@ def run(patient_id: int, q: str, mode: str = 'any', synonyms: bool = True,
     ms = int((time.perf_counter() - t0) * 1000)
     current_app.logger.info('file_search: %d items, %d results, %d ms', len(items), len(hits), ms)
     return SearchResult(query=query, hits=hits, coverage=cov, caps=caps, ms=ms, items_searched=len(items),
-                        categories=frozenset(categories))
+                        categories=frozenset(categories), exclude_mapped=exclude_mapped)
 
 
 def read_now(patient_id: int, user_id: int | None) -> int:

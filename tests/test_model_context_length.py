@@ -124,3 +124,58 @@ def test_enrichment_accepts_the_model_once_set(ctx):
     assert 'no context length' in enr.load_config(p.id)
     svc.set_model_context_length(ctx.model.id, '262144')
     assert isinstance(enr.load_config(p.id), enr.EnrichConfig)
+
+
+# ── Fetch Models fills in context sizes (ADR-216) ────────────────────────────
+
+def test_smaller_context_keeps_the_smallest_usable_size():
+    from app.services.ai_provider_service import _smaller_context
+    assert _smaller_context(None, 400_000) == 400_000
+    assert _smaller_context(400_000, 262_144) == 262_144
+    assert _smaller_context(262_144, 1_048_576) == 262_144
+    for junk in (None, 0, -5, 'big', ''):
+        assert _smaller_context(131_072, junk) == 131_072
+    assert _smaller_context(None, '65536') == 65_536
+
+
+class _Resp:
+    def __init__(self, payload):
+        self._payload = payload
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return self._payload
+
+
+@needs_db
+def test_fetch_models_fills_empty_sizes_and_keeps_entered_ones(ctx, monkeypatch):
+    import requests
+    from app.models.ai_provider import AIModel
+    from app.services import ai_provider_service as svc
+    prov = ctx.prov
+    prov.models_endpoint = 'http://127.0.0.1:9/endpoints/zdr'
+    prov.supports_model_fetching = True
+    typed = AIModel(provider_id=prov.id, model_id='invented/typed', context_length=32_000)
+    empty = AIModel(provider_id=prov.id, model_id='invented/empty')
+    ctx.db.session.add_all([typed, empty])
+    ctx.db.session.commit()
+    payload = {'data': [
+        # Two providers serve one model with different sizes: the smaller is kept.
+        {'model_id': 'invented/new', 'name': 'One | invented/new', 'context_length': 1_048_576},
+        {'model_id': 'invented/new', 'name': 'Two | invented/new', 'context_length': 262_144},
+        {'model_id': 'invented/empty', 'name': 'One | invented/empty', 'context_length': 400_000},
+        {'model_id': 'invented/typed', 'name': 'One | invented/typed', 'context_length': 400_000},
+        {'model_id': 'invented/asr', 'name': 'One | invented/asr', 'context_length': None},
+    ]}
+    monkeypatch.setattr(requests, 'get', lambda *a, **k: _Resp(payload))
+    result = svc.fetch_models(prov.id)
+    assert result['error'] is None
+    assert (result['added'], result['updated'], result['sized']) == (2, 2, 2)
+    ctx.db.session.expire_all()
+    sizes = {m.model_id: m.context_length for m in AIModel.query.filter_by(provider_id=prov.id)}
+    assert sizes['invented/new'] == 262_144
+    assert sizes['invented/empty'] == 400_000
+    assert sizes['invented/typed'] == 32_000      # entered by an admin: never replaced
+    assert sizes['invented/asr'] is None
