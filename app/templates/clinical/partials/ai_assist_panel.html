@@ -41,10 +41,13 @@
 .aip-sc-row span label, .aip-sc-row > label:has(input[type=checkbox]) { flex-direction:row; align-items:center; gap:0.2rem; }
 .aip-sc-sep      { width:1px; align-self:stretch; background:var(--border-color); }
 .aip-sc-note     { color:var(--text-muted); font-style:italic; }
-/* Simple view (ADR-217): opened from File Search — the search, the model, one box for the request. */
+/* Simple view (ADR-217): the search, the model, one box for the request. Opened from File Search,
+   or by choosing a workflow that always searches (ADR-221), which keeps the list to choose another. */
 .aip-simple-only { display:none; }
 .aip-simple .aip-simple-only { display:revert; }
-.aip-simple .aip-full-only, .aip-simple #aip-pipe-block { display:none; }
+.aip-simple .aip-full-only, .aip-simple:not(.aip-picked) #aip-pipe-block { display:none; }
+.aip-picked #aip-pipe-block { order:-2; }
+.aip-picked #aip-pipe-desc, .aip-picked #aip-rollup-status { display:none !important; }
 .aip-simple #aip-sc { order:-1; }
 .aip-sc-all      { margin-left:auto; font-size:0.7rem; color:var(--accent); cursor:pointer; text-decoration:underline; }
 .aip-instr-sub   { margin:0; padding:0.35rem 0.65rem 0; border-top:1px solid var(--border-color); }
@@ -247,7 +250,7 @@
                     <span id="aip-sc-sum" class="aip-sc-sum"></span>
                     <button type="button" id="aip-sc-edit" class="btn btn-outline" style="font-size:0.68rem; padding:0.05rem 0.4rem; display:none;"
                             onclick="scOpen(true)">Change</button>
-                    <a class="aip-sc-all aip-simple-only" onclick="setSimple(false)"
+                    <a class="aip-sc-all aip-simple-only" onclick="allOptions()"
                        title="Show the workflow list and the workflow's prompt in the box, as the AI Assistant usually does">All options</a>
                 </div>
                 <div id="aip-sc-form" class="aip-sc-form" hidden>
@@ -263,6 +266,8 @@
                         <span><label><input type="radio" name="aip-sc-mode" value="any" checked onchange="scTouched=true"> Any</label>
                               <label><input type="radio" name="aip-sc-mode" value="all" onchange="scTouched=true"> All</label></span>
                         <label><input type="checkbox" id="aip-sc-syn" checked onchange="scTouched=true"> Synonyms</label>
+                        <label title="Also find likely misspellings of a term in this patient's file">
+                            <input type="checkbox" id="aip-sc-close" checked onchange="scTouched=true"> Close spellings</label>
                         <span class="aip-sc-sep"></span>
                         {% for key, label in search_categories %}
                         <label><input type="checkbox" class="aip-sc-cat" value="{{ key }}" {% if key != 'ai' %}checked{% endif %} onchange="scTouched=true"> {{ label }}</label>
@@ -357,7 +362,7 @@
                 <button type="button" class="aip-btn" onclick="sendSms()" title="Send SMS to patient">SMS</button>
                 <button type="button" class="aip-btn" onclick="sendEmail()" title="Send email to patient">Email</button>
                 <span style="flex:1;"></span>
-                <span id="aip-out-meta-badge" style="font-size:0.68rem; color:var(--text-muted);"></span>
+                <span id="aip-out-meta-badge" title="Any cost shown is what the AI provider reported for this run, in US dollars" style="font-size:0.68rem; color:var(--text-muted);"></span>
             </div>
 
             {% set ai_notice = ai_notice_for(default_pipeline_id, 'draft') %}{% set ai_notice_id = 'aip-notice' %}{% include 'components/ai_draft_notice.html' %}
@@ -424,15 +429,36 @@ const DOC_LOAD               = {{ doc_load | tojson }};
 
 let selectedPipelineId = null;
 let activeEventSource  = null;
-let aipSimple          = false;   // ADR-217: the simple view, when opened from File Search
+let aipSimple          = false;   // ADR-217: the simple view
+let aipPicked          = false;   // ADR-221: in it because of the workflow chosen here, not File Search
+let aipAllOptions      = false;   // All options was pressed: keep the usual view while the page is open
 
-function setSimple(on) {
+function setSimple(on, picked = false) {
     aipSimple = on;
+    aipPicked = on && picked;
     document.getElementById('tab-prompt').classList.toggle('aip-simple', on);
+    document.getElementById('tab-prompt').classList.toggle('aip-picked', aipPicked);
     const ta = document.getElementById('aip-user-prompt');
     ta.placeholder = on
         ? 'Say what you want the AI to do with these search results, e.g. "When was this medicine started and stopped, and why?"'
         : 'Type a query about this patient, or make a pipeline selection above…';
+}
+
+// Choosing a workflow that always searches the file (Search question, Timeline) opens the simple
+// view, as File Search does; choosing any other returns the usual one (ADR-221).
+function simpleForPipeline(pid) {
+    if (aipAllOptions || (aipSimple && !aipPicked)) return;
+    const want = !!pid && (PIPELINE_SEARCH[pid] || {}).mode === 'always';
+    if (want === aipSimple) return;
+    document.getElementById('aip-user-prompt').value = '';
+    setSimple(want, want);
+}
+
+function allOptions() {
+    aipAllOptions = true;
+    setSimple(false);
+    // Nothing typed yet: the workflow's own prompt goes in the box, as usual.
+    if (selectedPipelineId && !document.getElementById('aip-user-prompt').value.trim()) onPipelineChange(selectedPipelineId);
 }
 let isPrintView        = false;
 let _lastAiOutput      = '';
@@ -523,6 +549,7 @@ function switchToOutput() {
 function onPipelineChange(val) {
     selectedPipelineId = val ? parseInt(val) : null;
     document.getElementById('aip-run-btn').disabled = !selectedPipelineId;
+    simpleForPipeline(selectedPipelineId);
 
     const promptEl = document.getElementById('aip-user-prompt');
     if (promptEl && !aipSimple) promptEl.value = '';
@@ -603,6 +630,7 @@ function scSpec() {
         label: v('aip-sc-label'),
         any: document.querySelector('input[name=aip-sc-mode]:checked').value === 'any',
         synonyms: document.getElementById('aip-sc-syn').checked,
+        close: document.getElementById('aip-sc-close').checked,
         categories: Array.from(document.querySelectorAll('.aip-sc-cat:checked')).map(x => x.value),
         exclude_mapped: document.getElementById('aip-sc-xm').checked,
         style: document.querySelector('input[name=aip-sc-style]:checked').value,
@@ -626,6 +654,7 @@ function scPrefill(p) {
     document.getElementById('aip-sc-label').value = (p.label && p.label !== p.terms) ? p.label : '';
     document.querySelector(`input[name=aip-sc-mode][value=${p.any ? 'any' : 'all'}]`).checked = true;
     document.getElementById('aip-sc-syn').checked = !!p.synonyms;
+    document.getElementById('aip-sc-close').checked = p.close !== false;
     document.querySelectorAll('.aip-sc-cat').forEach(x => x.checked = (p.categories || []).includes(x.value));
     document.getElementById('aip-sc-xm').checked = !!p.exclude_mapped;
     document.querySelector(`input[name=aip-sc-style][value=${p.style === 'whole' ? 'whole' : 'passages'}]`).checked = true;
@@ -838,6 +867,20 @@ function runPipeline() {
     });
 }
 
+// "cost: $0.012" for a run, from what the provider reported (US dollars). '' for a local model, or
+// if any cloud reply came without a cost: a part total would read as the whole.
+function runCost(responses) {
+    const cloud = (responses || []).filter(r => !r.provider_is_local);
+    if (!cloud.length) return '';
+    let total = 0;
+    for (const r of cloud) {
+        const c = r.cost === null || r.cost === undefined || r.cost === '' ? NaN : Number(r.cost);
+        if (!Number.isFinite(c) || c < 0) return '';
+        total += c;
+    }
+    return total > 0 && total < 0.0005 ? 'cost: <$0.001' : `cost: $${total.toFixed(3)}`;
+}
+
 function subscribeSSE(runId) {
     const btn    = document.getElementById('aip-run-btn');
     const status = document.getElementById('aip-status');
@@ -944,6 +987,8 @@ function subscribeSSE(runId) {
             if (d.is_redacted)     meta.push('PII redacted');
             if (d.is_hcp_redacted) meta.push('HCP redacted');
             if (d.model_is_local !== undefined) meta.push(d.model_is_local ? 'local model' : 'cloud model');
+            const cost = runCost((d.ai_debug || {}).ai_responses);
+            if (cost) meta.push(cost);
             document.getElementById('aip-out-meta-badge').textContent = meta.join(' · ');
 
             // Pre-fill title from pipeline name

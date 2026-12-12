@@ -1,5 +1,5 @@
 {# AI context tab (ADR-213; redact on request, ADR-217). Nothing here is sent to any AI.
-   The sizes are estimated without redaction; the document is redacted only when Build is pressed. #}
+   The sizes are estimated without redaction; the document is redacted only when Preview Context is pressed. #}
 {% set p = ctx.preview %}
 <div class="fs-ctx">
   <p class="facts">These {{ result.hits|length }} result{{ 's' if result.hits|length != 1 }} rolled up as one document,
@@ -26,10 +26,10 @@
         {% endfor %}
       </select></label>
     <button class="btn btn-primary btn-sm" type="submit"
-            title="Redact this choice and show what an AI run would be given. Nothing is sent.">{{ 'Build again' if p else 'Build context' }}</button>
+            title="Redact this choice and show what an AI run would be given. Nothing is sent.">{{ 'Preview again' if p else 'Preview Context' }}</button>
     {% if config.get('AI_ENABLED', True) and current_user.can_use_ai %}
     <a class="btn btn-secondary btn-sm fs-ask-now" href="#"
-       title="Go straight to the AI Assistant with this choice. The run searches and redacts it itself, so building it here first isn't needed. Nothing is sent until you run it.">Ask AI without building ↗</a>
+       title="Go straight to the AI Assistant with this choice. The run searches and redacts it itself, so previewing it here first isn't needed. Nothing is sent until you run it.">Use Results With AI ↗</a>
     {% endif %}
     <span class="fs-ctx-busy" hidden>Working: searching and redacting (usually a few seconds)…</span>
   </form>
@@ -52,18 +52,18 @@
   </table>
 
   {% if not p %}
-  <p class="facts">Choose the text and budget, then press <strong>Build context</strong> to redact it and see
-    what an AI run would be given. Changing the choice redacts nothing until you build again.</p>
+  <p class="facts">Choose the text and budget, then press <strong>Preview Context</strong> to redact it and see
+    what an AI run would be given. Changing the choice redacts nothing until you preview again.</p>
   {% else %}
   <div class="fs-ctx-built">
     {% if not p.redacted_ok %}
     <div class="alert alert-warning" style="margin:0 0 0.5rem;">The patient's identifiers couldn't be read
       from BP, so the redacted version below is not fully redacted.</div>
     {% endif %}
-    <p class="fs-ctx-stale" hidden>The choice above has changed since this was built. Press <strong>Build again</strong>
+    <p class="fs-ctx-stale" hidden>The choice above has changed since this preview. Press <strong>Preview again</strong>
       to redact the new choice.</p>
     <div class="facts">
-      Built: {{ 'passages' if p.style == 'passages' else 'whole items' }},
+      Preview: {{ 'passages' if p.style == 'passages' else 'whole items' }},
       {{ '{:,}'.format(p.built.budget) ~ ' tokens' if p.built.budget else 'no limit' }}:
       {{ p.built.included }} of {{ p.built.total }} best matches{% if p.built.included == p.built.total and p.built.total %} (all of them fit, so a larger budget gives the same document){% endif %},
       {{ '{:,}'.format(p.tokens_redacted) }} tokens redacted.<br>
@@ -85,7 +85,7 @@
 </div>
 <script>
 // Changing the text or budget only marks the choice (and the Ask AI link); nothing is redacted
-// until Build is pressed (ADR-217). A preview built for another choice is greyed out.
+// until Preview Context is pressed (ADR-217). A preview built for another choice is greyed out.
 (function () {
   const f = document.querySelector('.fs-ctx-pick');
   if (!f) return;

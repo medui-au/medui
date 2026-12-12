@@ -95,6 +95,9 @@
         <input type="hidden" name="syn" value="0">
         <label title="Also search for the other words in a term's synonym group">
           <input type="checkbox" name="syn" value="1" id="fs-syn" {% if synonyms %}checked{% endif %}> Synonyms</label>
+        <input type="hidden" name="close" value="0">
+        <label title="Also find likely misspellings of a term in this patient's file">
+          <input type="checkbox" name="close" value="1" {% if close %}checked{% endif %}> Close spellings</label>
         <span class="fs-sep" aria-hidden="true"></span>
         <input type="hidden" name="inc" value="_">
         {% for key, label in category_labels %}
@@ -170,7 +173,7 @@
             <td>Ways of matching</td>
             <td colspan="2">
               {% for name, used, why in result.caps.methods %}
-                {% if used %}<span class="fs-chip exact">{{ name }}{% if name == 'synonyms' and not synonyms %} (off){% endif %}</span>
+                {% if used %}<span class="fs-chip exact">{{ name }}{% if (name == 'synonyms' and not synonyms) or (name == 'close spellings' and not close) %} (off){% endif %}</span>
                 {% else %}<span class="fs-chip" title="{{ why }}">{{ name }}: {{ why }}</span>{% endif %}
               {% endfor %}
             </td>
@@ -202,6 +205,7 @@
           <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="view" value="{{ view }}">
           <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="syn" value="{{ 1 if synonyms else 0 }}">
           <input type="hidden" name="xm" value="{{ 1 if exclude_mapped else 0 }}">
+          <input type="hidden" name="close" value="{{ 1 if close else 0 }}">
           {% for c in categories %}<input type="hidden" name="inc" value="{{ c }}">{% endfor %}
           <button class="btn btn-secondary btn-sm" type="submit">Read them now ({{ cov.unread_documents }})</button>
           <span style="color:var(--text-muted);">Queues the unread documents for the document store; search again once they're read.</span>
@@ -210,7 +214,7 @@
       </details>
 
       {% if result.hits %}
-      {% set base = dict(patient_id=patient.patient_id, q=q, view=view, mode=mode, syn=1 if synonyms else 0, xm=1 if exclude_mapped else 0, inc=['_'] + categories|sort) %}
+      {% set base = dict(patient_id=patient.patient_id, q=q, view=view, mode=mode, syn=1 if synonyms else 0, xm=1 if exclude_mapped else 0, close=1 if close else 0, inc=['_'] + categories|sort) %}
       <nav class="fs-tabs" aria-label="File Search views">
         <a class="{{ 'on' if tab == 'results' }}" href="{{ url_for('file_search.page', **base) }}">Results</a>
         <a class="{{ 'on' if tab == 'context' }}" href="{{ url_for('file_search.page', tab='context', **base) }}"
@@ -219,7 +223,7 @@
         {% set ask_style = ctx.style if ctx else 'passages' %}
         {% set ask_budget = (ctx.budget if ctx.budget else 'none') if ctx else 10000 %}
         <a class="fs-ask" href="{{ url_for('clinical.ai_panel', patient_id=patient.patient_id, search=1, q=q, mode=mode,
-                                           syn=1 if synonyms else 0, xm=1 if exclude_mapped else 0,
+                                           syn=1 if synonyms else 0, xm=1 if exclude_mapped else 0, close=1 if close else 0,
                                            inc=categories|sort, style=ask_style, budget=ask_budget) }}"
            title="Open the AI Assistant with this search as the AI's context (Searched Context), to ask a question about it. Nothing is sent until you run it.">Ask AI about these results ↗</a>
         {% endif %}
@@ -242,7 +246,7 @@
       <div class="fs-views" style="margin:0.3rem 0;">
         <span style="font-size:var(--text-sm); color:var(--text-secondary);">Show by</span>
         {% for v, label in [('best','Best match'), ('date','Date'), ('source','Source')] %}
-          <a class="{{ 'on' if v == view }}" href="{{ url_for('file_search.page', patient_id=patient.patient_id, q=q, view=v, mode=mode, syn=1 if synonyms else 0, xm=1 if exclude_mapped else 0, inc=['_'] + categories|sort) }}">{{ label }}</a>
+          <a class="{{ 'on' if v == view }}" href="{{ url_for('file_search.page', patient_id=patient.patient_id, q=q, view=v, mode=mode, syn=1 if synonyms else 0, xm=1 if exclude_mapped else 0, close=1 if close else 0, inc=['_'] + categories|sort) }}">{{ label }}</a>
         {% endfor %}
       </div>
 

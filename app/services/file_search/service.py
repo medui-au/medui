@@ -191,7 +191,8 @@ def order(hits: list[Hit], view: str) -> list[Hit]:
 
 
 def run(patient_id: int, q: str, mode: str = 'any', synonyms: bool = True,
-        categories: frozenset = DEFAULT_CATEGORIES, exclude_mapped: bool = True) -> SearchResult | None:
+        categories: frozenset = DEFAULT_CATEGORIES, exclude_mapped: bool = True,
+        close: bool = True) -> SearchResult | None:
     query = matcher.parse(q, mode=mode, synonyms=synonyms)
     if query.empty or not categories:
         return None
@@ -200,8 +201,9 @@ def run(patient_id: int, q: str, mode: str = 'any', synonyms: bool = True,
     items, cov = collect(patient_id, caps, exclude_mapped)
     items = [it for it in items if it.category in categories]
     cov = cov.only(categories)
-    query = matcher.with_close_spellings(
-        query, matcher.vocabulary(t for it in items for t in (it.text, it.title)))
+    if close:                       # the Close spellings switch (ADR-220)
+        query = matcher.with_close_spellings(
+            query, matcher.vocabulary(t for it in items for t in (it.text, it.title)))
     hits = match_items(query, items)
     ms = int((time.perf_counter() - t0) * 1000)
     current_app.logger.info('file_search: %d items, %d results, %d ms', len(items), len(hits), ms)

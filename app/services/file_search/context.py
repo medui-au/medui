@@ -342,7 +342,7 @@ def preview(patient_id: int, result, style: str, budget: int | None,
 
 # ── For an AI run (ADR-215, phase 2 step B) ──────────────────────────────────
 
-SPEC_DEFAULTS = {'any': True, 'synonyms': True, 'categories': ['notes', 'history'],
+SPEC_DEFAULTS = {'any': True, 'synonyms': True, 'close': True, 'categories': ['notes', 'history'],
                  'exclude_mapped': True, 'style': 'passages', 'budget': 10000}
 TERMS_MAX = 400                     # as matcher.MAX_CHARS (ADR-218)
 
@@ -391,7 +391,7 @@ def clean_spec(raw, defaults: dict | None = None) -> dict:
         v = raw.get(k, base[k])
         return v if isinstance(v, bool) else bool(base[k])
     return {'label': label.strip()[:120] or terms, 'terms': terms, 'any': flag('any'),
-            'synonyms': flag('synonyms'), 'categories': sorted(cats),
+            'synonyms': flag('synonyms'), 'close': flag('close'), 'categories': sorted(cats),
             'exclude_mapped': flag('exclude_mapped'), 'style': style, 'budget': budget}
 
 
@@ -425,13 +425,13 @@ def build_for_run(patient_id: int, spec: dict, context_tokens: int | None, redac
     t0 = time.perf_counter()
     result = service.run(patient_id, spec['terms'], mode='any' if spec['any'] else 'all',
                          synonyms=spec['synonyms'], categories=frozenset(spec['categories']),
-                         exclude_mapped=spec['exclude_mapped'])
+                         exclude_mapped=spec['exclude_mapped'], close=spec['close'])
     search_ms = int((time.perf_counter() - t0) * 1000)
     if result is None:
         raise SpecError('Nothing to search for in those words.')
     if not result.hits:
         raise SpecError('The search found nothing in this patient\'s file for those words, so '
-                        'nothing was sent. Try other words, or tick Synonyms or Any.')
+                        'nothing was sent. Try other words, or tick Synonyms, Close spellings or Any.')
     out = roll_up(patient_id, result, spec['style'], budget, redact_fn, label=spec['label'])
     out.search_ms = search_ms
     out.terms_ignored = result.query.dropped

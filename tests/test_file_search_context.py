@@ -189,13 +189,14 @@ def test_full_twin_takes_the_same_items():
 def test_clean_spec_fills_defaults_and_checks_values():
     s = C.clean_spec({'terms': '  metformin  '})
     assert s == {'label': 'metformin', 'terms': 'metformin', 'any': True, 'synonyms': True,
-                 'categories': ['history', 'notes'], 'exclude_mapped': True, 'style': 'passages',
+                 'close': True, 'categories': ['history', 'notes'], 'exclude_mapped': True, 'style': 'passages',
                  'budget': 10000}
     s = C.clean_spec({'terms': 'x', 'budget': 'none', 'style': 'whole', 'any': False,
                       'categories': ['ai', 'bogus'], 'label': 'Invented'})
     assert s['budget'] is None and s['style'] == 'whole' and not s['any']
     assert s['categories'] == ['ai'] and s['label'] == 'Invented'
     assert C.clean_spec({'terms': 'x', 'budget': 123})['budget'] == 10000      # not one of the four
+    assert C.clean_spec({'terms': 'x', 'close': False})['close'] is False
     assert C.clean_spec({'terms': 'x', 'synonyms': 'yes'})['synonyms'] is True  # not a bool: default
     # The workflow's defaults come before the built-in ones.
     s = C.clean_spec({'terms': 'x'}, {'style': 'whole', 'budget': 'none'})

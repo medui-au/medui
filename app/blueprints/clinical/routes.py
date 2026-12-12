@@ -833,6 +833,7 @@ def ai_panel(patient_id: int):
                 'terms': (request.args.get('q') or '').strip(),
                 'any': request.args.get('mode', 'any') != 'all',
                 'synonyms': request.args.get('syn', '1') == '1',
+                'close': request.args.get('close', '1') == '1',
                 'categories': [c for c in request.args.getlist('inc') if c != '_'] or None,
                 'exclude_mapped': request.args.get('xm', '1') == '1',
                 'style': request.args.get('style'),

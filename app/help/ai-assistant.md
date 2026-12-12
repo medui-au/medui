@@ -40,7 +40,7 @@ Tick **Searched Context** and fill in the form:
 - **Search for:** the words, as on the File Search page, up to 20 terms (400 characters). Any more aren't
   searched: the run says which as it starts, and the AI is told they weren't searched. **Label** (optional) names the topic
   for the request, such as "Cardiac history".
-- **Any / All**, **Synonyms**, **Notes / History / AI Generated** and **Exclude mapped docs**:
+- **Any / All**, **Synonyms**, **Close spellings**, **Notes / History / AI Generated** and **Exclude mapped docs**:
   as on the File Search page.
 - **Passages** (the text around each match) or **Whole items**, and a **Budget** in tokens:
   5,000, 10,000, 20,000 or the model's limit. A model with a smaller context takes less.
@@ -51,7 +51,12 @@ the best matches that fit the budget, listed by date. It is redacted like any ot
 cloud request is checked before it is sent, as always.
 
 What you choose is used for this run, and stays on the page for another run while it is open; it
-isn't saved. **File Search → Ask AI about these results** opens the AI assistant in a simpler view:
+isn't saved.
+
+**File Search → Ask AI about these results** opens the AI assistant in a simpler view. So does
+choosing a workflow that always uses a search, such as **Search question** or **Timeline**, from
+the list here: the search form opens for you to fill in, and the list stays at the top so you can
+choose another workflow. The simpler view has:
 
 - the search, in one line, with **Change** to open its form;
 - the model, which you can override;
@@ -60,8 +65,9 @@ isn't saved. **File Search → Ask AI about these results** opens the AI assista
   prompt. Your words go where it says `{{input.user_prompt}}`, and the redacted search results
   where it says `{{data.file_search}}`.
 
-Type your request and run it. **All options** shows the usual AI assistant: the workflow list,
-and the workflow's prompt in the box.
+Type your request and run it. **All options** shows the usual AI assistant: the workflow list, and
+the workflow's prompt in the box if you haven't typed anything. It stays that way until you open
+the page again.
 
 A **[TL]** link on the past history card, or a preset under **Quick AI Reports**, opens the same
 simple view with the preset's search and the **Timeline** workflow, puts "Timeline of what is
@@ -86,5 +92,9 @@ Give it a **Title / Label** and **Date**, edit it, then:
   'Label: value' lines and signatures on their own lines. It never changes a word;
 - **BP →**: file it in the patient's Best Practice record;
 - **SMS**, **Email**: open Comms for this patient with the text filled in, to review and send.
+
+The line beside the buttons says what was redacted and whether the model was local or cloud. For a
+cloud model it ends with the run's **cost** in US dollars, as the provider reported it. If the
+provider doesn't report one, no cost is shown.
 
 **Sent to AI** shows what went to a cloud AI (see [the Sent tab](help:ai-drafts.sent)).

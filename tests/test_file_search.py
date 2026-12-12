@@ -470,6 +470,41 @@ def test_close_spellings_rules():
     assert M.with_close_spellings(M.parse('aspirin'), set()).close_spellings == []
 
 
+def _finds(word, in_file):
+    return bool(M.with_close_spellings(M.parse(word, synonyms=False), {in_file}).close_spellings)
+
+
+@pytest.mark.parametrize('word,in_file', [
+    ('heart', 'heat'), ('heart', 'heard'), ('chest', 'chess'), ('throat', 'threat'),
+    ('cough', 'couch'), ('statin', 'station'),
+    ('hypertension', 'hypotension'), ('hypotension', 'hypertension'),
+    ('hyperthyroidism', 'hypothyroidism'), ('hyperglycaemia', 'hypoglycaemia'),
+    ('macrocytic', 'microcytic'), ('abduction', 'adduction')])
+def test_two_different_real_words_are_not_close_spellings(word, in_file):
+    """ADR-220."""
+    assert not _finds(word, in_file)
+
+
+@pytest.mark.parametrize('word,in_file', [
+    ('haert', 'heart'), ('metfromin', 'metformin'),                     # the user's slip
+    ('diabetes', 'diabeties'), ('warfarin', 'warfrin'), ('hypertension', 'hypertention'),
+    ('tumour', 'tumor'), ('anemia', 'anaemia'), ('haemorrhage', 'hemorrhage'),
+    ('stents', 'stent'), ('headaches', 'headache')])
+def test_misspellings_variants_and_plurals_still_are(word, in_file):
+    assert _finds(word, in_file)
+
+
+@pytest.mark.parametrize('close,found', [(True, 1), (False, 0)])
+def test_close_spellings_switch(monkeypatch, close, found):
+    """Off: the search never looks for them (ADR-220)."""
+    item = SRC.Item('notes', 'Progress note', 'n1', None, 'Progress note', 'Takes metfromin daily.')
+    monkeypatch.setattr(S, 'capabilities', lambda: None)
+    monkeypatch.setattr(S, 'collect', lambda *a: ([item], SRC.Coverage()))
+    with Flask(__name__).app_context():
+        r = S.run(1, 'metformin', categories=frozenset({item.category}), close=close)
+    assert len(r.hits) == found and len(r.query.close_spellings) == found
+
+
 def test_close_ranks_below_synonym_and_exact():
     q = M.with_close_spellings(M.parse('metformin'), M.vocabulary(['metfromin']))
     exact, close = M.match(q, 'metformin'), M.match(q, 'metfromin')

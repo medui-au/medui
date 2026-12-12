@@ -46,11 +46,15 @@ What you left unticked is named under **What was searched**, with how many items
   (`heart, failure`) makes them two. Choosing **Any** ticks **Synonyms** and choosing **All**
   unticks it; you can change it either way. Some groups are broad (`diabetes` includes HbA1c and
   blood glucose): untick **Synonyms** to search for your words only.
-- **Close spellings:** a single word of 5 or more letters (not in quotes) also finds words in
-  this patient's file that differ by one letter, or two for words of 9 or more letters, and start
+- **Close spellings:** with **Close spellings** ticked (the default), a single word of 5 or more
+  letters (not in quotes) also finds words in this patient's file that differ by one letter, or two for words of 9 or more letters, and start
   with the same letter. Two letters swapped count as one. So `metfromin` finds "metformin", and
-  `diabetes` finds a mistyped "diabeties". Close spellings can also find real words
-  (`statin` → "station"); they're named under the headline and on each item, and they rank last.
+  `diabetes` finds a mistyped "diabeties". Two different correctly spelt words aren't close
+  spellings (`heart` doesn't find "heat"), and nor are opposites such as hypertension and
+  hypotension; British and American spellings are (`anaemia` finds "anemia"). So a slip that makes
+  another real word ("prostrate" for prostate) isn't found, and a medical or drug name that isn't
+  in MedUI's word list can still bring in a similar one. Untick the box to leave close spellings
+  out. They're named under the headline and on each item, and they rank last.
 - **Searched for** under the headline lists every term searched, with the synonyms in italics,
   and any close spellings found. Up to 20 terms (400 characters) are used; any more aren't searched, and the page
   names them.
@@ -147,12 +151,12 @@ best matches fit. Tokens are estimated at 3.5 characters each, as the document s
 before redaction; redacted text is usually a little longer. Working out the table redacts nothing.
 
 Choose **Passages** or **Whole items** and a **Budget**: the matching row is highlighted, and
-**Ask AI about these results** takes that choice. Changing it redacts nothing. Press **Build
-context** to redact that choice as an AI run would (only the matches that fit the budget) and show
+**Ask AI about these results** takes that choice. Changing it redacts nothing. Press **Preview
+Context** to redact that choice as an AI run would (only the matches that fit the budget) and show
 it below, in full or redacted, with its redacted size and what the pre-send check found. That
 usually takes a few seconds and says **Working** meanwhile. If you change the choice afterwards,
-the document is greyed out until you press **Build again**. Building is only for looking:
-**Ask AI without building ↗**, beside it, goes straight to the AI assistant with the same choice. A run from the AI assistant searches
+the document is greyed out until you press **Preview again**. The preview is only for looking:
+**Use Results With AI ↗**, beside it, goes straight to the AI assistant with the same choice. A run from the AI assistant searches
 and redacts again itself, so what it sends follows the record as it is then. The same **Exclude mapped docs**
 choice applies here: a document left out of the search is left out of this document too. You stay responsible for what the
 record says; the document only gathers what the search found.

@@ -138,6 +138,11 @@ for _group in _SYNONYM_GROUPS:
         _INDEX[_term.lower()] = _group
 
 
+def all_terms() -> list[str]:
+    """Every term in every group."""
+    return [t for group in _SYNONYM_GROUPS for t in group]
+
+
 def expand_query(q: str) -> list[str]:
     """Return the synonym group for q if one exists, otherwise [q.lower()].
 

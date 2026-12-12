@@ -32,6 +32,12 @@ def _exclude_mapped() -> bool:
     return '1' in request.args.getlist('xm') if 'xm' in request.args else True
 
 
+def _close() -> bool:
+    """Close spellings (ADR-220): the form sends close=0 always and close=1 when ticked; links
+    without it get the default, on."""
+    return '1' in request.args.getlist('close') if 'close' in request.args else True
+
+
 def _doctors_only():
     if not (current_user.is_admin or current_user.has_level(5)):
         abort(403)
@@ -69,13 +75,14 @@ def page(patient_id: int):
     synonyms = '1' in request.args.getlist('syn') if 'syn' in request.args else mode == 'any'
     categories = _categories()
     exclude_mapped = _exclude_mapped()
+    close = _close()
     # AI context (ADR-213, phase 1: measure): built only when that tab is opened.
     tab = request.args.get('tab') if request.args.get('tab') in TABS else 'results'
     result = hits = ctx = None
     timeline = {}
     if q:
         result = service.run(patient_id, q, mode=mode, synonyms=synonyms,
-                             categories=categories, exclude_mapped=exclude_mapped)
+                             categories=categories, exclude_mapped=exclude_mapped, close=close)
         if result is not None:
             hits = service.order(result.hits, view)
             years = [h.item.when.year for h in result.hits if h.item.when]
@@ -96,13 +103,13 @@ def page(patient_id: int):
                 detail={'results': len(result.hits), 'items': result.items_searched,
                         'not_searched': result.coverage.not_searched, 'view': view,
                         'mode': mode, 'synonyms': synonyms, 'include': sorted(categories),
-                        'exclude_mapped': exclude_mapped,
+                        'exclude_mapped': exclude_mapped, 'close': close,
                         'terms': len(result.query.groups)})
             if tab == 'context':
                 ctx = _context(patient_id, result)
     return render_template('file_search/page.html', patient=patient, q=q, view=view,
                            mode=mode, synonyms=synonyms, categories=categories,
-                           exclude_mapped=exclude_mapped,
+                           exclude_mapped=exclude_mapped, close=close,
                            category_labels=_labels(), result=result, hits=hits, timeline=timeline,
                            views=VIEWS, tab=tab, ctx=ctx, max_terms=MAX_TERMS,
                            max_chars=MAX_CHARS)
@@ -110,7 +117,7 @@ def page(patient_id: int):
 
 def _context(patient_id: int, result) -> dict:
     """The AI context tab: size estimates for every style and budget (no redaction), and, only
-    when the user presses Build, the redacted document for the chosen one (ADR-217)."""
+    when the user presses Preview Context, the redacted document for the chosen one (ADR-217)."""
     from app.services.file_search import context, service
     budget_arg = request.args.get('budget', '10000')
     budget = None if budget_arg == 'none' else int(budget_arg) if budget_arg.isdigit() and \
@@ -151,4 +158,5 @@ def read_now(patient_id: int):
                             mode=request.form.get('mode', 'any'),
                             syn=request.form.get('syn', '1'),
                             xm=request.form.get('xm', '1'),
+                            close=request.form.get('close', '1'),
                             inc=['_'] + request.form.getlist('inc')))

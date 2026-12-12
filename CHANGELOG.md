@@ -3,6 +3,25 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.73.1 — public pre-release (December 2026)
+
+**Upgrade from 0.73.0**: `./upgrade.sh`. No database change. Nothing to set.
+
+- **Fixed: File Search's close spellings matched different words.** `heart` also found "heat", and
+  `hypertension` found "hypotension". Two different correctly spelt words, and opposites such as
+  hyper- and hypo-, are no longer close spellings. Misspellings (`metfromin`, "diabeties"), British
+  and American spellings, and plurals are still found. A slip that makes another real word
+  ("prostrate" for prostate) no longer is, and a medical or drug name that isn't in MedUI's word
+  list can still bring in a similar one.
+- **New: a Close spellings tick box** on File Search, beside Synonyms, and in the AI assistant's
+  Searched Context form. It is ticked to start with.
+- **The AI assistant's simpler view** also opens when you choose **Search question** or
+  **Timeline** from its list, not only from File Search. **All options** returns the usual view.
+- **The run's cost** is shown at the end of the line on the AI assistant's **Output** tab, for a cloud
+  model whose provider reports one (in US dollars).
+- **Renamed on File Search's AI context tab:** **Build context** is now **Preview Context**, and
+  **Ask AI without building** is now **Use Results With AI**.
+
 ## 0.73.0 — public pre-release (December 2026)
 
 **Upgrade from 0.72.2**: `./upgrade.sh`. No database change. The upgrade adds two draft workflows;

@@ -17,6 +17,10 @@ in this patient's file that are one edit away (two for words of 9+ letters; swap
 counts as one edit) and start with the same letter: "metfromin" finds "metformin", "diabetes"
 finds a mistyped "diabeties". Only words that actually occur in the file are tried, so the page
 can list them. Needs `rapidfuzz` (MIT); without it the search runs without close spellings.
+The user can switch them off (ADR-220). They are for misspellings, so two correctly spelt words are
+not close spellings of each other ("heart" doesn't find "heat"), except British and American
+spellings and a plural or past form ("stents" finds "stent"); opposites such as hypertension and
+hypotension never are.
 
 How an item matched, best first:
 
@@ -34,9 +38,10 @@ separated by any spaces or punctuation.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from dataclasses import dataclass, field
 
-from app.services.clinical_synonyms import expand_query
+from app.services.clinical_synonyms import all_terms, expand_query
 
 PREFIX_MIN = 4                     # unquoted words this long or longer match word starts
 SNIPPET_SIDE = 90                  # characters either side of the first hit
@@ -238,6 +243,46 @@ def close_available() -> bool:
     return True
 
 
+# British to American, for comparing spellings only.
+_AMERICAN = ((re.compile('ae|oe'), 'e'), (re.compile('our'), 'or'), (re.compile('sulph'), 'sulf'),
+             (re.compile('ll'), 'l'), (re.compile('is(?=e|ing|ation)'), 'iz'), (re.compile('yse'), 'yze'),
+             (re.compile('re$'), 'er'))
+# Word starts that mean opposite or different things a letter or two apart.
+_OPPOSITES = (('hyper', 'hypo'), ('macro', 'micro'), ('inter', 'intra'), ('abduct', 'adduct'))
+_ENDINGS = ('s', 'es', 'd', 'ed')
+
+
+def _american(word: str) -> str:
+    for pat, to in _AMERICAN:
+        word = pat.sub(to, word)
+    return word
+
+
+@lru_cache(maxsize=1)
+def _real_words() -> frozenset:
+    """Correctly spelt words, in American spelling: the redaction core's bundled English list and
+    the words of our own synonym list (for medical words the English list lacks)."""
+    from bps_redaction.words import word_list_path
+    with open(word_list_path(), encoding='utf-8') as f:
+        words = {w.strip().lower() for w in f}
+    for term in all_terms():
+        words.update(_VOCAB_WORD.findall(term.lower()))
+    return frozenset(_american(w) for w in words)
+
+
+def is_misspelling_pair(word: str, cand: str) -> bool:
+    """Whether two lower-case words a letter or two apart are worth treating as the same word
+    (ADR-220): not opposites, and not two different correctly spelt words."""
+    for a, b in _OPPOSITES:
+        if (word.startswith(a) and cand.startswith(b)) or (word.startswith(b) and cand.startswith(a)):
+            return False
+    w, c = _american(word), _american(cand)
+    if w == c or any(word == cand + e for e in _ENDINGS):
+        return True
+    real = _real_words()
+    return not (w in real and c in real)
+
+
 def with_close_spellings(query: Query, vocabulary) -> Query:
     """The query with each eligible term's close spellings from `vocabulary` (the lower-case words
     of the file being searched). Unchanged when rapidfuzz isn't installed."""
@@ -261,7 +306,8 @@ def with_close_spellings(query: Query, vocabulary) -> Query:
         for cand, dist, _ in process.extract(word, words, scorer=OSA.distance, score_cutoff=most,
                                              limit=CLOSE_PER_TERM * 4):
             if (dist == 0 or cand in taken or cand[0] != word[0] or not cand.isalpha()
-                    or abs(len(cand) - len(word)) > most or g.own.pattern.match(cand)):
+                    or abs(len(cand) - len(word)) > most or g.own.pattern.match(cand)
+                    or not is_misspelling_pair(word, cand)):
                 continue
             pat = compile_phrase(cand, whole=True)
             if pat is not None:

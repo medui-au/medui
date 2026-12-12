@@ -89,7 +89,8 @@ def run_start():
                     else None,
                     'pipeline_id': int(pipeline_id), 'style': spec.get('style'),
                     'budget': spec.get('budget'), 'any': spec.get('any'),
-                    'synonyms': spec.get('synonyms'), 'exclude_mapped': spec.get('exclude_mapped'),
+                    'synonyms': spec.get('synonyms'), 'close': spec.get('close'),
+                    'exclude_mapped': spec.get('exclude_mapped'),
                     'categories': spec.get('categories') if isinstance(spec.get('categories'), list) else None})
         # Terms past the limit are not searched (ADR-218): the page says which, as the run starts.
         from app.services.file_search import matcher
