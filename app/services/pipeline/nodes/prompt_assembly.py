@@ -136,6 +136,11 @@ class PromptAssemblyNode(PipelineNode):
         if not up or not up.is_active:
             raise ValueError(f'UserPrompt {prompt_id} not found or inactive')
 
+        # A workflow with a Decisions step sends the decisions or nothing (ADR-224).
+        if context.metadata.get('decisions') and not context.data.get('decisions'):
+            raise ValueError("The doctor's decisions are missing from this workflow's data: add the "
+                             "'decisions' block to its Data Assembly step.")
+
         # ── Resolve system prompt ─────────────────────────────────────────────
         system_prompt_text, system_prompt_version, scope = assemble_system_prompt(config, up)
 

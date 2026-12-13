@@ -1,0 +1,4 @@
+{# Read-only links to the protocol in use and the guidelines (ADR-230). They open in a new tab, so nothing typed is lost. #}
+{% macro protocol_links(version) -%}
+<span style="font-size:0.8rem; white-space:nowrap;">{% if version %}<a href="{{ url_for('protocols.read') }}" target="_blank">Practice protocol v{{ version.version }}</a> · {% endif %}<a href="{{ url_for('protocols.read_guidelines') }}" target="_blank">Guidelines</a></span>
+{%- endmacro %}

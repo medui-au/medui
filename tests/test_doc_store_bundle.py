@@ -165,7 +165,7 @@ def test_data_assembly_passes_the_budget(ctx, monkeypatch):
     from app.services import patient_json_service
     seen = {}
 
-    def fake_block(self, block, pid, deidentify=False, user_id=None, q=None, doc_budget=None):
+    def fake_block(self, block, pid, deidentify=False, user_id=None, q=None, doc_budget=None, run_meta=None):
         seen[block] = doc_budget
         return []
     monkeypatch.setattr(patient_json_service.PatientJsonService, 'get_atomic_block', fake_block)

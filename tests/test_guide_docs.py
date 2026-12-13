@@ -147,7 +147,7 @@ def test_policy_outside_the_app_points_to_it():
     text = (ROOT / 'docs/templates/practice-ai-use-policy.md').read_text()
     assert '<!-- medui:enabled-ai -->' in text and 'Governance → AI-use policy' in text
     assert 'governance register' not in text
-    assert 'No unredacted or identifiable patient information goes to a cloud AI service' in text
+    assert 'no unredacted or identifiable patient information goes to a cloud AI service' in text
     assert 'train on' in text
 
 

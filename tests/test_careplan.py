@@ -304,6 +304,8 @@ def test_pages_render_for_a_doctor(ctx, monkeypatch):
         s['_fresh'] = True
     pages = {'/careplan/patient/4242': 'New plan', '/careplan/recipes': 'Result tokens',
              f'/careplan/recipes/{recipe.id}': 'Targets', '/careplan/recipes/new': 'New recipe'}
+    body = client.get('/careplan/recipes').get_data(as_text=True)      # names only; set up under Practice Protocols
+    assert 'urate' in body and 'saveToken' not in body
     for url, text in pages.items():
         r = client.get(url)
         assert r.status_code == 200 and text in r.get_data(as_text=True), url
@@ -418,3 +420,27 @@ def test_the_contact_query_puts_the_emergency_contact_first():
     from pathlib import Path
     sql = (Path(__file__).resolve().parent.parent / 'app' / 'sql' / 'patient_careplan_contact.sql').read_text()
     assert 'TOP 1' in sql and 'ORDER BY TYPE DESC, NextofKinid DESC' in sql and 'recordstatus = 1' in sql
+
+
+@needs_db
+def test_the_grid_plan_is_out_of_the_menus_but_earlier_plans_open(ctx, monkeypatch):
+    """ADR-224: off by default; a patient who has a grid plan keeps a link to it."""
+    ctx.app.config['GRID_CARE_PLANS_ENABLED'] = False      # as where AI is on
+    from app.services.clinical_service import ClinicalService
+    patient = {'patient_id': 4242, 'FIRSTNAME': 'Ann', 'SURNAME': 'Example', 'DOB': '1950-01-01', 'CLINICAL_AGE': '76y', 'GENDER': 'Female'}
+    monkeypatch.setattr(ClinicalService, 'get_patient_demographics', staticmethod(lambda pid: {**patient, 'patient_id': pid}))
+    client = ctx.app.test_client()
+    with client.session_transaction() as s:
+        s['_user_id'] = str(ctx.doc.id)
+        s['_fresh'] = True
+    get = lambda pid=4242: client.get(f'/careplan/patient/{pid}').get_data(as_text=True)      # noqa: E731
+    body = get()
+    assert 'Earlier Care Plans' not in body and 'Care Plan Recipes' not in body and 'Patient Targets' in body and 'New plan</button>' not in body
+    plan = svc.start_draft(4242, ctx.doc)
+    body = get()
+    assert 'Earlier Care Plans' in body and 'Continue draft' in body
+    assert 'Earlier Care Plans' not in get(4243)                       # another patient, without one
+    assert client.get(f'/careplan/plan/{plan.id}/edit').status_code == 200
+    monkeypatch.setitem(ctx.app.config, 'GRID_CARE_PLANS_ENABLED', True)
+    body = get(4243)
+    assert 'New plan</button>' in body and 'Care Plan Recipes' in body and 'Targets &amp; Plan' in body

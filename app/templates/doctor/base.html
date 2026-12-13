@@ -222,7 +222,7 @@
            class="{{ 'active' if request.endpoint == 'doctor.links' }}">
             Links
         </a>
-        {% if current_user.has_level(5) %}
+        {% if current_user.has_level(5) and config.GRID_CARE_PLANS_ENABLED %}
         <a href="{{ url_for('careplan.recipes') }}"
            class="{{ 'active' if request.endpoint and request.endpoint.startswith('careplan.recipe') }}">
             Care Plan Recipes

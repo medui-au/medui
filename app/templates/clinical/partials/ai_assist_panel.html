@@ -1,4 +1,5 @@
 {% extends 'clinical/patient_workspace.html' %}
+{% from 'components/bp_format.html' import bp_format_select %}
 {% block title %}AI Assistant — {{ patient.get('SURNAME','') | upper }}, {{ patient.get('FIRSTNAME','') }} — {{ app_name }}{% endblock %}
 
 {% block head %}
@@ -353,11 +354,13 @@
                 <button type="button" id="aip-view-toggle" class="aip-btn"
                         onclick="togglePrintView()" title="Toggle print/plain view">Print View</button>
                 <button type="button" class="aip-btn" onclick="printOutput()" title="Print">Print</button>
+                <button type="button" id="aip-print-cols" class="aip-btn" style="display:none;" onclick="printOutput(true)" title="Print on landscape A4 in two columns: fewer pages, smaller text">Print, 2 columns</button>
                 <button type="button" class="aip-btn" onclick="copyOutput()" title="Copy to clipboard">Copy</button>
                 <span id="aip-copy-tick" style="display:none; color:var(--success); font-size:0.82rem; font-weight:700;">✓</span>
                 <button type="button" id="aip-tidy-btn" class="aip-btn" onclick="tidyOutput()" title="Tidy spacing and line breaks (no AI)">Tidy Up</button>
                 <span style="width:1px; background:var(--border-color); align-self:stretch; margin:0 0.1rem;"></span>
-                <button type="button" class="aip-btn" onclick="exportPit(this)" title="Send to Best Practice PIT">BP →</button>
+                <button type="button" class="aip-btn" onclick="sendToBp(this)" title="Send to Best Practice in the format beside this button">BP →</button>
+                {{ bp_format_select('rtf', id='aip-bp-format', cls='aip-btn') }}
                 <span id="aip-pit-tick" style="display:none; color:var(--success); font-size:0.82rem; font-weight:700;">✓</span>
                 <button type="button" class="aip-btn" onclick="sendSms()" title="Send SMS to patient">SMS</button>
                 <button type="button" class="aip-btn" onclick="sendEmail()" title="Send email to patient">Email</button>
@@ -368,6 +371,7 @@
             {% set ai_notice = ai_notice_for(default_pipeline_id, 'draft') %}{% set ai_notice_id = 'aip-notice' %}{% include 'components/ai_draft_notice.html' %}
             {% include 'components/ai_scope_warning.html' %}
             {# Output area — contenteditable so user can fine-edit before print/export #}
+            <div id="aip-decision-checks" style="display:none; border:1px solid; border-left-width:4px; border-radius:var(--radius-sm); padding:0.4rem 0.6rem; margin-bottom:0.4rem; font-size:0.78rem;"></div>
             <div id="aip-output" class="aip-out-display" contenteditable="true" spellcheck="false"
                  data-placeholder="Output will appear here after running a pipeline."></div>
 
@@ -782,6 +786,40 @@ function reviewShowSent(d) {
                            {check: d.sent_check, runId: d.run_db_id, csrf: CSRF});   // ADR-115
 }
 
+function _logLink(text, href) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.textContent = text;
+    document.getElementById('aip-log').appendChild(a);
+}
+
+// MedUI's checks of the AI's wording against the doctor's decisions (ADR-224): above the
+// output and never printed, copied or sent.
+function showDecisionChecks(checks) {
+    const box = document.getElementById('aip-decision-checks');
+    box.innerHTML = '';
+    box.style.display = checks ? '' : 'none';
+    // A laid-out document prints in two columns if wanted, and stays laid out: no Text View or Tidy Up.
+    document.getElementById('aip-print-cols').style.display = checks ? '' : 'none';
+    document.getElementById('aip-bp-format').value = checks ? 'pdf' : 'rtf';      // ADR-226: what suits it; the user can change it
+    ['aip-view-toggle', 'aip-tidy-btn'].forEach(id => { document.getElementById(id).style.display = checks ? 'none' : ''; });
+    if (!checks) return;
+    const bad = checks.filter(c => !c.ok);
+    box.style.borderColor = bad.length ? 'var(--warning)' : 'var(--success)';
+    const head = document.createElement('strong');
+    head.textContent = bad.length ? `Look at ${bad.length} thing${bad.length > 1 ? 's' : ''} before you print or send this`
+                                  : "✓ MedUI's checks found nothing. Read the plan before you print or send it.";
+    box.appendChild(head);
+    const ul = document.createElement('ul');
+    ul.style.cssText = 'margin:0.2rem 0 0 1.1rem; padding:0;';
+    bad.forEach(c => {
+        const li = document.createElement('li');
+        li.textContent = c.label + ': ' + c.details.join('; ');
+        ul.appendChild(li);
+    });
+    if (bad.length) box.appendChild(ul);
+}
+
 function runPipeline() {
     // Fallback: re-read from the select if variable wasn't set (e.g. page loaded with pre-selection)
     if (!selectedPipelineId) {
@@ -796,6 +834,7 @@ function runPipeline() {
     const status = document.getElementById('aip-status');
 
     btn.disabled = true;
+    showDecisionChecks(null);
     document.getElementById('aip-log-wrap').style.display = '';
     logEl.innerHTML = '<span style="color:var(--text-muted);">Starting…</span>';
     status.textContent = 'Running…';
@@ -844,12 +883,21 @@ function runPipeline() {
             patient_id:  PATIENT_ID,
             input:       inputData,
             review_capable: true,   // this page can show the pre-send review (ADR-090)
+            // An affirmed decisions page, for the workflow it was made for (ADR-224).
+            decision_record_id: AUTO_RUN && AUTO_RUN.pipeline_id === selectedPipelineId ? AUTO_RUN.decision_id : null,
         }),
     })
     .then(r => r.json())
     .then(data => {
+        // This workflow starts with the doctor's decisions: nothing has been run (ADR-224).
+        if (data.decisions_url) {
+            status.textContent = 'Opening the decisions page…';
+            window.location.href = data.decisions_url;
+            return;
+        }
         if (data.error) {
             _logLine('✗ ' + data.error, 'sse-error');
+            if (data.decisions_link) _logLink('Open the decisions page', data.decisions_link);
             btn.disabled = false;
             status.textContent = '✗ Failed';
             status.style.color = 'var(--danger)';
@@ -942,7 +990,7 @@ function subscribeSSE(runId) {
 
             const sel = document.getElementById('aip-pipeline-sel');
             const opt = sel ? sel.options[sel.selectedIndex] : null;
-            const pipeName = opt ? (opt.dataset.name || '').trim() : '';
+            const pipeName = d.output_title || (opt ? (opt.dataset.name || '').trim() : '');
 
             // Patient name + DOB header
             if (PATIENT_NAME) {
@@ -983,6 +1031,8 @@ function subscribeSSE(runId) {
             mdEl.style.whiteSpace = 'pre-wrap';
             mdEl.textContent = d.output;
             outEl.appendChild(mdEl);
+            showDecisionChecks(d.decision_checks);
+            if (d.decision_checks) { isPrintView = false; togglePrintView(); }   // a laid-out document
             const meta = [];
             if (d.is_redacted)     meta.push('PII redacted');
             if (d.is_hcp_redacted) meta.push('HCP redacted');
@@ -997,7 +1047,7 @@ function subscribeSSE(runId) {
             }
             const dateEl = document.getElementById('aip-out-date');
             if (dateEl && !dateEl.value) {
-                dateEl.value = new Date().toISOString().slice(0, 10);
+                dateEl.value = new Date().toLocaleDateString('en-CA');
             }
 
             // AI payload debug — system prompt, rendered prompt, raw response
@@ -1240,7 +1290,7 @@ function _mdToHtml(md) {
                                              if (!inUl) { out.push('<ul>'); inUl = true; }
                                              out.push(`<li>${_mdInline(line.slice(2))}</li>`); continue; }
         if (/^\d+\. (.+)/.test(line))     { if (inUl) { out.push('</ul>'); inUl = false; }
-                                             if (!inOl) { out.push('<ol>'); inOl = true; }
+                                             if (!inOl) { out.push(`<ol start="${parseInt(line, 10)}">`); inOl = true; }
                                              out.push(`<li>${_mdInline(line.replace(/^\d+\. /, ''))}</li>`); continue; }
         if (_looksLikeTableRow(line) && i + 1 < lines.length && _isTableSeparator(lines[i + 1])) {
             closeList();
@@ -1321,7 +1371,117 @@ function _debugCard(title, body, html) {
 
 // ── Output actions ────────────────────────────────────────────────────────────
 
+// The output as it is on screen, so the doctor's edits go wherever it goes: BP, SMS and Copy
+// use this. A table becomes one line a row, because none of them can show one. Email uses
+// _shownMarkdown, because Comms sends Markdown on as a laid-out email.
+function _shownText(root) {
+    if (!root) return '';
+    const tidy = t => t.replace(/\s+/g, ' ').trim();
+    const rowLine = (heads, cells) => {
+        const rest = cells.slice(1).map((c, i) => c && (cells.length > 2 && heads[i + 1] ? `${heads[i + 1]}: ${c}` : c)).filter(Boolean);
+        return '- ' + [cells[0], rest.join('; ')].filter(Boolean).join(cells.length > 2 ? ' \u2014 ' : ': ');
+    };
+    const out = [];
+    const walk = node => {
+        let run = [];      // text and inline elements directly inside a block
+        const flush = () => { const t = run.join(''); if (t.trim()) out.push(t.trim()); run = []; };
+        node.childNodes.forEach(n => {
+            const tag = n.nodeName;
+            if (n.nodeType === Node.TEXT_NODE) { run.push(n.textContent); return; }
+            if (n.nodeType !== Node.ELEMENT_NODE) return;
+            if (tag === 'BR') { run.push('\n'); return; }
+            if (tag === 'TABLE') {
+                flush();
+                const heads = [...n.querySelectorAll('thead th')].map(c => tidy(c.textContent));
+                n.querySelectorAll('tbody tr').forEach(r => {
+                    const cells = [...r.cells].map(c => tidy(c.textContent));
+                    if (cells.some(Boolean)) out.push(rowLine(heads, cells));
+                });
+                out.push('');
+            } else if (tag === 'UL' || tag === 'OL') {
+                flush();
+                [...n.children].forEach((li, i) => { const t = li.innerText.trim(); if (t) out.push((tag === 'OL' ? `${n.start + i}. ` : '- ') + t); });
+                out.push('');
+            } else if (/^H[1-6]$/.test(tag)) { flush(); out.push('', n.innerText.trim()); }
+            else if (tag === 'HR') { flush(); out.push(''); }
+            else if (tag === 'P') { flush(); out.push(n.innerText.trim()); }
+            else if (tag === 'DIV') {
+                flush();
+                if (getComputedStyle(n).whiteSpace === 'pre-wrap') out.push(n.innerText); else walk(n);
+            } else run.push(n.innerText);
+        });
+        flush();
+    };
+    if (getComputedStyle(root).whiteSpace === 'pre-wrap') out.push(root.innerText); else walk(root);
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+const _shownOutput = () =>      // without the headings above it
+    _shownText(document.getElementById('aip-output-md') || document.getElementById('aip-output'));
+
+// The same, as Markdown: headings, bold, lists and tables kept. Text View already shows Markdown.
+function _shownMarkdown(root) {
+    if (!root) return '';
+    const raw = n => getComputedStyle(n).whiteSpace === 'pre-wrap';
+    // Characters Markdown would act on, kept as typed.
+    const lit = t => t.replace(/\s+/g, ' ').replace(/[\\`*]/g, '\\$&').replace(/<(?=[a-z\/!?])/gi, '&lt;').replace(/__+|(?<!\w)_(?=\S)/g, m => m.replace(/_/g, '\\_'));
+    const start = t => t.replace(/^([-+#>])/gm, '\\$1').replace(/^(\d+)([.)])(?= )/gm, '$1\\$2');
+    const wrap = (mark, t) => t.replace(/^(\s*)([\s\S]*?)(\s*)$/, (_, a, x, b) => x ? a + mark + x + mark + b : a + b);
+    const inline = n => {
+        if (n.nodeType === Node.TEXT_NODE) return lit(n.textContent);
+        if (n.nodeType !== Node.ELEMENT_NODE) return '';
+        if (n.nodeName === 'BR') return '\n';
+        const t = [...n.childNodes].map(inline).join('');
+        if (n.nodeName === 'B' || n.nodeName === 'STRONG') return wrap('**', t);
+        if (n.nodeName === 'I' || n.nodeName === 'EM') return wrap('*', t);
+        return t;
+    };
+    const tidy = t => t.replace(/ *\n */g, '\n').trim();
+    const oneLine = n => tidy(inline(n)).replace(/\n+/g, ' ');
+    const blocks = [];
+    const add = t => { if (t.trim()) blocks.push(t); };
+    const list = (n, pad) => [...n.children].filter(li => li.nodeName === 'LI').map((li, i) => {
+        const inner = [...li.children].filter(c => /^[UO]L$/.test(c.nodeName));
+        const own = [...li.childNodes].filter(c => !inner.includes(c)).map(inline).join('');
+        return [pad + (n.nodeName === 'OL' ? `${n.start + i}. ` : '- ') + tidy(own).replace(/\n+/g, ' '), ...inner.map(c => list(c, pad + '    '))].join('\n');
+    }).join('\n');
+    const table = n => {
+        const rows = [...n.rows].map(r => [...r.cells].map(c => oneLine(c).replace(/\|/g, '\\|')));
+        if (!rows.length) return '';
+        const wide = Math.max(...rows.map(r => r.length));
+        if (![...n.rows[0].cells].some(c => c.nodeName === 'TH')) rows.unshift([]);
+        const line = r => '| ' + Array.from({ length: wide }, (_, i) => r[i] || '').join(' | ') + ' |';
+        return [line(rows[0]), '|' + ' --- |'.repeat(wide), ...rows.slice(1).map(line)].join('\n');
+    };
+    const walk = node => {
+        let run = [];
+        const flush = () => { add(start(tidy(run.join('')))); run = []; };
+        node.childNodes.forEach(n => {
+            const tag = n.nodeName;
+            const block = /^(TABLE|UL|OL|H[1-6]|HR|P|DIV|BLOCKQUOTE|PRE)$/.test(tag);
+            if (!block) { run.push(inline(n)); return; }
+            flush();
+            if (tag === 'TABLE') add(table(n));
+            else if (tag === 'UL' || tag === 'OL') add(list(n, ''));
+            else if (/^H[1-6]$/.test(tag)) { const t = oneLine(n); if (t) add('#'.repeat(+tag[1]) + ' ' + t); }
+            else if (tag === 'HR') add('---');
+            else if (tag === 'PRE') add('```\n' + n.innerText.replace(/\n$/, '') + '\n```');
+            else if (tag === 'DIV' && raw(n)) add(n.innerText);
+            else walk(n);
+        });
+        flush();
+    };
+    if (raw(root)) return root.innerText.trim();
+    walk(root);
+    return blocks.join('\n\n').trim();
+}
+let _printViewHtml = '';      // the print view as drawn, to notice edits
+
 function togglePrintView() {
+    const shown = document.getElementById('aip-output-md');
+    if (shown && shown.style.whiteSpace === 'pre-wrap') {
+        if (_lastAiOutput) _lastAiOutput = shown.innerText;      // keeps edits made in Text View
+    } else if (isPrintView && shown && shown.innerHTML !== _printViewHtml
+               && !confirm('Switching to Text View drops the edits you made in Print View. Switch anyway?')) return;
     isPrintView = !isPrintView;
     const el  = document.getElementById('aip-output');
     const btn = document.getElementById('aip-view-toggle');
@@ -1333,6 +1493,7 @@ function togglePrintView() {
         if (mdEl && _lastAiOutput) {
             mdEl.innerHTML = _mdToHtml(_lastAiOutput);
             mdEl.style.whiteSpace = '';
+            _printViewHtml = mdEl.innerHTML;
         }
     } else {
         el.classList.remove('print-mode');
@@ -1345,7 +1506,8 @@ function togglePrintView() {
     }
 }
 
-function printOutput() {
+// twoColumns: landscape A4 in two columns. CSS can't ask the printer for two pages a sheet.
+function printOutput(twoColumns = false) {
     const title   = document.getElementById('aip-out-title').value.trim() || 'AI Output';
     const dateVal = document.getElementById('aip-out-date').value || '';
     const mdEl    = document.getElementById('aip-output-md');
@@ -1402,6 +1564,11 @@ code { font-family:Consolas,monospace; font-size:9.5pt; }
 table { border-collapse:collapse; margin:0.5em 0; width:100%; font-size:9.5pt; }
 th, td { border:1px solid #ccc; padding:0.25em 0.5em; text-align:left; vertical-align:top; }
 th { background:#f2f2f2; font-weight:700; }
+${twoColumns ? `
+@page { size:A4 landscape; margin:10mm; }
+body { margin:0; font-size:9.5pt; line-height:1.4; column-count:2; column-gap:12mm; column-rule:1px solid #ccc; }
+h3 { break-after:avoid; } li, tr { break-inside:avoid; }
+table { font-size:8.5pt; }` : ''}
 </style></head><body>
 ${patientHdr}
 <h1>${_escHtml(title)}</h1>
@@ -1415,7 +1582,7 @@ ${bodyHtml}
 }
 
 function copyOutput() {
-    const text = document.getElementById('aip-output').innerText;
+    const text = _shownText(document.getElementById('aip-output'));
     navigator.clipboard.writeText(text).then(() => {
         // Same acknowledgement as the BP → export: a brief green tick.
         const tick = document.getElementById('aip-copy-tick');
@@ -1451,8 +1618,41 @@ function tidyOutput() {
     .finally(() => { if (btn) { btn.disabled = false; btn.textContent = 'Tidy Up'; } });
 }
 
+function sendToBp(btn) {
+    const format = document.getElementById('aip-bp-format').value;
+    if (format === 'pit') exportPit(btn); else exportDocument(btn, format);
+}
+
+// The document with your edits, in an .oru message (ADR-225, ADR-226). Laid out on screen it goes as it is;
+// Text View shows Markdown, which the server lays out.
+function exportDocument(btn, format) {
+    const mdEl = document.getElementById('aip-output-md') || document.getElementById('aip-output');
+    if (!mdEl || !mdEl.innerText.trim()) { alert('No output to export.'); return; }
+    const title = document.getElementById('aip-out-title').value.trim();
+    if (!title) { alert('Give the document a title first.'); return; }
+    const label = btn.textContent;
+    btn.disabled = true;      // one press, one document
+    btn.textContent = 'Sending…';
+    fetch(`/clinical/patient/${PATIENT_ID}/export-document`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ format, title,
+                               ...(getComputedStyle(mdEl).whiteSpace === 'pre-wrap' ? { markdown: mdEl.innerText } : { html: mdEl.innerHTML }),
+                               date: document.getElementById('aip-out-date').value, run_id: _lastRunDbId }),
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (!d.ok) { alert('Not sent: ' + (d.error || 'Unknown error')); return; }
+        const tick = document.getElementById('aip-pit-tick');
+        tick.style.display = '';
+        setTimeout(() => { tick.style.display = 'none'; }, 2500);
+    })
+    .catch(() => alert('MedUI could not be reached, so it may not have been sent. Check Best Practice before trying again.'))
+    .finally(() => { btn.disabled = false; btn.textContent = label; });
+}
+
 function exportPit(btn) {
-    const content = document.getElementById('aip-output').innerText.trim();
+    const content = _shownText(document.getElementById('aip-output'));
     if (!content) { alert('No output to export.'); return; }
 
     const title   = document.getElementById('aip-out-title').value.trim();
@@ -1478,7 +1678,7 @@ function exportPit(btn) {
 }
 
 function sendSms() {
-    const content = _lastAiOutput || document.getElementById('aip-output-md')?.innerText?.trim() || '';
+    const content = _shownOutput();
     if (!content) { alert('No output to send.'); return; }
     try {
         sessionStorage.setItem('comms_prefill', JSON.stringify({ channel: 'sms', body: content }));
@@ -1487,7 +1687,7 @@ function sendSms() {
 }
 
 function sendEmail() {
-    const content = _lastAiOutput || document.getElementById('aip-output-md')?.innerText?.trim() || '';
+    const content = _shownMarkdown(document.getElementById('aip-output-md') || document.getElementById('aip-output'));
     if (!content) { alert('No output to send.'); return; }
     const subject = 'Email from {{ practice_name | default("The Practice") | e }}';
     try {
@@ -1507,6 +1707,7 @@ function clearAll() {
     document.getElementById('aip-status').textContent = '';
     document.getElementById('aip-output').innerHTML = '';
     document.getElementById('aip-out-meta-badge').textContent = '';
+    showDecisionChecks(null);
     _lastAiOutput = '';
     isPrintView = false;
     const btn = document.getElementById('aip-view-toggle');
@@ -1566,7 +1767,7 @@ function _showStoredSummary(d) {
     // Set today's date on output date picker
     const dateEl = document.getElementById('aip-out-date');
     if (dateEl) {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = new Date().toLocaleDateString('en-CA');
         dateEl.value = today;
         dateEl.max = today;
     }
@@ -1575,6 +1776,12 @@ function _showStoredSummary(d) {
     if (AUTO_RUN && AUTO_RUN.pipeline_id) {
         // Set up pipeline selection (mirrors onPipelineChange without the async prompt fetch)
         selectedPipelineId = AUTO_RUN.pipeline_id;
+        // Reloading or going back must not start the run again; Run still can, on this page.
+        if (AUTO_RUN.decision_id) {
+            const u = new URL(window.location);
+            ['run_pipeline', 'decision'].forEach(k => u.searchParams.delete(k));
+            history.replaceState(null, '', u);
+        }
         const sel = document.getElementById('aip-pipeline-sel');
         if (sel) sel.value = AUTO_RUN.pipeline_id;
         document.getElementById('aip-run-btn').disabled = false;
@@ -1589,7 +1796,7 @@ function _showStoredSummary(d) {
 
         // Pre-fill output title from the label
         const titleEl = document.getElementById('aip-out-title');
-        if (titleEl && AUTO_RUN.label) titleEl.value = AUTO_RUN.label;
+        if (titleEl && AUTO_RUN.label && !AUTO_RUN.decision_id) titleEl.value = AUTO_RUN.label;
 
         const promptEl = document.getElementById('aip-user-prompt');
 
@@ -1632,7 +1839,7 @@ function _showStoredSummary(d) {
     if (DOC_LOAD && DOC_LOAD.doc_type && DOC_LOAD.doc_id) {
         const titleEl = document.getElementById('aip-out-title');
         const dateEl  = document.getElementById('aip-out-date');
-        if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+        if (dateEl && !dateEl.value) dateEl.value = new Date().toLocaleDateString('en-CA');
 
         const params = new URLSearchParams({
             doc_type:   DOC_LOAD.doc_type,

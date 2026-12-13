@@ -68,14 +68,17 @@ class DataAssemblyNode(PipelineNode):
             for block in blocks_override:
                 try:
                     val = svc.get_atomic_block(block, patient_id, deidentify=False,
-                                               user_id=user_id, doc_budget=doc_budget)
+                                               user_id=user_id, doc_budget=doc_budget,
+                                               run_meta=context.metadata)
                     raw_data.append({block: val})
                 except Exception as exc:
+                    if block == 'decisions':     # never run without them (ADR-224)
+                        raise
                     current_app.logger.warning('DataAssemblyNode block=%s error=%s', block, exc)
         else:
             bundle_name = config.get('bundle_name', 'deid_context')
             raw_data = svc.get_bundle(bundle_name, patient_id, deidentify=False,
-                                      doc_budget=doc_budget)
+                                      doc_budget=doc_budget, run_meta=context.metadata)
 
         context.log('DataAssemblyNode', f'Fetched {len(raw_data)} data blocks')
 

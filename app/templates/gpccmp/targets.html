@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'components/protocol_links.html' import protocol_links %}
 {% block title %}Targets — {{ patient.get('SURNAME','') | upper }}, {{ patient.get('FIRSTNAME','') }} — {{ app_name }}{% endblock %}
 
 {% block head %}
@@ -37,12 +38,12 @@ details.tg-more > summary { cursor:pointer; font-size:0.74rem; color:var(--accen
   <section class="workspace-main">
     <div class="tg-head">
       <h2>Targets{{ help('patient-targets.overview') }}</h2>
-      {% if version %}<span class="tg-muted">Practice protocol v{{ version.version }}</span>{% endif %}
+      {{ protocol_links(version) }}
     </div>
     <p class="tg-muted">
       {% if can_set %}This patient's targets. You choose each one: an option from the practice protocol, or your own
       individual target. Where the protocol has a rule for a condition coded in the record, that option is preselected
-      and the reason is shown; nothing is saved until you press <b>Save targets</b> (or <b>Save and continue</b>).
+      and the reason is shown; nothing is saved until you press <b>Save targets</b>{% if config.GRID_CARE_PLANS_ENABLED %} (or <b>Save and continue</b>){% endif %}.
       {% else %}This patient's targets, set by their doctor. Only a doctor can change them.{% endif %}
       {% if coded %}<br>Coded in the record: {{ coded | join(', ') }}.{% endif %}
     </p>
@@ -64,7 +65,7 @@ details.tg-more > summary { cursor:pointer; font-size:0.74rem; color:var(--accen
           {% endif %}
           {% if cur %}
             <div class="tg-current">Target: <b>{{ cur.value_text }}</b>
-              <span class="tg-basis">{{ {'default': 'protocol default', 'option': 'protocol option', 'individual': 'individual'}[cur.basis.value] }}</span>
+              <span class="tg-basis">{{ {'default': 'protocol default', 'option': 'protocol option', 'individual': 'individual', 'doctor_default': "doctor's default"}[cur.basis.value] }}</span>
               <span class="tg-muted">set by {{ cur.set_by.display_name or cur.set_by.username }} {{ cur.set_at | localdt('%d/%m/%Y') }}{% if cur.protocol_version %} · protocol v{{ cur.protocol_version.version }}{% endif %}</span>
               {% if cur.reason %}<div class="tg-muted">Reason: {{ cur.reason }}</div>{% endif %}
             </div>
@@ -128,7 +129,7 @@ details.tg-more > summary { cursor:pointer; font-size:0.74rem; color:var(--accen
         {% endif %}
         <button class="btn btn-secondary btn-sm" name="action" value="save">Save targets</button>
         <span class="tg-muted">Only new and changed targets are saved; each change is kept in the history.</span>
-        <button class="btn btn-primary btn-sm" name="action" value="continue" style="margin-left:auto;">Save and continue to plan decisions →</button>
+        {% if config.GRID_CARE_PLANS_ENABLED %}<button class="btn btn-primary btn-sm" name="action" value="continue" style="margin-left:auto;">Save and continue to plan decisions →</button>{% endif %}
       </div>
       {% endif %}
     </form>

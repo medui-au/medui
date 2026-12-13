@@ -4,7 +4,7 @@
 anyone reviewing them. **You'll know:** every AI function MedUI ships, what each is for, what it
 reads, where it can run, its limits, and where it sits against MedUI's intended purpose.
 
-**Version:** MedUI 0.73 (pre-release, December 2026). This sheet changes with any release that adds,
+**Version:** MedUI 0.74 (pre-release, December 2026). This sheet changes with any release that adds,
 removes or rewords a shipped AI function; see the [changelog](../CHANGELOG.md).
 **Support:** [getting help](support.md), or an issue at
 [github.com/medui-au/medui/issues](https://github.com/medui-au/medui/issues), without patient details.
@@ -125,21 +125,26 @@ before recording.
 | Workflow | What it is for | Reads |
 |---|---|---|
 | *[LIB] Library Pipeline* | Drafting or changing a practice document in the Library (an information sheet, a letter template) | The request and the document; no patient context |
-| *GP Chronic Condition Management Plan (draft)* | Wording each issue of a care plan from the doctor's recorded decisions and the practice's own protocol | The decisions, the protocol and the record |
+| *GP Chronic Condition Management Plan* | Putting the patient's concerns, goals and what was agreed, as the doctor typed them, into plain words for a one-page care plan | The names of the conditions and what the doctor typed. Nothing else from the record |
 
 **Who does what in the care plan:**
 
-- **The doctor** chooses the issues, sets each target and records the decisions for each issue
-  (services, directions, consent).
-- **MedUI, without AI,** writes the plan's header, the targets exactly as the doctor set them, the
-  prevention lines, the review date and the consent row.
-- **The AI** words each issue's goal, measures, patient and team actions, services and review aim,
-  from the doctor's decisions and the practice's protocol. It is told not to write targets,
-  judgements or consent, and it can't change or add to the doctor's decisions.
-- **MedUI then checks the AI's wording, without AI:** it checks that the issues and services are
-  exactly the doctor's (an issue the doctor didn't choose never reaches the draft), and flags any
-  numeric target, judgement word, consent wording, dose, or line without a source. The doctor
-  reviews and edits the draft before filing it.
+- **The doctor** completes a decisions page first: the conditions, each target, the patient's concerns
+  and goals, which of the practice's standard lines and referrals apply, and the next review. Nothing
+  is sent to the AI until the doctor affirms the page.
+- **The AI** only words what the doctor typed under the patient's concerns and goals. It isn't shown
+  the targets, results, medicines, vaccines or the practice's standard lines.
+- **MedUI, without AI,** prints the targets as affirmed, the latest results, the medicines, the review
+  date, the vaccines the doctor ticked (eligible under the National Immunisation Program by MedUI's fixed
+  rules) and the practice's own lines word for word. It doesn't compare a result with its target.
+- **MedUI then checks the AI's wording, without AI:** a number, medicine, referral, judgement,
+  dose or consent wording the doctor didn't type is listed above the plan, for the doctor to correct in
+  it. A condition the doctor didn't choose is never printed. The checks can miss things, so the doctor
+  reads the plan before printing or sending it.
+
+The older multi-page draft (*GP Chronic Condition Management Plan (draft)*) is no longer shipped unless
+the practice switches its pages on (`GRID_CARE_PLANS_ENABLED=true`). An installation that already has its
+workflow keeps it.
 
 Two other AI uses have no shipped workflow: the care-plan **recipe assistant** (wording a reusable
 recipe, with no patient context) and the **AI Analytics** tab on a data source chart (Charts menu), which

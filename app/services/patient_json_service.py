@@ -28,6 +28,10 @@ from app.sql.query_loader import ReadOnlySession
 _BUNDLE_CACHE: dict[tuple, tuple[list, float]] = {}
 _BUNDLE_TTL = 600  # seconds
 
+# Blocks that depend on the run or can change during a consultation: always read fresh, never
+# from the cache (ADR-224).
+_FRESH_BLOCKS = frozenset({'decisions', 'care_plan_prep'})
+
 # Per-report extracted text, keyed by ReportID — no TTL, since a filed inbox
 # report's content never changes after the fact. Bounded implicitly by how
 # many distinct reports get gap-filled over the process's lifetime.
@@ -270,6 +274,8 @@ BLOCK_META: dict[str, dict] = {
     'documents_fulltext_unsummarised': {'icon': '📑', 'label': 'Documents, full text (not summarised)', 'desc': "Full text of the patient's documents from the last 3 months and of older ones not summarised yet, newest first, within the model's budget. Pair with 'Documents, summaries' (ADR-195)", 'deid': False},
     'documents_medication_changes': {'icon': '💊', 'label': 'Documents, medication changes', 'desc': "Medication changes the patient's documents state (started, stopped, dose changed ...), grouped by medicine, with the document's words and who wrote it (ADR-195)", 'deid': False},
     'documents_procedures': {'icon': '🩺', 'label': 'Documents, procedures', 'desc': "Procedures the patient's documents state as done, at any age, grouped by procedure, saying whether from a report of the procedure or a mention; recent booked or recommended ones not yet done (ADR-195)", 'deid': False},
+    'decisions': {'icon': '☑️', 'label': 'Decisions page', 'desc': "What the doctor entered and affirmed on this workflow's decisions page (ADR-224). Only for a workflow that starts with a Decisions step", 'deid': False},
+    'care_plan_prep': {'icon': '🎯', 'label': 'Care plan preparation', 'desc': 'Whether a care plan decisions page was affirmed for this patient in the 48 hours before the visit, weekends not counted (ADR-224). No targets; left out when there is none', 'deid': False},
     'filtered_documents': {'icon': '🚫', 'label': 'Filtered Documents', 'desc': 'Documents left out of the document blocks by a document filter (Admin → Mapping Tables → doc_exclusion_signatures)', 'deid': False},
 }
 
@@ -303,6 +309,8 @@ BLOCK_LABELS: dict[str, str] = {
     'documents_medication_changes': 'Documents, medication changes',
     'documents_procedures': 'Documents, procedures',
     'filtered_documents': 'Filtered Documents',
+    'decisions': 'Decisions page',
+    'care_plan_prep': 'Care plan preparation',
 }
 
 # Preset bundle definitions used as fallback when no DataBundle DB record exists.
@@ -348,8 +356,11 @@ class PatientJsonService:
         user_id: int | None = None,
         q: str | None = None,
         doc_budget: int | None = None,
+        run_meta: dict | None = None,
     ):
         """Fetch and format a single atomic block.
+
+        run_meta: the run's metadata, for the blocks that belong to a run (_FRESH_BLOCKS).
 
         doc_budget: tokens of document full text the run may carry (the document store's
         blocks only, ADR-193); None sends no full text.
@@ -358,6 +369,19 @@ class PatientJsonService:
         All other blocks return raw data; callers apply a single-pass
         redaction on the assembled prompt string when deidentify=True.
         """
+        if block_name == 'decisions':
+            rid = ((run_meta or {}).get('decisions') or {}).get('record_id')
+            if not rid:
+                return None
+            from app.extensions import db
+            from app.models.decisions import DecisionRecord
+            from app.services import decision_page_service
+            return decision_page_service.ai_text(db.session.get(DecisionRecord, rid))
+
+        if block_name == 'care_plan_prep':
+            from app.services import decision_page_service
+            return decision_page_service.prepared_for_visit(patient_id, (run_meta or {}).get('user_id') or user_id)
+
         if block_name == 'scribe':
             return self._get_scribe_transcript(patient_id, user_id=user_id)
 
@@ -446,6 +470,7 @@ class PatientJsonService:
         patient_id: int,
         deidentify: bool = True,
         doc_budget: int | None = None,
+        run_meta: dict | None = None,
     ) -> list[dict]:
         """Assemble a named bundle as a list of {label: data} dicts.
 
@@ -465,11 +490,14 @@ class PatientJsonService:
         cache_key = (patient_id, tuple(blocks), doc_budget)
         cached = _BUNDLE_CACHE.get(cache_key)
         if cached and (time.monotonic() - cached[1]) < _BUNDLE_TTL:
-            return list(cached[0])  # shallow copy so callers can't mutate the cache
+            # A copy, so callers can't mutate the cache
+            return self._with_fresh(list(cached[0]), blocks, patient_id, run_meta)
 
         result: list[dict] = [{"Today's Date": datetime.now().strftime('%Y-%m-%d')}]
 
         for block in blocks:
+            if block in _FRESH_BLOCKS:
+                continue
             label = BLOCK_LABELS.get(block, block.replace('_', ' ').title())
             try:
                 data = self.get_atomic_block(block, patient_id, deidentify=deidentify,
@@ -482,7 +510,25 @@ class PatientJsonService:
                 )
 
         _BUNDLE_CACHE[cache_key] = (result, time.monotonic())
-        return result
+        return self._with_fresh(list(result), blocks, patient_id, run_meta)
+
+    def _with_fresh(self, result: list[dict], blocks: list[str], patient_id: int, run_meta) -> list[dict]:
+        """Add the blocks that are never cached, after the date line. An empty one is left out."""
+        fresh = []
+        for block in blocks:
+            if block not in _FRESH_BLOCKS:
+                continue
+            try:
+                data = self.get_atomic_block(block, patient_id, run_meta=run_meta)
+            except Exception as exc:
+                if block == 'decisions':       # never run without them
+                    raise
+                current_app.logger.error('PatientJsonService.get_bundle: block=%s error=%s',
+                                         block, type(exc).__name__)
+                continue
+            if data:
+                fresh.append({BLOCK_LABELS[block]: data})
+        return result[:1] + fresh + result[1:]
 
     # ── Block formatters ──────────────────────────────────────────────────────
 

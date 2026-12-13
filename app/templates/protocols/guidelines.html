@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Guidelines — {{ app_name }}{% endblock %}
+{% block content %}
+<div style="max-width:70rem; margin:0 auto; padding:1rem;">
+  <h2 style="font-size:1.15rem;">Guidelines{{ help('patient-targets.protocol') }}</h2>
+  <p style="color:var(--text-muted); font-size:0.8rem;">The guidelines that targets in the practice protocol cite. Links open the publisher's own page: check there for a newer edition.
+    {% if version %}<a href="{{ url_for('protocols.read') }}" target="_blank">Practice protocol v{{ version.version }}</a> shows the section each target rests on.{% endif %}</p>
+  <div class="card" style="padding:0.75rem; overflow-x:auto;">
+    <table class="table" style="width:100%; font-size:0.84rem;">
+      <thead><tr><th>Guideline</th><th>Publisher</th><th>Edition</th><th>Accessed</th><th>Practice targets that cite it</th></tr></thead>
+      <tbody>
+      {% for g in guidelines %}
+        <tr><td>{% if g.url %}<a href="{{ g.url }}" target="_blank" rel="noopener">{{ g.title }}</a>{% else %}{{ g.title }}{% endif %}{% if g.superseded_by_id %} <b>(superseded)</b>{% endif %}</td>
+          <td>{{ g.publisher or '' }}</td><td>{{ g.edition or '' }}</td>
+          <td>{{ g.accessed_on.strftime('%d/%m/%Y') if g.accessed_on else '' }}</td><td>{{ cited.get(g.id, []) | join(', ') }}</td></tr>
+      {% else %}<tr><td colspan="5">{{ 'No target in the protocol cites a guideline.' if version else 'No practice protocol is in use yet.' }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -72,7 +72,11 @@ and accurate.
 
 ## 3. Patient information
 
-- **No unredacted or identifiable patient information goes to a cloud AI service.**
+- **Text: no unredacted or identifiable patient information goes to a cloud AI service.**
+- **Recordings can't be redacted.** A cloud speech-to-text service, marked in Appendix A, receives
+  the recording itself, with any names and other details spoken in it. One is used only after the
+  patient has been told that an outside company will receive the recording, and has agreed.
+  [If the practice uses speech-to-text only on its own computers, say so here instead.]
 - Staff do not type or paste identifying details into a question for a cloud model, and do not copy
   patient information into AI tools outside MedUI.
 - Patients are told, by [the practice's privacy policy / a notice / discussion at the consultation],

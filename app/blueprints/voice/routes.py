@@ -463,11 +463,11 @@ def scribe_save(patient_id: int):
 @bp.post('/patient/<int:patient_id>/export-pit')
 @login_required
 def scribe_export_pit(patient_id: int):
-    """Export recomposed clinical note as a PIT file to the BP shared folder.
+    """The recomposed clinical note to Best Practice, in the format chosen beside BP → (ADR-227).
 
-    JSON body: {content, label (optional), run_id (optional: the recompose run, for the provenance footer)}
+    JSON body: {content, format (none: PIT), label (optional), run_id (optional: the recompose run, for the provenance footer)}
     """
-    from app.utils.pit_utils import send_as_pit
+    from app.services import oru_service
 
     data    = request.get_json(silent=True) or {}
     content = (data.get('content') or '').strip()
@@ -484,16 +484,10 @@ def scribe_export_pit(patient_id: int):
 
     # Provenance footer, when the practice has it on (Setup → Messaging).
     from app.services.ai_provenance_service import footer_for_run
-    content += footer_for_run(data.get('run_id'), current_user)
-
+    note = footer_for_run(data.get('run_id'), current_user)
     try:
-        ok = send_as_pit(patient=patient, pit_label=label, body=content, user=current_user)
-    except Exception as exc:
-        current_app.logger.error('Scribe PIT export failed patient=%s: %s', patient_id, exc)
-        return jsonify({'error': str(exc)}), 500
-
-    if ok:
-        current_app.logger.info('Scribe PIT export OK: patient=%s user=%s', patient_id, current_user.id)
-        return jsonify({'ok': True})
-
-    return jsonify({'error': 'PIT export failed — check pit_export_path in Setup → Messaging.'}), 500
+        oru_service.send_as(data.get('format'), patient, label, current_user, content, note=note)
+    except oru_service.OruError as exc:
+        return jsonify({'error': str(exc)}), 400
+    current_app.logger.info('Scribe note sent to BP: patient=%s user=%s', patient_id, current_user.id)
+    return jsonify({'ok': True})

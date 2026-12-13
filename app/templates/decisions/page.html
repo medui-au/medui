@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% from 'components/protocol_links.html' import protocol_links %}
+{% block title %}{{ title }} — {{ patient.get('SURNAME','') | upper }}, {{ patient.get('FIRSTNAME','') }} — {{ app_name }}{% endblock %}
+{% block head %}
+<style>
+.dp-muted { color:var(--text-muted); font-size:0.78rem; }
+.dp-bar { display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.3rem; }
+.dp-bar h2 { margin:0; font-size:1.15rem; }
+.dp-part { border:1px solid var(--border-color); border-radius:0.4rem; background:var(--bg-card); padding:0.55rem 0.75rem; margin-bottom:0.6rem; }
+.dp-part > h3, .dp-part > summary { margin:0 0 0.25rem; font-size:0.92rem; font-weight:700; }
+.dp-part > summary { cursor:pointer; margin:0; }
+.dp-chips { display:flex; flex-wrap:wrap; gap:0.35rem; margin:0.3rem 0; }
+.dp-chip { display:inline-flex; gap:0.3rem; align-items:center; border:1px solid var(--border-color); border-radius:1rem; padding:0.14rem 0.6rem; font-size:0.82rem; cursor:pointer; background:var(--bg-secondary); }
+.dp-chip:has(input:checked) { border-color:var(--accent); background:var(--accent-light); color:#1a1f2e; }
+.dp-chip:has(input:checked) .dp-muted { color:#4a5568; }
+.dp-own { display:flex; flex-wrap:wrap; gap:0.35rem; }
+.dp-own input { font-size:0.82rem; width:14rem; }
+.dp-group { border-top:1px solid var(--border-color); padding:0.35rem 0; }
+.dp-group h4 { margin:0 0 0.15rem; font-size:0.84rem; }
+.dp-tick { display:grid; grid-template-columns:1.1rem 4.6rem 1fr; gap:0.35rem; align-items:start; font-size:0.83rem; padding:0.1rem 0; cursor:pointer; }
+.dp-tag { font-size:0.7rem; color:var(--text-muted); padding-top:0.12rem; }
+.dp-purpose { font-size:0.8rem; width:min(24rem,100%); margin:0.1rem 0 0.2rem 6.2rem; }
+.dp-targets { width:100%; border-collapse:collapse; font-size:0.83rem; }
+.dp-targets th, .dp-targets td { border-top:1px solid var(--border-color); padding:0.3rem 0.45rem; text-align:left; vertical-align:top; }
+.dp-targets th { font-size:0.72rem; color:var(--text-muted); border-top:none; }
+.dp-targets select, .dp-targets input { font-size:0.82rem; max-width:100%; box-sizing:border-box; }
+.dp-targets td:nth-child(2) select, .dp-targets td:nth-child(2) input { width:100%; }
+.dp-flag { color:var(--warning); font-size:0.76rem; }
+.dp-new { font-size:0.66rem; font-weight:700; color:var(--accent); border:1px solid var(--accent); border-radius:0.5rem; padding:0 0.3rem; }
+.dp-part textarea { width:100%; box-sizing:border-box; min-height:6.5rem; font-size:0.86rem; }
+.dp-affirm { border-left:4px solid var(--accent); }
+.dp-affirm label.dp-say { display:flex; gap:0.5rem; align-items:flex-start; font-size:0.9rem; font-weight:600; cursor:pointer; }
+.dp-actions { display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; margin:0.6rem 0 2rem; }
+.dp-hidden { display:none !important; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="workspace">
+  <aside class="workspace-sidebar">
+    <div class="card" style="padding:0.6rem;">{% include 'clinical/_demographics.html' %}</div>
+    {% include 'clinical/_patient_tools.html' %}
+  </aside>
+  <section class="workspace-main" id="dp-main">
+    <div class="dp-bar">
+      <h2>{{ title }}{{ help('decisions.overview') }}</h2>
+      <button class="dictation-btn" type="button" data-dictate-for="@focus" data-dictate-within="dp-main"
+              data-dictate-url="{{ url_for('voice.dictate') }}" data-worklet-url="{{ url_for('static', filename='js/audio-processor.js') }}"
+              title="Dictate into the box you last clicked in" aria-label="Dictate into the box you last clicked in" aria-pressed="false">🎤</button>
+      {% if not version %}<span class="dp-flag">No practice protocol is in use: choose conditions and targets yourself.</span>{% endif %}{{ protocol_links(version) }}
+      {% if prev %}<span class="dp-muted">Last affirmed {{ prev.affirmed_at | localdt('%d/%m/%Y') }} by {{ prev.affirmed_by.display_name or prev.affirmed_by.username }}</span>{% endif %}
+    </div>
+    <p class="dp-muted" style="margin:0 0 0.5rem;">{{ page.intro }} {% if coded %}Coded in the record: {{ coded | join(', ') }}.{% else %}No coded conditions could be read from the record.{% endif %}</p>
+
+    <form method="post" id="dp-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="record" value="{{ rec.id }}">
+      {% for p in parts %}
+
+      {% if p.type == 'ticks' and p.get('style') == 'chips' %}
+      <div class="dp-part"><h3>{{ p.label }}</h3><div class="dp-muted">{{ p.hint }}</div>
+        <div class="dp-chips">
+          {% for i in p['items'] %}<label class="dp-chip"><input type="checkbox" name="{{ p.id }}" value="{{ i.key }}" data-condition="{{ i.key }}" {% if i.ticked %}checked{% endif %}>{{ i.label }}{% if i.note %} <span class="dp-muted">{{ i.note }}</span>{% endif %}</label>{% endfor %}
+        </div>
+        {% if p.allow_own %}<div class="dp-own">{% for n in range(max_own) %}<input type="text" name="{{ p.id }}_own_{{ n }}" maxlength="120" value="{{ p.own_items[n] if n < p.own_items | length else '' }}" placeholder="Another condition" aria-label="Another condition {{ n + 1 }}" {% if n > p.own_items | length %}class="dp-hidden"{% endif %} data-own>{% endfor %}</div>{% endif %}
+      </div>
+
+      {% elif p.type == 'ticks' %}
+      <{{ 'details' if p.collapsed else 'div' }} class="dp-part">
+        {% if p.collapsed %}<summary>{{ p.label }} <span class="dp-muted">({{ p['items'] | length }} to look at)</span></summary>{% else %}<h3>{{ p.label }}</h3>{% endif %}
+        {% if p.vaccines %}{% set v = p.vaccines %}
+        <div class="dp-group" style="border-top:none;"><h4>Vaccines: National Immunisation Program</h4>
+          <div class="dp-muted" title="{{ v.schedule }}">Eligible by recorded age, status or condition, with no dose recorded in the schedule's interval. Tick those to print.
+            Doses given elsewhere may not be recorded: check the Immunisation Register. MedUI doesn't check allergies or medicines here.</div>
+          {% for i in p['items'] if i.kind == 'vaccine' %}
+          <label class="dp-tick" style="grid-template-columns:1.1rem 1fr;"><input type="checkbox" name="{{ p.id }}" value="{{ i.key }}" {% if i.ticked %}checked{% endif %}><span>{{ i.label }}<br><span class="dp-muted">{{ i.note }}</span></span></label>
+          {% else %}<div {% if v.failed %}class="dp-flag"{% else %}style="font-size:0.83rem;"{% endif %}>{{ "Vaccine eligibility could not be read from the record. Reload the page to try again." if v.failed else "None to offer. MedUI checks ages 50 and over, and some recorded conditions from 18." }}</div>{% endfor %}
+          {% if v.recorded %}<div class="dp-muted">Eligible, with a dose already recorded: {{ v.recorded | join(', ') }}.</div>{% endif %}
+        </div>
+        <div class="dp-group"><h4>Screening and checks: practice protocol</h4>{% endif %}
+        <div class="dp-muted">{{ p.hint }}</div>
+        {% for key, name in by_group.items() if p.grouped_by %}{% set group = p['items'] | selectattr('group', 'equalto', key) | list %}{% if group %}
+        <div class="dp-group" data-group="{{ key }}"><h4>{{ name }}</h4>
+          {% for i in group %}
+          <label class="dp-tick"><input type="checkbox" name="{{ p.id }}" value="{{ i.key }}" {% if i.ticked %}checked{% endif %}><span class="dp-tag">{{ i.tag }}</span><span>{{ i.label }}{% if i.note %} <span class="dp-muted">{{ i.note }}</span>{% endif %}</span></label>
+          {% if i.kind == 'service' %}<input class="dp-purpose{% if not i.ticked %} dp-hidden{% endif %}" type="text" name="purpose_{{ i.key }}" maxlength="200" value="{{ i.purpose or '' }}" placeholder="What for?" aria-label="Purpose of referral: {{ i.label }}" data-for="{{ i.key }}">{% endif %}
+          {% endfor %}
+        </div>{% endif %}{% endfor %}
+        {% if not p.grouped_by %}{% for i in p['items'] if i.kind != 'vaccine' %}
+        <label class="dp-tick" style="grid-template-columns:1.1rem 1fr;"><input type="checkbox" name="{{ p.id }}" value="{{ i.key }}" {% if i.ticked %}checked{% endif %}><span>{{ i.label }}{% if i.note %}<br><span class="dp-muted">{{ i.note }}</span>{% endif %}</span></label>
+        {% endfor %}{% endif %}
+        {% if not p['items'] | rejectattr('kind', 'equalto', 'vaccine') | list %}<div class="dp-muted">None.</div>{% endif %}
+        {% if p.vaccines %}</div>{% endif %}
+      </{{ 'details' if p.collapsed else 'div' }}>
+
+      {% elif p.type == 'text' %}
+      <div class="dp-part"><h3><label for="dp-{{ p.id }}">{{ p.label }}</label></h3><div class="dp-muted">{{ p.hint }}</div>
+        <textarea id="dp-{{ p.id }}" name="{{ p.id }}" maxlength="4000" {% if p.prompt_if_empty %}data-prompt-if-empty="{{ p.prompt_if_empty }}"{% endif %}>{{ p.value }}</textarea>
+        {% if p.last %}<details class="dp-muted"><summary style="cursor:pointer;">From the last plan</summary><div style="white-space:pre-wrap;">{{ p.last }}</div><button type="button" class="btn btn-outline btn-sm" data-copy-last="dp-{{ p.id }}">Copy into the box</button></details>{% endif %}
+      </div>
+
+      {% elif p.type == 'choice' %}
+      <div class="dp-part" style="display:flex; gap:0.6rem; align-items:center;"><label for="dp-{{ p.id }}" style="font-weight:700; font-size:0.92rem;">{{ p.label }}</label>
+        <select id="dp-{{ p.id }}" name="{{ p.id }}">{% for o in p.options %}<option {% if o == p.value %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+
+      {% elif p.type == 'targets' %}
+      <div class="dp-part"><div class="dp-bar"><h3 style="margin:0; font-size:0.92rem;">{{ p.label }}</h3>
+          <label style="font-size:0.8rem;"><input type="checkbox" id="dp-all-discussed"> All discussed with the patient already</label>
+          <a href="{{ url_for('gpccmp.my_targets') }}" class="dp-muted" target="_blank">My default targets</a></div>
+        <div class="dp-muted">{{ p.hint }}</div>
+        <div style="overflow-x:auto;"><table class="dp-targets">
+          <colgroup><col style="width:22%"><col style="width:42%"><col style="width:18%"><col></colgroup>
+          <thead><tr><th>Measure</th><th>Target</th><th>With the patient</th><th>Where it comes from</th></tr></thead>
+          <tbody>{% for r in p.rows %}
+          <tr data-target {% if not r.shown %}class="dp-hidden"{% endif %}>
+            <td><strong>{{ r.label }}</strong>{% if r.new and r.shown %} <span class="dp-new">NEW</span>{% endif %}<input type="hidden" name="tc_{{ r.id }}" value="{{ r.current.id if r.current else '' }}"></td>
+            <td><select name="t_{{ r.id }}" aria-label="Target for {{ r.label }}" data-choice data-offered="{{ r.default }}">
+                {% if not r.default %}<option value="" selected>Choose…</option>{% endif %}
+                {% for c in r.choices %}<option value="{{ c.choice }}" {% if c.needs_value %}data-needs-value{% endif %} {% if c.choice == r.default %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+              <input type="text" name="tv_{{ r.id }}" maxlength="300" value="{{ r.value or '' }}" placeholder="The target{{ ', ' ~ r.unit if r.unit }}" aria-label="Own target for {{ r.label }}" class="dp-hidden" data-value>
+              <input type="text" name="tr_{{ r.id }}" maxlength="500" value="{{ r.reason or '' }}" placeholder="Reason (optional, not sent to the AI)" aria-label="Reason" class="dp-hidden" data-reason>
+              {% if r.flag %}<div class="dp-flag">{{ r.flag }}</div>{% endif %}</td>
+            <td><select name="ts_{{ r.id }}" aria-label="{{ r.label }}: discussed?" data-status>{% for k, v in statuses.items() | reverse %}<option value="{{ k }}" {% if k == (r.status or 'discuss') %}selected{% endif %}>{{ v | capitalize }}</option>{% endfor %}</select><span class="dp-muted dp-hidden" data-stands>Stands</span></td>
+            <td class="dp-muted">{{ r.layer }}{% if r.why and not r.current %}{% if r.layer %}<br>{% endif %}coded: {{ r.why }}{% endif %}</td>
+          </tr>{% endfor %}</tbody></table></div>
+        {% if p.rows | rejectattr('shown') | list %}<select id="dp-add-target" style="font-size:0.82rem; margin-top:0.35rem;"><option value="">+ Another measure…</option>{% for r in p.rows if not r.shown %}<option value="t_{{ r.id }}">{{ r.label }}</option>{% endfor %}</select>{% endif %}
+      </div>
+
+      {% elif p.type == 'affirmation' %}
+      {% set before, after = p.statement.split('{basis}') if '{basis}' in p.statement else (p.statement, '') %}
+      <div class="dp-part dp-affirm">
+        <label class="dp-say"><input type="checkbox" name="affirmed" value="1" id="dp-affirmed">
+          <span>{{ before }}<select name="{{ p.id }}_basis" aria-label="Discussed with">{% for k, v in bases.items() %}<option value="{{ k }}" {% if k == p.basis %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{{ after }}
+          <span id="dp-discuss" class="dp-hidden" data-text="{{ p.discuss_statement or '' }}"></span></span></label>
+        <div class="dp-muted" style="margin:0.25rem 0 0 1.6rem;">Saved as affirmed by {{ current_user.display_name or current_user.username }} with the date and time. Affirming updates this patient's targets.</div>
+      </div>
+      {% endif %}
+      {% endfor %}
+
+      <div class="dp-actions">
+        <button class="btn btn-primary" name="action" value="affirm" id="dp-go" disabled>{{ page.submit or 'Affirm and continue' }}</button>
+        <button class="btn btn-outline" name="action" value="save">Save for later</button>
+        <button class="btn btn-outline" name="action" value="discard" id="dp-discard">Cancel</button>
+        <span class="dp-muted">Nothing goes to the AI until you affirm.</span>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/decision_page.js') }}"></script>{% endblock %}

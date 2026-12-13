@@ -17,6 +17,7 @@ QUERY_REGISTRY: dict[str, str] = {
     'patient_next_appointment':     'patient_next_appointment.sql',
     # Patient — clinical dashboard panels
     'patient_medications':          'patient_medications.sql',
+    'patient_plan_medications':     'patient_plan_medications.sql',
     'patient_allergies':            'patient_allergies.sql',
     'patient_immunizations':        'patient_immunizations.sql',
     'patient_progress_notes':       'patient_progress_notes.sql',

@@ -270,7 +270,8 @@ def decisions_block(d: dict, targets: list[dict], version=None) -> str:
         lines.append(f'Practice protocol: version {version.version}')
     lines.append('Targets (set by the GP; use exactly as written):')
     for t in targets or []:
-        basis = {'default': 'protocol default', 'option': 'protocol option', 'individual': 'individual'}.get(t['basis'], t['basis'])
+        basis = {'default': 'protocol default', 'option': 'protocol option', 'individual': 'individual',
+                 'doctor_default': "doctor's default"}.get(t['basis'], t['basis'])
         lines.append(f"- {t['measure']}: {t['target']} ({basis})")
     if not targets:
         lines.append('- none set')

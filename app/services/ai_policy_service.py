@@ -168,7 +168,7 @@ def enabled_ai() -> dict:
                 (m.show_in_chatbot, 'chatbots'),
                 (asr_id and str(m.id) == str(asr_id), 'voice (scribe)')) if on]
             models.append({'name': m.display_name or m.model_id, 'model_id': m.model_id,
-                           'uses': uses})
+                           'uses': uses, 'asr': bool(m.is_asr)})
         providers.append({'name': p.name, 'local': bool(p.is_local), 'models': models})
     return {
         'ai_enabled': bool(current_app.config.get('AI_ENABLED', True)),
@@ -179,9 +179,24 @@ def enabled_ai() -> dict:
     }
 
 
-def _runs(p: dict) -> str:
-    return ("On the practice's computers" if p['local'] else
-            'Cloud: receives redacted requests only')
+def _runs(p: dict, m: dict) -> str:
+    """Where a model runs and what it is sent. A recording can't be redacted, so a cloud
+    speech-to-text model says so (ADR-223). A version saved before then has no 'asr' mark and
+    keeps the wording it was saved with."""
+    if p['local']:
+        return "On the practice's computers"
+    if m.get('asr'):
+        return 'Cloud speech-to-text: receives the recording itself, not redacted'
+    return 'Cloud: receives redacted requests only'
+
+
+def _rows(p: dict):
+    """(provider cell, runs cell, model) per model; a cell repeats only when it changes."""
+    last = None
+    for m in p['models'] or [{'name': '(no model enabled)', 'model_id': '', 'uses': []}]:
+        runs = _runs(p, m)
+        yield (p['name'] if last is None else ''), (runs if runs != last else ''), m
+        last = runs
 
 
 def _stamp(info: dict) -> str:
@@ -200,11 +215,10 @@ def appendix_markdown(info: dict) -> str:
     lines += ['| Provider | Runs | Model | Used for |', '|---|---|---|---|']
     cell = lambda v: str(v).replace('|', '\\|')
     for p in info['providers']:
-        for i, m in enumerate(p['models'] or [{'name': '(no model enabled)', 'model_id': '',
-                                                'uses': []}]):
+        for provider, runs, m in _rows(p):
             name = m['name'] + (f" (`{m['model_id']}`)"
                                 if m['model_id'] and m['model_id'] != m['name'] else '')
-            lines.append(f"| {cell(p['name']) if i == 0 else ''} | {_runs(p) if i == 0 else ''} | "
+            lines.append(f"| {cell(provider)} | {runs} | "
                          f"{cell(name)} | {cell(', '.join(m['uses']) or 'available')} |")
     return '\n'.join(lines)
 
@@ -220,13 +234,11 @@ def appendix_html(info: dict) -> str:
     out.append('<table><thead><tr><th>Provider</th><th>Runs</th><th>Model</th><th>Used for</th>'
                '</tr></thead><tbody>')
     for p in info['providers']:
-        for i, m in enumerate(p['models'] or [{'name': '(no model enabled)', 'model_id': '',
-                                                'uses': []}]):
+        for provider, runs, m in _rows(p):
             name = escape(m['name'])
             if m['model_id'] and m['model_id'] != m['name']:
                 name += Markup(' <code>{}</code>').format(m['model_id'])
-            out.append(f"<tr><td>{escape(p['name']) if i == 0 else ''}</td>"
-                       f"<td>{escape(_runs(p)) if i == 0 else ''}</td><td>{name}</td>"
+            out.append(f"<tr><td>{escape(provider)}</td><td>{escape(runs)}</td><td>{name}</td>"
                        f"<td>{escape(', '.join(m['uses']) or 'available')}</td></tr>")
     out.append('</tbody></table>')
     return '\n'.join(out)

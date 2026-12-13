@@ -266,3 +266,76 @@ def test_seed_says_so_when_there_is_no_practice_data(ctx, monkeypatch):
         cmd.seed_v1(ctx.admin.id)
     body = _client(ctx, ctx.admin).get('/admin/protocols/').get_data(as_text=True)
     assert 'No protocol yet' in body and 'seed-v1' not in body
+
+
+@needs_db
+def test_the_rule_boxes_hold_the_whole_rule(ctx):
+    """The rule's double quotes once ended the box's value early, so it showed '{' and nothing could be saved."""
+    import json
+    from html.parser import HTMLParser
+    from app.services import protocol_service as ps
+    boxes = {}
+
+    class Boxes(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == 'input' and a.get('name') in ('rule', 'default_rule', 'applies_when'):
+                boxes.setdefault(a['name'], []).append(a.get('value') or '')
+    adm = _client(ctx, ctx.admin)
+    from app.commands.protocol import seed_v1
+    seed_v1(ctx.admin.id)
+    draft = ps.draft_version()
+    for tab in ('measures', 'modules', 'prevention'):
+        Boxes().feed(adm.get(f'/admin/protocols/?tab={tab}&v={draft.id}').get_data(as_text=True))
+    norm = lambda rules: sorted(json.dumps(r, sort_keys=True) for r in rules if r)      # noqa: E731
+    for name, stored in (('rule', [p.rule for p in draft.prevention]), ('default_rule', [o.default_rule for o in draft.options]),
+                         ('applies_when', [m.applies_when for m in draft.modules])):
+        assert norm(stored) and norm(json.loads(v) for v in boxes[name] if v) == norm(stored), name
+
+
+@needs_db
+def test_result_tokens_are_set_up_under_practice_protocols(ctx):
+    """With or without a protocol, and only by an administrator."""
+    assert svc.live_version() is None and svc.draft_version() is None
+    adm = _client(ctx, ctx.admin)
+    r = adm.post('/careplan/tokens', json={'key': 'urate', 'label': 'Uric acid', 'loinc_codes': '14933-6', 'expected_unit': 'mmol/L', 'active': True})
+    assert r.status_code == 200, r.get_json()
+    body = adm.get('/admin/protocols/?tab=tokens').get_data(as_text=True)
+    assert '14933-6' in body and 'function saveToken' in body and 'Latest blood pressure' in body
+    assert 'function saveToken' not in adm.get('/admin/protocols/?tab=measures').get_data(as_text=True)
+    body = _client(ctx, ctx.manager).get('/admin/protocols/?tab=tokens').get_data(as_text=True)
+    assert '14933-6' in body and 'onclick="saveToken' not in body and 'name="loinc_codes"' not in body
+
+
+@needs_db
+def test_a_doctor_reads_the_protocol_in_use_and_the_guidelines(ctx):
+    """ADR-230: read only, the version in use only, with the wording a plan prints."""
+    from app.commands.protocol import seed_v1
+    seed_v1(ctx.admin.id)
+    svc.save_guideline(ctx.admin, {'title': 'Invented uncited entry'})
+    doc = _client(ctx, ctx.doc)
+    assert doc.get('/admin/protocols/read').status_code == 404      # a draft isn't in use
+    assert 'No practice protocol is in use yet' in doc.get('/admin/protocols/read/guidelines').get_data(as_text=True)
+    page = doc.get('/gpccmp/my-targets').get_data(as_text=True)
+    assert '/admin/protocols/read/guidelines' in page and '/admin/protocols/read"' not in page
+    svc.approve(ctx.admin, date.today() + timedelta(days=30))
+    v2 = svc.start_draft(ctx.admin, 'invented change')
+    svc.update_option(v2.options[0], {'label': 'Draft only label'})
+    ctx.db.session.commit()
+    live = svc.live_version()
+    body = doc.get('/admin/protocols/read').get_data(as_text=True)
+    m = next(x for x in live.modules if x.monitoring and x.patient_info)
+    import html
+    text = html.unescape(body)
+    assert 'version 1' in text and 'Draft only label' not in text and '<form' not in body and 'tab=versions' not in body
+    assert m.monitoring in text and m.patient_info in text and live.prevention[0].wording in text
+    g = doc.get('/admin/protocols/read/guidelines').get_data(as_text=True)
+    g = html.unescape(g)
+    assert 'protocols/guideline/' not in g and 'rel="noopener"' in g
+    cited = {c.guideline.title for o in live.options for c in o.citations}
+    assert cited and all(t in g for t in cited) and 'Invented uncited entry' not in g      # not the whole library
+    assert '/admin/protocols/read"' in doc.get('/gpccmp/my-targets').get_data(as_text=True)
+    assert doc.get('/admin/protocols/record').status_code == 403
+    from flask import g
+    g.pop('_login_user', None)      # the test's app context remembers the last user
+    assert ctx.app.test_client().get('/admin/protocols/read').status_code in (302, 401)

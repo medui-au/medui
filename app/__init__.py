@@ -75,6 +75,7 @@ def _register_blueprints(app: Flask) -> None:
     from app.blueprints.careplan import bp as careplan_bp
     from app.blueprints.protocols import bp as protocols_bp
     from app.blueprints.gpccmp import bp as gpccmp_bp
+    from app.blueprints.decisions import bp as decisions_bp
     from app.blueprints.file_search import bp as file_search_bp
 
     app.register_blueprint(main_bp)
@@ -101,6 +102,7 @@ def _register_blueprints(app: Flask) -> None:
     app.register_blueprint(careplan_bp, url_prefix='/careplan')
     app.register_blueprint(protocols_bp, url_prefix='/admin/protocols')
     app.register_blueprint(gpccmp_bp, url_prefix='/gpccmp')
+    app.register_blueprint(decisions_bp, url_prefix='/decisions')
     app.register_blueprint(file_search_bp, url_prefix='/clinical/file-search')
 
 
@@ -119,6 +121,8 @@ def _register_commands(app: Flask) -> None:
     app.cli.add_command(protocol_cli)
     from app.commands.gpccmp import gpccmp_cli
     app.cli.add_command(gpccmp_cli)
+    from app.commands.decisions import decisions_cli
+    app.cli.add_command(decisions_cli)
     from app.commands.file_search import file_search_cli
     app.cli.add_command(file_search_cli)
     from app.commands.documents import documents_cli
@@ -327,6 +331,7 @@ def _register_context_processors(app: Flask) -> None:
             'help':                  _help_button,
             'criterion_review_enabled': _criterion_review_enabled,
             'privacy_review_enabled': _privacy_review_enabled,
+            'has_grid_care_plans': _has_grid_care_plans,
             'bp_login_warning':      _bp_login_warning,
         }
 
@@ -344,6 +349,11 @@ def _register_context_processors(app: Flask) -> None:
         # Admin → Privacy Review, switched in Setup → Maintenance (ADR-120).
         from .services import privacy_review_service
         return privacy_review_service.enabled()
+
+    def _has_grid_care_plans(patient_id) -> bool:
+        # Keeps a patient's existing grid plans reachable while new ones are off (ADR-224).
+        from .services import careplan_service
+        return careplan_service.has_plans(patient_id)
 
     def _criterion_review_enabled() -> bool:
         # Doctor Data → Criterion Review, switched in Setup → General → Patient Record (ADR-109).

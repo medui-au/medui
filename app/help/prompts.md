@@ -3,7 +3,7 @@ title: Prompts and workflows
 area: Administration
 roles: [admin]
 requires_ai: true
-reviewed: 2026-12-12
+reviewed: 2026-12-13
 related: [ai-drafts]
 ---
 
@@ -83,6 +83,13 @@ into the reply). Each model's own parameters are set in Setup → Models.
 - **Archive** puts away a workflow you no longer use: it is hidden from All Pipelines and
   can't be run, even as a test. **View archived** at the top of the list shows it again;
   **Unarchive** brings it back as a draft.
+
+### Decisions and Compose steps {#decisions-step}
+
+A **Decisions** step opens a page for the doctor to complete and affirm before anything goes to the AI. It must
+be the first step. What the page marks for the AI becomes the `decisions` data block: add it to Data Assembly and use
+`{{data.decisions}}` in the prompt. A **Compose** step, after DeRedaction, lays out the finished document and
+checks the AI's wording. Neither calls an AI.
 
 ## Your practice's responsibility {#responsibility}
 

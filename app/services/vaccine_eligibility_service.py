@@ -224,6 +224,10 @@ def _eval_pneumococcal(age: int, is_atsi: bool, item_codes: set[int], item_text_
                         eligible_codes: set[int], possibly_codes: set[int], today: date,
                         doses: list[dict]) -> dict:
     last = doses[0] if doses else None
+    if any(d['brand_name'] == 'Capvaxive' for d in doses):      # one dose, not repeated (ADR-232)
+        return _row('Pneumococcal', 'Capvaxive', True, 'Capvaxive on record', False, [], doses, False,
+                     'Capvaxive is recorded: the program gives a single dose. The Australian Immunisation '
+                     'Handbook has the few exceptions.')
     if last and (today - last['date']).days <= 365:
         return _row('Pneumococcal', 'Capvaxive', True, 'Recent pneumococcal vaccine on record', False, [],
                      doses, False, 'A pneumococcal vaccine is recorded within the last 12 months.')
@@ -327,10 +331,10 @@ def _eval_zoster(age: int, is_atsi: bool, item_codes: set[int], item_text_by_cod
 
 def _eval_rsv(age: int, is_atsi: bool, item_codes: set[int], pneumococcal_risk_codes: set[int],
               today: date, doses: list[dict]) -> dict:
-    last = doses[0] if doses else None
-    if last and (today - last['date']).days <= 730:
-        return _row('RSV', 'Arexvy / Abrysvo', True, 'Recent RSV vaccine on record', False, [],
-                     doses, False, 'An RSV vaccine is recorded within the last two years.')
+    if doses:      # one dose: no repeat is recommended so far (ADR-232)
+        return _row('RSV', 'Arexvy / Abrysvo', True, 'RSV vaccine on record', False, [],
+                     doses, False, 'An RSV vaccine is recorded: the program gives a single dose, and no repeat '
+                     'dose is recommended so far.')
 
     if age >= 75:
         return _row('RSV', 'Arexvy / Abrysvo', True, 'Age 75+', False, [], doses, True,

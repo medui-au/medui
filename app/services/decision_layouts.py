@@ -1,0 +1,307 @@
+"""Layouts for a workflow's Compose step (ADR-224): MedUI writes the document around the AI's
+wording. Everything that is a fact or a decision (targets, results, medicines, referrals' names,
+review date, who affirmed) is printed here from the affirmed page and the record; the AI supplies only
+sentences, and each is checked against what the doctor entered. No AI is called.
+
+A layout takes (record, AI reply) and returns (markdown text, checks).
+"""
+import json
+import re
+from datetime import date
+
+from flask import current_app
+
+from app.services import decision_page_service as pages
+from app.services.vaccine_eligibility_service import SCHEDULE
+from app.services.gpccmp_draft_service import (_CONSENT_RE, _DOSE_RE, _JUDGE_RE, _TARGET_RE, review_due)
+
+_PRIORITY_RE = re.compile(r'\b(urgent(?:ly)?|priorit(?:y|ies)|highest[- ]risk|high risk|very high risk|outlook|prognosis|'
+                          r'reassuring|on track|going well|stable|improving|worsening|excellent|up to date|overdue)\b', re.I)
+_NUM_RE = re.compile(r'\d+(?:[.,/]\d+)*')
+
+
+def _items(text: str) -> list[str]:
+    """A protocol text as the practice laid it out: one item a line, words unchanged."""
+    return [x.strip().lstrip('-•').strip() for x in text.splitlines() if x.strip()]
+
+
+def _once(lines: list[str], label: str, printed: dict) -> list[str]:
+    """A condition's practice lines, without those already printed word for word under an earlier one; it
+    says where those are instead (clinical lead, 2026-12-13). printed: {line: the condition it is under}."""
+    out, above = [], []
+    for line in lines:
+        first = printed.setdefault(' '.join(line.split()), label)
+        if first == label:
+            out.append(line)
+        elif first not in above:
+            above.append(first)
+    if above:
+        out.append('Some checks listed under ' + ' and '.join(f'"{a}"' for a in above) + ' also apply here.')
+    return out
+
+
+def _join(items) -> str:
+    return '\n'.join(f'- {i}' for i in items)
+
+
+def _list(v) -> list[str]:
+    return [str(x).strip() for x in v if str(x).strip()] if isinstance(v, list) else []
+
+
+def parse_plan(raw: str) -> dict | None:
+    """The AI's JSON object, tolerating code fences or text around it. None if unreadable."""
+    t = (raw or '').strip()
+    start, end = t.find('{'), t.rfind('}')
+    if start < 0 or end <= start:
+        return None
+    try:
+        o = json.loads(t[start:end + 1])
+    except ValueError:
+        return None
+    if not isinstance(o, dict) or not isinstance(o.get('conditions'), list):
+        return None
+    conds = [{'key': str(c.get('key') or '').strip(), 'goal': str(c.get('goal') or '').strip(),
+              'you': _list(c.get('you')), 'team': _list(c.get('team'))} for c in o['conditions'] if isinstance(c, dict)]
+    return {'conditions': conds, 'other_agreed': _list(o.get('other_agreed')), 'gp_to_check': _list(o.get('gp_to_check'))}
+
+
+def ai_lines(plan: dict, labels: dict) -> list[tuple[str, str]]:
+    """(where, sentence) for every sentence the AI wrote."""
+    out = []
+    for c in plan['conditions']:
+        name = labels.get(c['key'], c['key'])
+        out += [(f'{name}: what matters to you', c['goal'])] if c['goal'] else []
+        out += [(f'{name}: what you will do', s) for s in c['you']] + [(f'{name}: what we will do', s) for s in c['team']]
+    return out + [('Also in your plan', s) for s in plan['other_agreed']]
+
+
+def _left_out(typed: str, used: list[str]) -> list[str]:
+    """The doctor's sentences the AI seems to have dropped: fewer than half of their longer words are
+    anywhere in its reply. Words are compared by their first five letters (walk/walking)."""
+    stems = lambda t: {w[:5] for w in re.findall(r"[a-z]{4,}", t.lower())}      # noqa: E731
+    there = stems(' '.join(used))
+    out = []
+    for s in re.split(r'(?<=[.!?;])\s+|\n+', typed.strip()):
+        want = stems(s)
+        if want and len(want & there) * 2 < len(want):
+            out.append(f'Possibly left out: "{s.strip()}"')
+    return out
+
+
+def plan_checks(plan: dict, conditions: list[dict], services: list[str], given: str, medicines: list[str]) -> list[dict]:
+    """Fixed-rule checks of the AI's sentences against what it was given. [{key, label, ok, details}].
+    services: the practice's referral names, to find one the doctor didn't mention."""
+    labels = {c['key']: c['label'] for c in conditions}
+    lines = ai_lines(plan, labels)
+    typed = re.search(r'\[AGREED\](.*?)\[/AGREED\]', given, re.S)
+    given = re.sub(r'\[/?[A-Z ]+\]', '', given)      # the labels round the text aren't the doctor's words
+    low = given.lower()
+    out = []
+
+    def add(key, label, details):
+        out.append({'key': key, 'label': label, 'ok': not details, 'details': details})
+
+    def found(regex):
+        return [f'{w}: "{m.group(0).strip()}"' for w, s in lines for m in regex.finditer(s) if m.group(0).strip().lower() not in low]
+
+    got = [c['key'] for c in plan['conditions']]
+    det = [f'Added, and not printed: {k}' for k in dict.fromkeys(got) if k not in labels]
+    det += ['A condition appears twice.'] if len(got) != len(set(got)) else []
+    add('conditions', 'Only conditions you chose', det)
+    add('used', 'Everything you typed is in the plan', _left_out(typed.group(1) if typed else '', [s for _, s in lines] + plan['gp_to_check']))
+    words = {w for s in services for w in re.findall(r'[a-z]{8,}', s.lower()) if w not in ('recorded', 'practice', 'medicine', 'medicines')}
+    words |= {'referral', 'specialist'}
+    add('referrals', 'No referral you did not mention',
+        [f'{w}: {x}' for w, s in lines for x in sorted(words) if x in s.lower() and x not in low])
+
+    numbers = set(_NUM_RE.findall(given))
+    add('numbers', 'No numbers you did not type',
+        [f'{w}: {n}' for w, s in lines for n in _NUM_RE.findall(s) if n not in numbers])
+    add('targets', 'No targets written by the AI (MedUI prints yours)', found(_TARGET_RE))
+    add('judgement', 'No judgement of results, risk or priority', found(_JUDGE_RE) + found(_PRIORITY_RE))
+    agreed = re.search(r'\bagree', low)      # the AI may say "you agreed" only if the doctor did
+    add('consent', 'No agreement or consent you did not type', found(_CONSENT_RE)
+        + ([] if agreed else [f'{w}: says the patient agreed' for w, s in lines if re.search(r'\bagreed?\b', s, re.I)]))
+    first = {m.split()[0].lower() for m in medicines if m.split() and len(m.split()[0]) > 4}
+    add('medicines', 'No medicines or doses you did not type', found(_DOSE_RE) +
+        [f'{w}: {n}' for w, s in lines for n in sorted(first) if re.search(rf'\b{re.escape(n)}\b', s, re.I) and n not in low])
+    return out
+
+
+# ── Facts printed by MedUI ────────────────────────────────────────────────────
+
+def _medicines(patient_id: int) -> list[dict] | None:
+    """Current medicines, names and directions in full. None if BP can't be read."""
+    from app.services import careplan_service as cps
+    try:
+        rows = cps._bp_section(patient_id, 'patient_plan_medications')
+    except Exception as e:  # BPSDB boundary
+        current_app.logger.warning('plan layout: medicines unavailable: %s', type(e).__name__)
+        return None
+    return [{'name': str(r.get('DRUGNAME') or '').strip(), 'dose': str(r.get('DOSESTRING') or '').strip()}
+            for r in rows or [] if str(r.get('DRUGNAME') or '').strip()]
+
+
+def _results(patient_id: int) -> list[dict] | None:
+    """The latest result for each care-plan result token, with the laboratory's own range and flag.
+    No comparison with a target, and no verdict."""
+    from app.services import careplan_service as cps
+    tokens = [t for t in cps.active_tokens().values() if t.key not in cps.FACT_TOKENS]
+    try:
+        rows = cps._bp_section(patient_id, 'patient_result_history', 2) if tokens else []
+        bp = next((v for v in cps.fetch_values(patient_id, ['bp']) if v.get('value')), None)
+    except Exception as e:  # BPSDB boundary
+        current_app.logger.warning('plan layout: results unavailable: %s', type(e).__name__)
+        return None
+    out = []
+    if bp:
+        out.append({'key': 'bp', 'name': 'Blood pressure', 'value': f"{bp['value']} {bp.get('unit') or ''}".strip(),
+                    'date': cps._fmt_date(bp.get('date')), 'range': '', 'flag': ''})
+    for t in tokens:
+        v = cps.pick_latest(rows, t, date.today())
+        if not v['value']:
+            continue
+        src = next((r for r in rows if cps._trim(r.get('LoincCode')) == v['loinc'] and cps._as_date(r.get('ReportDate')) is not None
+                    and cps._as_date(r.get('ReportDate')).isoformat() == v['date']
+                    and (r.get('ResultValue') or '').strip() == v['value']), {})
+        out.append({'key': t.key, 'name': t.label, 'value': f"{v['value']} {v['unit'] or ''}".strip(), 'date': cps._fmt_date(v['date']),
+                    'range': (src.get('Range') or '').strip(), 'flag': (src.get('AbnormalFlag') or '').strip()})
+    return out
+
+
+def _drinks(value: str) -> str:
+    """'6 (over 3 days)' (patient_social_history.sql) in words a patient can read; anything else as recorded."""
+    m = re.fullmatch(r'(\d+) \(over (\d+) days\)', value)
+    if not m:
+        return value
+    n, d = m.groups()
+    return f"{n} standard drink{'' if n == '1' else 's'} a week, over {d} day{'' if d == '1' else 's'}"
+
+
+def _latest_for_targets(patient_id: int, target_lines: list[dict]) -> dict:
+    """{measure id: {key, value, date}}: the latest recorded value of each measure with a target, through the
+    practice's own link from measure to result. Printed beside the target; MedUI doesn't compare them."""
+    from app.services import careplan_service as cps
+    from app.services import patient_target_service as targets
+    from app.services import protocol_service as protocols
+    ids = {t['measure_id'] for t in target_lines}
+    measures = [m for m in protocols.measures() if m.id in ids]
+    latest = targets.latest_values(patient_id, measures)
+    out = {}
+    for m in measures:
+        v = latest.get(m.token_key) or {}
+        if v.get('value'):
+            value = f"{v['value']} {v.get('unit') or ''}".strip()
+            out[m.id] = {'key': m.token_key, 'value': _drinks(value) if m.token_key == 'alcohol' else value,
+                         'date': cps._fmt_date(v.get('date'))}
+    return out
+
+
+def _cell(s) -> str:
+    return re.sub(r'\s+', ' ', str(s or '')).replace('|', '/').strip()
+
+
+def _table(head: list[str], rows: list[list]) -> str:
+    return '\n'.join(['| ' + ' | '.join(head) + ' |', '|' + '---|' * len(head)]
+                     + ['| ' + ' | '.join(_cell(c) for c in r) + ' |' for r in rows])
+
+
+# ── The GP Chronic Condition Management Plan ──────────────────────────────────
+
+def gpccmp_plan(rec, raw: str) -> tuple[str, list[dict]]:
+    typed = (pages.part_value(rec, 'concerns') or '').strip()
+    # With nothing typed there is nothing for the AI to word, so whatever it replied is left out.
+    plan = parse_plan(raw) if typed else {'conditions': [], 'other_agreed': [], 'gp_to_check': []}
+    if plan is None:
+        raise ValueError('The AI reply could not be read as a plan. Your decisions are saved: press Run again.')
+    conditions = pages.part_value(rec, 'conditions') or []
+    actions = pages.part_value(rec, 'actions') or []
+    target_lines = pages.part_value(rec, 'targets') or []
+    meds, results = _medicines(rec.patient_id), _results(rec.patient_id)
+    pv = rec.protocol_version
+    checks = plan_checks(plan, conditions, [s for m in (pv.modules if pv else []) for s in m.services or []],
+                         pages.ai_text(rec), [m['name'] for m in meds or []]) if typed else []
+    by_key = {c['key']: c for c in plan['conditions']}
+    names = [c['label'] for c in conditions]
+    doc = ['## Your plan', 'This plan covers: ' + '; '.join(names) + '.']
+    # Only the doctor's conditions, in their order. The practice's lines are printed exactly as
+    # affirmed; the AI's are only what the doctor typed (clinical lead, 2026-12-13).
+    printed = {}      # practice line -> the condition it was first printed under
+    for c in conditions:
+        ai = by_key.get(c['key']) or {'goal': '', 'you': [], 'team': []}
+        std = {k: [a['label'] for a in actions if a.get('group') == c['key'] and a.get('kind') == k] for k in ('goal', 'you', 'team')}
+        doc.append(f"### {c['label']}")
+        if std['goal']:
+            doc.append('**Goal:** ' + ' '.join(std['goal']))
+        if ai['goal']:
+            doc.append(f"**What matters to you:** {ai['goal']}")
+        if ai['you']:
+            doc.append('**What you will do:**\n' + _join(ai['you']))
+        team = ai['team'] + _once([x for t in std['team'] for x in _items(t)], c['label'], printed)
+        if team:
+            doc.append('**What we will do:**\n' + _join(team))
+        if std['you']:
+            doc.append('**Advice:** ' + ' '.join(' '.join(_items(t)) for t in std['you']))
+        if not (ai['goal'] or ai['you'] or ai['team'] or any(std.values())):
+            doc.append('To complete with your GP.')
+    if plan['other_agreed']:
+        doc.append('### Also in your plan\n\n' + _join(plan['other_agreed']))
+    services = list(dict.fromkeys((a['label'], (a.get('purpose') or '').strip()) for a in actions if a.get('kind') == 'service'))
+    if services:
+        doc.append('### Referrals\n\n' + _join(n + (f': {why}' if why else '') for n, why in services))
+    when = pages._local(rec.affirmed_at, '%-d %B %Y')
+    who = (rec.affirmed_by.display_name or rec.affirmed_by.username) if rec.affirmed_by else 'your doctor'
+    latest = _latest_for_targets(rec.patient_id, target_lines) if results is not None else {}
+    if target_lines:
+        rows = []
+        for t in target_lines:
+            row = [t['measure'], t['value'] + (' (to discuss at this visit)' if t.get('status') == 'discuss' else '')]
+            if results is not None:
+                r = latest.get(t['measure_id'])
+                row += [r['value'], r['date']] if r else ['', '']
+            rows.append(row)
+        doc.append('### Your targets' + (' and latest results' if results is not None else '') + '\n\n'
+                   + _table(['Measure', 'Your target'] + (['Latest result', 'Date'] if results is not None else []), rows))
+        settled = [t for t in target_lines if t.get('status') != 'discuss']
+        if settled:
+            whom = {'carer': 'your carer', 'both': 'you and your carer'}.get(rec.basis, 'you')
+            # The plan says "mutually agreed" only if that is what the doctor affirmed.
+            everything, agreed = len(settled) == len(target_lines), 'mutually agreed' in (rec.statement or '')
+            start = ('These mutually agreed targets were' if agreed else 'These targets were') if everything else \
+                    ('The other targets are mutually agreed, and were' if agreed else 'The other targets were')
+            doc.append(f'{start} affirmed by {who} on {when}, based on our previous discussions with {whom}.')
+    if results is None:
+        doc.append('### Your recent results\n\nCould not be read from the record when this plan was written.')
+    # A result with no target keeps the laboratory's range and flag; beside a target they would compete with it.
+    others = [r for r in results or [] if r['key'] not in {v['key'] for v in latest.values()}]
+    if others:
+        doc.append('### Other recent results\n\n' + _table(['Test', 'Result', 'Date', 'Laboratory range', 'Laboratory flag'],
+                   [[r['name'], r['value'], r['date'], r['range'], r['flag']] for r in others]))
+    if meds is None:
+        doc.append('### Your medicines\n\nCould not be read from the record when this plan was written.')
+    elif meds:
+        doc.append('### Your medicines\n\n' + _table(['Medicine', 'Directions'], [[m['name'], m['dose']] for m in meds])
+                   + '\n\nAsk your doctor or pharmacist about food, timing and missed doses.')
+    prevention = pages.part_value(rec, 'prevention') or []
+    vaccines = any(p.get('kind') == 'vaccine' for p in prevention)
+    if prevention:
+        doc.append('### Vaccines and screening to talk about\n\n' + _join(p['label'] for p in prevention))
+    interval = pages.part_value(rec, 'review') or '3 months'
+    due = review_due(interval, rec.affirmed_at.date())
+    doc.append(f'### Next review\n\nIn {interval}' + (f", by {due.strftime('%d/%m/%Y')}" if due else '') + '. Sooner if things change.')
+    doc.append('### To complete with your doctor\n\n' + _join([
+        'I agree to this plan being prepared, and to the goals in it: ____________________',
+        'Relevant parts may be shared with my care team: yes / no',
+        'I was offered a copy: yes / no        Date: ____________']))
+    doc.append('---\n\n*Clinical content: ' + who + (f' and practice protocol v{pv.version}' if pv else '')
+               + ('. Vaccines: ' + SCHEDULE if vaccines else '')
+               + ('. AI was used to word what we agreed.*' if typed else '.*'))
+    for s in plan['gp_to_check']:
+        checks.append({'key': 'gp_to_check', 'label': 'Unclear to the AI, so left out of the plan', 'ok': False, 'details': [s]})
+    if results is None or meds is None:
+        checks.append({'key': 'record', 'label': 'Results and medicines read from the record', 'ok': False,
+                       'details': ['Best Practice could not be read. Run again before using this plan.']})
+    return '\n\n'.join(doc), checks
+
+
+LAYOUTS = {'gpccmp_plan': gpccmp_plan}

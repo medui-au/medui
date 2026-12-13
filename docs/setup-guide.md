@@ -232,7 +232,7 @@ cloud models. See [seed data](seed-data.md).
 
 #### GP Chronic Condition Management Plans
 
-The GPCCMP screens (Patient Data → GPCCMP: Targets & Plan) start with **no practice protocol**:
+Care plans and patient targets (Patient Data → Patient Targets) start with **no practice protocol**:
 MedUI ships no targets of its own. Before doctors use them, an administrator builds the practice's
 protocol in **Admin → Practice Protocols**. The quickest way is **Set up with the wizard**: one
 question per measure and patient group, choosing among options from Australian guidelines (each
@@ -240,9 +240,19 @@ shown with the passage it rests on), plus example condition wording and preventi
 drop. Nothing is chosen in advance. The wizard writes a **draft**: read it through, edit what the
 practice wants changed, and approve it with a review date and the sign-off. The protocol can also
 be built by hand from an empty draft (Versions tab). `install seeds` adds the cited guidelines to the
-guideline library (new ones only). The clinical content is the practice's own and its responsibility. Patient targets and plan decisions work without AI. The AI draft uses the
-seeded workflow *GP Chronic Condition Management Plan (draft)*: give it a model and activate it as
-above. In-app help: Practice protocols, Patient targets, GPCCMP plan decisions.
+guideline library (new ones only). The clinical content is the practice's own and its responsibility.
+
+The example condition wording is written for patients, because the plan prints it word for word.
+
+Then, with AI on, give the seeded workflow *GP Chronic Condition Management Plan* a model and activate it as
+above. It appears in the top menu and the AI assistant. The doctor completes one page (conditions,
+targets, what was agreed) and affirms it; the AI words only what the doctor typed, and MedUI prints the
+rest. Doctors can read the protocol and the guidelines from their targets pages, and each can keep their
+own usual targets under **User Data → My Default Targets**.
+
+The earlier grid care plan and multi-page GPCCMP stay in the menus where AI is off. Where AI is on they are
+hidden; `GRID_CARE_PLANS_ENABLED=true` in `.env` brings them back. A patient's earlier plans can always be
+opened. In-app help: Decisions pages, Practice protocols, Patient targets.
 
 ### 8. AI guardrails (Application Setup → AI scope)
 
@@ -272,8 +282,12 @@ in `.env` the same way as AI (`./medui.sh features`), and are configured in Appl
 
 #### Sending to Best Practice (the PIT folder)
 
-MedUI sends letters, scribe notes and patient messages to Best Practice as PIT files, which BP
-imports from a shared folder on the practice network. BP's own settings name that folder, often
+MedUI sends care plans, letters, scribe notes and patient messages to Best Practice as files, which BP
+imports from a shared folder on the practice network. The list beside each **BP →** button chooses the
+format: PDF, rich text, plain text or HTML (in an `.oru` file), or the older PIT text report. BP imports
+`.oru` files only if `oru` is among its report file extensions and it looks in this folder; if a job
+copies files from here to BP's own folder, make sure it takes `.oru` files as well as `.pit`. Send one of
+each to a test patient first. BP's own settings name that folder, often
 something like `\\SERVER\BPS\Incoming`.
 
 MedUI can't write to a Windows path such as `\\SERVER\share` directly, and the app runs in a

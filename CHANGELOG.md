@@ -3,6 +3,44 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.74.0 — public pre-release (December 2026)
+
+**Upgrade from 0.73.1**: `./upgrade.sh`. It adds three tables and changes no existing record. To use the new
+care plan, set a model on its workflow and activate it (below).
+
+- **New: the one-page GP Chronic Condition Management Plan.** Choose it from the AI assistant or the top
+  menu. The doctor completes one page first: conditions, targets, the patient's concerns and goals, and
+  which of the practice's standard lines apply. Nothing is sent until the doctor affirms it. The AI words
+  only what the doctor typed; MedUI prints the targets, latest results, medicines and the practice's own
+  lines itself, and lists above the plan any number, medicine, referral, judgement or consent the AI
+  seems to have added, for the doctor to correct.
+- **To switch it on:** approve a practice protocol (Admin → Practice Protocols; the wizard builds one), then
+  in **Admin → Pipeline Designer** set a model on **GP Chronic Condition Management Plan** and activate it.
+- **Vaccines in the plan.** The decisions page lists the vaccines the patient is eligible for under the National
+  Immunisation Program with no dose recorded in the schedule's interval. None is ticked for the doctor, only
+  those ticked are printed, and none of it is sent to the AI.
+- **Changed: RSV and Capvaxive count as single doses.** Once one is recorded, MedUI no longer lists that vaccine
+  again (RSV after two years, Capvaxive after one), on the patient page or in the AI data block.
+- **The earlier grid care plan and multi-page GPCCMP are hidden where AI is on.** Patients' earlier plans
+  can still be opened (Patient Data → Earlier Care Plans). `GRID_CARE_PLANS_ENABLED=true` in `.env` brings the
+  pages back. Where AI is off they stay as they were.
+- **New: My Default Targets** (User Data), for a doctor whose usual target differs from the practice's. It is
+  offered for new targets and changes no patient.
+- **New: doctors and nurses can read the practice protocol and the guidelines its targets cite**, with links to
+  each publisher's page, from the targets pages. Only administrators change them.
+- **The protocol wizard's example wording is now in plain English for patients**, since the plan prints it as
+  it is. A protocol you already have isn't changed: check its monitoring and advice lines before using it
+  with the new plan.
+- **New: choose the format sent to Best Practice** beside every **BP →** button: PDF, rich text, plain text,
+  HTML, or the older PIT report. Care plans start as PDF. These are `.oru` files: BP must have `oru` among its
+  report file extensions. See the [setup guide](docs/setup-guide.md#sending-to-best-practice-the-pit-folder).
+- **Deepgram is told not to use recordings to train its models**, on every request.
+- **The AI-use policy template** now says that a cloud speech-to-text service receives the recording itself,
+  which can't be redacted. A policy you have already saved isn't changed: check it says this if it applies.
+- **Fixed: rules couldn't be edited in the protocol editor** (the box showed only `{`).
+- **Fixed: BP →, Email, SMS and Copy in the AI assistant** left out edits made on the screen, and Email could lose
+  tables and headings.
+
 ## 0.73.1 — public pre-release (December 2026)
 
 **Upgrade from 0.73.0**: `./upgrade.sh`. No database change. Nothing to set.

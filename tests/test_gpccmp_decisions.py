@@ -154,6 +154,7 @@ def test_session_saves_then_proceeds(ctx):
 
 @needs_db
 def test_screen_for_doctors_only_with_preview(ctx):
+    ctx.app.config['GRID_CARE_PLANS_ENABLED'] = False      # as where AI is on
     url = f'/gpccmp/patient/{PID}/plan'
     assert _client(ctx, ctx.nurse).get(url).status_code == 403
     doc = _client(ctx, ctx.doc)
@@ -168,7 +169,7 @@ def test_screen_for_doctors_only_with_preview(ctx):
     assert 'What the AI will be given' in body and '[GP DECISIONS]' in body and 'Invented direction' in body
     assert 'Example' not in body.split('[GP DECISIONS]')[1].split('[/GP DECISIONS]')[0]   # no name in the block
     targets_page = doc.get(f'/gpccmp/patient/{PID}/targets').get_data(as_text=True)
-    assert 'Save and continue to plan decisions' in targets_page
+    assert 'Save and continue to plan decisions' not in targets_page
 
 
 @needs_db

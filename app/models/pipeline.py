@@ -80,6 +80,9 @@ class PipelineRun(db.Model):
     initiated_by_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     status = db.Column(db.Enum(RunStatus), nullable=False, default=RunStatus.pending, index=True)
     current_step = db.Column(db.Integer, default=0)
+    # The affirmed Decisions page this run used (ADR-224). The run points to the record, so a purge
+    # of runs never removes an affirmation.
+    decision_record_id = db.Column(db.Integer, db.ForeignKey('decision_records.id'), index=True)
 
     # Set from pipeline.redaction_policy at run start; immutable thereafter
     redaction_policy = db.Column(db.Enum(RedactionPolicy), nullable=False)

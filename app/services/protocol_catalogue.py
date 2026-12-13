@@ -72,19 +72,24 @@ GUIDELINES = {'redbook': {'title': 'Guidelines for preventive activities in gene
                'edition': '1 November 2026',
                'url': 'https://www9.health.gov.au/mbs/fullDisplay.cfm?type=note&qt=NoteID&q=AN.0.47'}}
 
-MODULES = [('diabetes_glucose',
+MODULES = [
+ ('diabetes_glucose',
   'Type 2 diabetes: blood glucose',
   {'any': ['isDiabetes']},
   {'goals': 'Keep my blood glucose in my target range over the long term.',
    'measures_text': 'HbA1c; home blood glucose readings if the GP has asked for monitoring.',
-   'monitoring': 'HbA1c every 3–6 months depending on control, as the GP judges; at least every 12 months. '
-                 'GP review at least twice a year: blood pressure, medicines, diabetes education.',
+   'monitoring': 'Arrange your HbA1c blood test every 3 to 6 months, as your GP decides, and at least every 12 '
+                 'months.\n'
+                 'See you for a GP review at least twice a year, to check your blood pressure, go over your '
+                 'medicines and talk about managing your diabetes.',
    'services': ['Credentialled diabetes educator', 'Dietitian'],
-   'patient_info': 'Your doctor will arrange an HbA1c blood test every 3 to 6 months. This test measures '
-                   'your average blood glucose over the last 3 months.',
+   'patient_info': 'The HbA1c test measures your average blood glucose over the last 3 months.',
    'safety_netting': 'See your GP sooner if your readings are repeatedly outside the range your GP gave you, '
                      'you have symptoms of very high or low blood glucose, or you are unwell and cannot keep '
                      'fluids down.',
+   'gp_reference': 'Monitoring in clinical terms: HbA1c every 3–6 months depending on control, as the GP '
+                   'judges; at least every 12 months. GP review at least twice a year: blood pressure, '
+                   'medicines, diabetes education.',
    'source_note': "Example wording from a general practice's care-plan library; RACGP diabetes handbook."}),
  ('diabetes_complications',
   'Type 2 diabetes: complications screening',
@@ -92,14 +97,17 @@ MODULES = [('diabetes_glucose',
   {'goals': 'Find any eye, kidney, foot or nerve problems early.',
    'measures_text': 'Eye check done (date); urine albumin-to-creatinine ratio and eGFR (date, value); foot '
                     'check done (date).',
-   'monitoring': 'Eye check by an optometrist or ophthalmologist every 1–2 years (at least yearly at higher '
-                 'risk). Urine albumin-to-creatinine ratio and eGFR every 12 months. Foot and nerve check at '
-                 'least every 12 months.',
+   'monitoring': 'Arrange an eye check with an optometrist or eye specialist every 1 to 2 years, or at least '
+                 'every year if your risk is higher.\n'
+                 'Check your kidneys with a urine test and a blood test every 12 months.\n'
+                 'Check your feet and nerves at least every 12 months.',
    'services': ['Optometrist', 'Podiatrist'],
-   'patient_info': 'A yearly urine test checks your kidneys, and a yearly check of your feet looks for nerve '
-                   'or circulation changes early.',
-   'source_note': "Example wording from a general practice's care-plan library; RACGP diabetes handbook "
-                  '(cycle of care).'}),
+   'patient_info': 'These checks look for changes early, before you notice a problem.',
+   'gp_reference': 'Monitoring in clinical terms: Eye check by an optometrist or ophthalmologist every 1–2 '
+                   'years (at least yearly at higher risk). Urine albumin-to-creatinine ratio and eGFR every 12 '
+                   'months. Foot and nerve check at least every 12 months.',
+   'source_note': "Example wording from a general practice's care-plan library; RACGP diabetes handbook (cycle "
+                  'of care).'}),
  ('cv_risk',
   'Cardiovascular risk and cholesterol',
   {'any': ['isHypercholesterolaemia',
@@ -113,15 +121,18 @@ MODULES = [('diabetes_glucose',
            'isRevascularisation']},
   {'goals': 'Lower my risk of heart attack and stroke.',
    'measures_text': 'Lipid profile (date, values); blood pressure; smoking status.',
-   'monitoring': 'Lipids every 12 months until at the target, then every 1–2 years; blood pressure each '
-                 'visit.',
+   'monitoring': 'Check your cholesterol with a blood test every 12 months until you reach your target, then '
+                 'every 1 to 2 years.\n'
+                 'Check your blood pressure at each visit.',
    'services': ['Dietitian', 'Exercise physiologist'],
    'patient_info': 'Lowering your cholesterol towards your target can reduce your risk of heart and blood '
                    'vessel disease. You can lower your risk further by not smoking, eating a healthy diet, '
                    'being active and keeping a healthy weight.',
-   'safety_netting': 'Tell your doctor about any chest pain or tightness on exertion, or an unexplained drop '
-                     'in how much you can do. Call 000 for chest pain lasting more than 10 minutes, or with '
+   'safety_netting': 'Tell your doctor about any chest pain or tightness on exertion, or an unexplained drop in '
+                     'how much you can do. Call 000 for chest pain lasting more than 10 minutes, or with '
                      'sweating or breathlessness.',
+   'gp_reference': 'Monitoring in clinical terms: Lipids every 12 months until at the target, then every 1–2 '
+                   'years; blood pressure each visit.',
    'source_note': "Example wording from a general practice's care-plan library."}),
  ('hypertension',
   'Hypertension',
@@ -129,70 +140,90 @@ MODULES = [('diabetes_glucose',
   {'goals': 'Keep my blood pressure at my target over the long term, to prevent heart disease, stroke and '
             'kidney disease.',
    'measures_text': 'Clinic blood pressure (latest); home blood pressure average if the GP has asked for it.',
-   'monitoring': 'Blood pressure each visit; when stable, at least every 6 months. Kidney function and '
-                 'lipids every 1–2 years.',
+   'monitoring': 'Check your blood pressure at each visit. Once it is stable, check it at least every 6 '
+                 'months.\n'
+                 'Check your kidney function and cholesterol with a blood test every 1 to 2 years, or more '
+                 'often if another part of this plan says so.',
    'services': ['Pharmacist (medicine review)', 'Dietitian'],
-   'patient_info': 'Blood pressure control can be lost over time, and some people need more than one '
-                   'medicine to stay at their target. Good control of blood pressure and cholesterol, and '
-                   'not smoking, keep your heart and stroke risk lower.',
+   'patient_info': 'Blood pressure can rise again over time, and some people need more than one medicine to '
+                   'stay at their target. Good control of blood pressure and cholesterol, and not smoking, keep '
+                   'your heart and stroke risk lower.',
+   'gp_reference': 'Monitoring in clinical terms: Blood pressure each visit; when stable, at least every 6 '
+                   'months. Kidney function and lipids every 1–2 years.',
    'source_note': "Example wording from a general practice's care-plan library."}),
  ('chd_stroke',
   'Coronary heart disease, stroke or TIA',
   {'any': ['isIHD', 'isCVA', 'isRevascularisation']},
   {'goals': 'Prevent another event and keep active.',
    'measures_text': 'Blood pressure; lipids; activity; smoking status.',
-   'monitoring': 'As for cardiovascular risk and hypertension; specialist follow-up as recorded.',
+   'monitoring': 'Check your blood pressure at each visit. Once it is stable, check it at least every 6 '
+                 'months.\n'
+                 'Check your cholesterol with a blood test every 12 months until you reach your target, then '
+                 'every 1 to 2 years.\n'
+                 'Check your kidney function with a blood test every 1 to 2 years, or more often if another '
+                 'part of this plan says so.\n'
+                 'Keep in touch with your specialist about your follow-up, if you have one.',
    'services': ['Cardiac or stroke rehabilitation', 'Exercise physiologist'],
-   'patient_info': 'Take your heart and blood-thinning medicines as prescribed. Know the signs of stroke: '
-                   'Face, Arms, Speech, Time. Call 000 at once if you notice them.',
+   'patient_info': 'Take your heart and blood-thinning medicines as prescribed. Know the signs of stroke: Face, '
+                   'Arms, Speech, Time. Call 000 at once if you notice them.',
    'safety_netting': 'As for cardiovascular risk, plus the signs of stroke.',
+   'gp_reference': 'Monitoring in clinical terms: As for cardiovascular risk and hypertension; specialist '
+                   'follow-up as recorded.',
    'source_note': "Example wording from a general practice's care-plan library."}),
  ('af',
   'Atrial fibrillation',
   {'any': ['isAF']},
   {'goals': 'Keep my heart rate and rhythm controlled and lower my risk of stroke.',
    'measures_text': 'Pulse and blood pressure at visits; medicines taken as prescribed.',
-   'monitoring': 'ECG and other tests as the GP or cardiologist sets.',
+   'monitoring': 'Arrange an ECG and other tests when your GP or cardiologist asks for them.',
    'services': ['Cardiologist (as recorded)'],
    'patient_info': 'Take your medicines as prescribed. Know the signs of stroke: Face, Arms, Speech, Time.',
-   'safety_netting': 'See your GP soon for palpitations that do not settle, dizziness or fainting; call 000 '
-                     'for signs of stroke or chest pain.',
+   'safety_netting': 'See your GP soon for palpitations that do not settle, dizziness or fainting; call 000 for '
+                     'signs of stroke or chest pain.',
+   'gp_reference': 'Monitoring in clinical terms: ECG and other tests as the GP or cardiologist sets.',
    'source_note': "Example wording from a general practice's care plans."}),
  ('ckd',
   'Chronic kidney disease',
   {'any': ['isCKDRecorded']},
   {'goals': 'Protect my kidney function.',
    'measures_text': 'eGFR; urine albumin-to-creatinine ratio; blood pressure.',
-   'monitoring': 'eGFR and urine albumin-to-creatinine ratio at least every 12 months, more often as the GP '
-                 'sets.',
+   'monitoring': 'Check your kidneys with a blood test and a urine test at least every 12 months, or more often '
+                 'if your GP decides.',
    'services': ['Dietitian', 'Nephrologist (as recorded)'],
-   'patient_info': 'Some medicines, including anti-inflammatory pain relievers, can affect the kidneys. '
-                   'Check with your GP or pharmacist before starting a new medicine, including ones bought '
-                   'without a prescription.',
+   'patient_info': 'Some medicines, including anti-inflammatory pain relievers, can affect the kidneys. Check '
+                   'with your GP or pharmacist before starting a new medicine, including ones bought without a '
+                   'prescription.',
+   'gp_reference': 'Monitoring in clinical terms: eGFR and urine albumin-to-creatinine ratio at least every 12 '
+                   'months, more often as the GP sets.',
    'source_note': 'Red Book kidney topic: yearly checks with diabetes or hypertension.'}),
  ('copd',
   'COPD',
   None,
   {'goals': 'Keep my breathing as good as possible and recover quickly from flare-ups.',
    'measures_text': 'Symptoms; flare-ups in the past year; spirometry if the GP repeats it.',
-   'monitoring': 'Inhaler technique checked at review; vaccines from the NIP block.',
+   'monitoring': 'Check how you use your inhaler at each review.\n'
+                 'Talk with you about the vaccines recommended for you.',
    'services': ['Pulmonary rehabilitation or exercise physiologist', 'Physiotherapist'],
    'patient_info': 'Use your preventer and reliever medicines as your GP has advised. See your GP early if a '
                    'chest infection or worse breathing starts. Yearly influenza vaccination is recommended.',
    'safety_netting': "See your GP the same day if your breathing is worse than usual and your reliever isn't "
                      'helping, or you have a fever with more cough or sputum; call 000 if you are very '
                      'breathless or drowsy.',
+   'gp_reference': 'Monitoring in clinical terms: Inhaler technique checked at review; vaccines from the NIP '
+                   'block.',
    'source_note': "Example wording from a general practice's care-plan library."}),
  ('asthma',
   'Asthma',
   None,
   {'goals': 'Keep my asthma symptoms well controlled while using the lowest effective medicine.',
    'measures_text': 'Symptoms; reliever use; night waking; flare-ups.',
-   'monitoring': 'Written asthma action plan reviewed; inhaler technique checked.',
+   'monitoring': 'Go over your written asthma action plan with you.\nCheck how you use your inhaler.',
    'services': ['Pharmacist (inhaler technique)'],
    'patient_info': 'Use your preventer every day as prescribed, even when you feel well.',
    'safety_netting': "Follow your asthma action plan. Call 000 if your reliever isn't helping or you can't "
                      'speak in sentences.',
+   'gp_reference': 'Monitoring in clinical terms: Written asthma action plan reviewed; inhaler technique '
+                   'checked.',
    'source_note': "Example wording from a general practice's care-plan library."}),
  ('osteoarthritis',
   'Osteoarthritis',
@@ -202,30 +233,30 @@ MODULES = [('diabetes_glucose',
    'services': ['Physiotherapist', 'Exercise physiologist', 'Dietitian (if weight is a goal)'],
    'patient_info': 'Osteoarthritis needs some physical and emotional adjustment to the pain and stiffness it '
                    'causes. Pain is often helped by simple measures such as heat, massage and rub-on '
-                   'treatments, and by regular gentle exercise. Simple pain relief may help on bad days; '
-                   'your GP will advise what suits you.',
+                   'treatments, and by regular gentle exercise. Simple pain relief may help on bad days; your '
+                   'GP will advise what suits you.',
    'gp_reference': 'Practice approach (library): regular simple analgesia first, with second-line agents for '
                    'the worst days. Uncontrolled chronic pain is an indication to discuss referral for joint '
                    'replacement.',
-   'source_note': "Example wording from a general practice's care-plan library; no medicine names or doses "
-                  'in patient text.'}),
+   'source_note': "Example wording from a general practice's care-plan library; no medicine names or doses in "
+                  'patient text.'}),
  ('rheumatoid_arthritis',
   'Rheumatoid arthritis',
   None,
   {'goals': 'Keep my arthritis well suppressed, as measured by my symptoms and blood tests.',
    'measures_text': 'Symptoms; ESR and CRP as monitored.',
-   'monitoring': 'Blood tests at the interval the rheumatologist sets.',
+   'monitoring': 'Arrange your blood tests as often as your rheumatologist asks.',
    'services': ['Rheumatologist (as recorded)', 'Physiotherapist', 'Occupational therapist'],
    'patient_info': 'Some arthritis medicines need regular blood tests and must be taken exactly as directed. '
                    'Keep to your blood test schedule.',
+   'gp_reference': 'Monitoring in clinical terms: Blood tests at the interval the rheumatologist sets.',
    'source_note': "Example wording from a general practice's care-plan library."}),
  ('gout',
   'Gout',
   None,
   {'goals': 'Prevent further attacks of gout.',
    'measures_text': 'Attacks in the last 6 months; serum urate if the GP monitors it.',
-   'patient_info': 'Drink plenty of water and limit alcohol, especially beer. See your GP early in an '
-                   'attack.',
+   'patient_info': 'Drink plenty of water and limit alcohol, especially beer. See your GP early in an attack.',
    'source_note': "Example wording from a general practice's care-plan library."}),
  ('osteoporosis',
   'Osteoporosis',
@@ -241,12 +272,13 @@ MODULES = [('diabetes_glucose',
   None,
   {'goals': 'Find any new skin cancer early, when it can be treated simply.',
    'measures_text': 'Skin check done (date).',
-   'monitoring': 'By recorded history (Red Book): previous melanoma, a skin check at least every 12 months; '
-                 'other past skin cancer, an opportunistic check usually no more than once a year; very high '
-                 'risk, every 6 months (GP to confirm).',
+   'monitoring': 'Check your skin as often as your GP advises for you.',
    'patient_info': 'You have had skin cancer before, a sign of past sun damage, so your risk of new skin '
                    "cancers is higher than average. We'd like to find them as early as possible. At your "
                    'request we can put this on our recall system to remind you.',
+   'gp_reference': 'Monitoring in clinical terms: By recorded history (Red Book): previous melanoma, a skin '
+                   'check at least every 12 months; other past skin cancer, an opportunistic check usually no '
+                   'more than once a year; very high risk, every 6 months (GP to confirm).',
    'source_note': "Example wording from a general practice's care-plan library."}),
  ('medication_management',
   'Medication management',
@@ -261,12 +293,10 @@ MODULES = [('diabetes_glucose',
   None,
   {'goals': 'Keep living safely at home.',
    'measures_text': 'Falls; ability to manage named daily tasks; supports in place.',
-   'services': ['Occupational therapist',
-                'Physiotherapist',
-                'Podiatrist',
-                'Practice nurse health assessment'],
+   'services': ['Occupational therapist', 'Physiotherapist', 'Podiatrist', 'Practice nurse health assessment'],
    'patient_info': 'Help at home can be arranged through My Aged Care if you need it.',
-   'source_note': "Example wording from a general practice's care-plan library."})]
+   'source_note': "Example wording from a general practice's care-plan library."}),
+]
 
 PREVENTION = [('bowel',
   'Bowel cancer screening',
@@ -277,7 +307,8 @@ PREVENTION = [('bowel',
  ('breast',
   'Breast screening',
   {'sex': 'F', 'age_min': 50, 'age_max': 74},
-  'A mammogram every 2 years through BreastScreen, women aged 50–74.',
+  'A mammogram every 2 years through BreastScreen, women aged 50–74. Special arrangements apply if there is a '
+  'personal or strong family history of breast cancer.',
   'Red Book.'),
  ('cervical',
   'Cervical screening',
@@ -364,8 +395,9 @@ OPTIONS = {
                          'aiming for a target of < 120 mmHg systolic can improve cardiovascular outcomes')]),
     ],
     'ldl': [
-        dict(code='ldl_14_50', label='< 1.4 mmol/L and a reduction of at least 50% from baseline',
-             plan_wording='The practice target for your LDL cholesterol is below 1.4 mmol/L, and at least half your starting level.',
+        dict(code='ldl_14_50', label='< 1.4 mmol/L and no more than half the level before treatment, whichever is lower',
+             plan_wording='The practice target for your LDL cholesterol is below 1.4 mmol/L, and no more '
+                          'than half your level before treatment, whichever is lower.',
              citations=[('acs2025', 'Recovery and secondary prevention',
                          'an initial target LDL-C level of < 1.4 mmol/L and a reduction of at least 50% from baseline'),
                         ('racgp_t2d', 'Summary of recommendations', 'Diabetes with ASCVD: LDL-C < 1.4 mmol/L and ≥ 50% reduction')]),

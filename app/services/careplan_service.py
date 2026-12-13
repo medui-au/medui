@@ -151,6 +151,21 @@ def active_tokens() -> dict[str, CareplanResultToken]:
     return {t.key: t for t in CareplanResultToken.query.filter_by(active=True).all()}
 
 
+def has_plans(patient_id) -> bool:
+    """Whether the patient has any grid care plan, filed, in draft or earlier."""
+    return Careplan.query.filter_by(patient_id=patient_id).first() is not None
+
+
+def token_lists() -> dict:
+    """The result tokens for their set-up tab: those filled from the record, those matched by LOINC code,
+    and any code two of them share."""
+    ensure_fact_tokens()
+    tokens = CareplanResultToken.query.order_by(CareplanResultToken.key).all()
+    results = [t for t in tokens if t.key not in FACT_TOKENS]
+    return {'fact_tokens': [t for t in tokens if t.key in FACT_TOKENS], 'result_tokens': results,
+            'shared': {t.key: shared_codes(t) for t in results}}
+
+
 def shared_codes(token: CareplanResultToken) -> dict[str, list[str]]:
     """Other tokens that use any of this token's LOINC codes: {other key: [codes]}."""
     mine = {_trim(c) for c in token.loinc_codes or []}
@@ -889,16 +904,23 @@ def export_plan(plan: Careplan, user, patient: dict, channel: str) -> dict:
     db.session.commit()
     day = current_app.jinja_env.filters['localdt'](when or _now(), '%d/%m/%Y')
     return {'markdown': md, 'text': markdown_to_text(md), 'html': html,
-            'label': f'GP Chronic Condition Management Plan {day}'}
+            'label': f'GP Chronic Condition Management Plan {day}', 'date': datetime.strptime(day, '%d/%m/%Y').date()}
 
 
-def export_plan_to_bp(plan: Careplan, user, patient: dict) -> dict:
-    """The plan as a PIT file in the patient's Best Practice record, sent in place (ADR-174):
-    the same text the Comms route would file, without going through Comms."""
-    from app.utils.pit_utils import send_as_pit
+def export_plan_to_bp(plan: Careplan, user, patient: dict, fmt: str | None = None) -> dict:
+    """The plan to the patient's Best Practice record, sent in place (ADR-174), in the format chosen beside
+    BP → (ADR-227): one section per issue, as Email sends it. The printed grid relies on its styling, so its
+    lines would run together."""
+    from app.services import oru_service
     out = export_plan(plan, user, patient, 'bp')
-    if not send_as_pit(patient=patient, pit_label=out['label'], body=out['text'], user=user):
-        raise CareplanError('Sending to Best Practice failed. Check the PIT folder in Setup → Messaging.')
+    title, body = out['label'], out['text']
+    if fmt and fmt != 'pit':      # these carry the title and date above the document
+        title, _, body = out['markdown'].partition('\n')
+        title = title.lstrip('# ')
+    try:
+        oru_service.send_as(fmt, patient, title, user, body, when=out['date'])
+    except oru_service.OruError as e:
+        raise CareplanError(str(e))
     if plan.status == CareplanStatus.filed:
         plan.bp_exported, plan.bp_exported_at = True, _now()
     _event('sent_to_bp', user.id, careplan_id=plan.id, status=plan.status.value)

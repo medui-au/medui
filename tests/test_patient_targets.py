@@ -173,6 +173,7 @@ def test_confirm_refuses_bad_choices_and_stores_none(ctx):
 
 @needs_db
 def test_screen_nurse_reads_doctor_sets(ctx):
+    ctx.app.config['GRID_CARE_PLANS_ENABLED'] = False      # as where AI is on
     url = f'/gpccmp/patient/{PID}/targets'
     assert _client(ctx, ctx.clerk).get(url).status_code == 403
     nurse = _client(ctx, ctx.nurse)
@@ -181,7 +182,7 @@ def test_screen_nurse_reads_doctor_sets(ctx):
     assert nurse.post(url, data={}).status_code == 403
     doc = _client(ctx, ctx.doc)
     body = doc.get(url).get_data(as_text=True)
-    assert 'Save targets' in body and 'Save and continue to plan decisions' in body and 'Preselected' in body and 'IHD' in body and 'Latest: 1.9' in body
+    assert 'Save targets' in body and 'Save and continue to plan decisions' not in body and 'Preselected' in body and 'IHD' in body and 'Latest: 1.9' in body
     ldl = _measure('ldl')
     r = doc.post(url, data={'measure': [str(ldl.id)], f'choice_{ldl.id}': str(_option('ldl_ascvd').id)})
     assert r.status_code == 302

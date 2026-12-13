@@ -1251,6 +1251,7 @@ def _messaging_tab_data() -> dict:
         'sms.use_tls':           SystemSetting.get('sms.use_tls', False),
         'sms_password_set':      sms_service.sms_password_is_set(),
         'pit_export_path':       SystemSetting.get('pit_export_path', ''),
+        'oru_export_path':       SystemSetting.get('oru_export_path', ''),
         'pit_container_dir':     _pit_container_dir(),
         'ai.provenance_footer':  SystemSetting.get('ai.provenance_footer', False),
         'ai.provenance_include_model': SystemSetting.get('ai.provenance_include_model', False),
@@ -1313,9 +1314,11 @@ def messaging_save_pit():
     from app.utils.pit_utils import folder_problem
     folder = request.form.get('pit_export_path', '').strip()
     SystemSetting.set('pit_export_path', folder)
+    oru_folder = request.form.get('oru_export_path', '').strip()
+    SystemSetting.set('oru_export_path', oru_folder)
     SystemSetting.set('ai.provenance_footer', 'ai.provenance_footer' in request.form)
     SystemSetting.set('ai.provenance_include_model', 'ai.provenance_include_model' in request.form)
-    problem = folder_problem(folder) if folder else None
+    problem = (folder_problem(folder) if folder else None) or (folder_problem(oru_folder) if oru_folder else None)
     if problem:
         return _render_messaging_tab(flash_pit=f'PIT settings saved, but: {problem}', flash_pit_ok=False)
     return _render_messaging_tab(flash_pit='PIT settings saved.', flash_pit_ok=True)

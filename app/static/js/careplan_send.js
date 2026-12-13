@@ -1,7 +1,7 @@
 /* Care plan Copy, Email and BP → (ADR-129, ADR-174). Buttons carry data-cp-send="copy|email|bp" and
  * data-export-url. Email opens Comms for the plan's patient with the plan filled in (the
- * comms_prefill hand-over the Library uses). BP → sends the plan to Best Practice as a PIT file
- * in place (data-bp-url) and shows a brief green tick, as the AI Assistant's BP → does.
+ * comms_prefill hand-over the Library uses). BP → sends the plan to Best Practice in the format
+ * beside it, in place (data-bp-url), and shows a brief green tick, as the AI Assistant's BP → does.
  * A page with unsaved work sets window.cpBeforeSend to a function returning a promise. */
 (function () {
   'use strict';
@@ -47,11 +47,13 @@
   }
 
   function toBp(btn) {
-    const tick = btn.nextElementSibling && btn.nextElementSibling.classList.contains('cp-bp-tick')
-      ? btn.nextElementSibling : null;
+    const format = btn.parentElement.querySelector('[data-bp-format]');
+    const tick = btn.parentElement.querySelector('.cp-bp-tick');
     btn.disabled = true;
     const ready = window.cpBeforeSend ? window.cpBeforeSend() : Promise.resolve();
-    ready.then(() => fetch(btn.dataset.bpUrl, {method: 'POST', headers: {'X-CSRFToken': csrf()}}))
+    ready.then(() => fetch(btn.dataset.bpUrl, {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+      body: JSON.stringify({format: format ? format.value : 'pit'})}))
       .then(r => r.json()).then(d => {
         if (d.error) throw new Error(d.error);
         if (tick) { tick.style.display = ''; setTimeout(() => { tick.style.display = 'none'; }, 2500); }

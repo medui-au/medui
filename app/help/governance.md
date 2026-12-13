@@ -2,7 +2,7 @@
 title: Complaints, adverse events and the AI-use policy
 area: Governance
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-12-06
+reviewed: 2026-12-12
 related: []
 ---
 
@@ -41,9 +41,10 @@ practice's quality and accreditation records.
 read. It starts as a template; an administrator adapts it with **Edit** (in Markdown) and has it
 approved. Its **Appendix A** lists the AI providers and models enabled at the moment it is opened,
 printed or downloaded: whether each runs on the practice's computers or in the cloud, and what
-each model is used for. **Print or save as PDF** and **Download (.md)** give a dated copy.
+each model is used for. A cloud speech-to-text model is marked as receiving the recording itself,
+because audio can't be redacted the way text can. **Print or save as PDF** and **Download (.md)** give a dated copy.
 
-The template (updated 21 November 2026) covers the questions users type, guideline content
+The template (updated 12 December 2026, to say what cloud speech-to-text receives) covers the questions users type, guideline content
 suggested by AI, the practice's own prompts and care-plan recipes, and medicolegally sensitive
 discussions, which the practitioner documents personally. A policy the practice has already saved
 keeps its own wording: download it, compare it with the template, and copy across what the

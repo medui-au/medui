@@ -151,6 +151,7 @@ class TargetBasis(str, enum.Enum):
     default = 'default'          # the GP confirmed the option the protocol preselected
     option = 'option'            # the GP chose another protocol option
     individual = 'individual'    # the GP set the value themselves
+    doctor_default = 'doctor_default'   # the GP affirmed their own default (doctor_targets, ADR-224)
 
 
 class PatientTarget(db.Model):
@@ -174,6 +175,8 @@ class PatientTarget(db.Model):
     context             = db.Column(db.String(20), nullable=False, default='standalone')
     superseded_at       = db.Column(db.DateTime)
     superseded_by_id    = db.Column(db.Integer, db.ForeignKey('patient_targets.id'))
+    # The affirmed Decisions page it was set on (ADR-224); None for the targets screen.
+    decision_record_id  = db.Column(db.Integer, db.ForeignKey('decision_records.id'))
 
     measure          = db.relationship('ProtocolMeasure')
     option           = db.relationship('ProtocolOption')

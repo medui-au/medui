@@ -102,13 +102,19 @@ def seeds(dry_run, include_reference_data):
 
 
 def _seed_gpccmp_pipeline():
-    """The GPCCMP drafting prompts and workflow (new rows only, matched by name), as a draft with no
-    model: an administrator chooses its model in the Pipeline Designer and makes it active. Also the
-    Australian guidelines the protocol setup wizard cites (new rows only, matched by title)."""
-    from app.commands.gpccmp import seed_pipeline
+    """The one-page care plan: its decisions page, prompts and workflow (new rows only, matched by name), as a
+    draft with no model. An administrator chooses its model in the Pipeline Designer and makes it active; it is
+    then in the top menu. Also the Australian guidelines the protocol setup wizard cites (new rows only, matched
+    by title). The older multi-page draft's workflow is added only where those pages are switched on."""
+    from app.config import _bool
+    from app.commands.decisions import seed_gpccmp
     from app.services.protocol_wizard import seed_guidelines
-    made = seed_pipeline()['made']
-    click.echo('GPCCMP drafting: ' + (', '.join(made) + ' added (draft, no model)' if made else 'already there'))
+    made = seed_gpccmp()['made']
+    click.echo('GP Chronic Condition Management Plan: ' + (', '.join(made) + ' added (draft, no model)' if made else 'already there'))
+    if _bool('GRID_CARE_PLANS_ENABLED'):      # asked for, not only on because AI is off
+        from app.commands.gpccmp import seed_pipeline
+        older = seed_pipeline()['made']
+        click.echo('Older care plan draft: ' + (', '.join(older) + ' added (draft, no model)' if older else 'already there'))
     added, existing = seed_guidelines()
     click.echo(f'Guideline library (for Practice Protocols): {added} added, {existing} already there')
 

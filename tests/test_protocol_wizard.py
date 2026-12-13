@@ -161,3 +161,37 @@ def test_install_seeds_add_the_guidelines_once(ctx):
     _seed_gpccmp_pipeline()
     assert CareplanGuideline.query.count() == len(cat.GUIDELINES)
     assert svc.draft_version() is None and svc.live_version() is None   # still no protocol shipped
+
+
+@needs_db
+def test_install_seeds_add_the_one_page_care_plan_once(ctx, monkeypatch):
+    """A draft with no model, listed in the top menu once an administrator activates it; the older draft's
+    workflow only where its pages are switched on."""
+    import json
+    from app.commands.install import _seed_gpccmp_pipeline
+    from app.models.decisions import DecisionPage
+    from app.models.pipeline import Pipeline
+    monkeypatch.delenv('GRID_CARE_PLANS_ENABLED', raising=False)
+    _seed_gpccmp_pipeline()
+    _seed_gpccmp_pipeline()
+    pl = Pipeline.query.one()
+    assert pl.name == 'GP Chronic Condition Management Plan' and pl.status.value == 'draft' and pl.show_in_topnav
+    assert pl.redaction_policy.value == 'redact_all'
+    assert [s.node_type for s in pl.steps] == ['decisions', 'data_assembly', 'prompt_assembly', 'inference', 'deredaction', 'compose']
+    assert 'model_id' not in json.loads(pl.steps[3].config_json) and DecisionPage.query.count() == 1
+    monkeypatch.setenv('GRID_CARE_PLANS_ENABLED', 'true')
+    _seed_gpccmp_pipeline()
+    assert {p.name for p in Pipeline.query} == {'GP Chronic Condition Management Plan', 'GP Chronic Condition Management Plan (draft)'}
+
+
+@pytest.mark.parametrize('env, shown', [({}, True), ({'AI_ENABLED': 'true'}, False),
+                                        ({'AI_ENABLED': 'true', 'GRID_CARE_PLANS_ENABLED': 'true'}, True), ({'GRID_CARE_PLANS_ENABLED': 'false'}, False)])
+def test_the_grid_care_plan_stays_where_ai_is_off(env, shown):
+    """The one-page plan needs AI, so a practice without it keeps the care plan it has."""
+    import os
+    import subprocess
+    import sys
+    base = {k: v for k, v in os.environ.items() if k not in ('AI_ENABLED', 'GRID_CARE_PLANS_ENABLED')}
+    out = subprocess.run([sys.executable, '-c', 'from app.config import Config; print(Config.GRID_CARE_PLANS_ENABLED)'],
+                         env={**base, 'SECRET_KEY': 'x' * 40, 'PRACTICE_TIMEZONE': 'Australia/Brisbane', **env}, capture_output=True, text=True)
+    assert out.stdout.strip() == str(shown), out.stderr[-400:]

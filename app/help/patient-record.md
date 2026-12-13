@@ -2,7 +2,7 @@
 title: Patient record
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-12-12
+reviewed: 2026-12-13
 related: [results-outside-range, setup]
 ---
 
@@ -166,7 +166,7 @@ eGFR, urine albumin, HbA1c, TSH, PSA, ferritin, FIB-4, weight and blood pressure
   age), so earlier results may have been reported against a different range.
 - Points above or below the band are labelled *Above range* and *Below range*. MedUI doesn't
   draw targets on the charts. A patient's own targets, set by their doctor, are on **Patient Data →
-  GPCCMP: Targets & Plan** (see [Patient targets](help:patient-targets.overview)).
+  Patient Targets** (see [Patient targets](help:patient-targets.overview)).
 - Tests the laboratory reports without a range (FIB-4, which MedUI calculates from the
   results; weight; blood pressure) have no band.
 - **FIB-4** is calculated by MedUI, not reported by the laboratory: (age × AST) / (platelets ×
@@ -247,6 +247,8 @@ aren't read.
   as *possibly eligible, the doctor decides*. Autoimmune conditions aren't on it. A Medicare card or eligibility is needed.
   Adults 18–64 without severe immunocompromise aren't funded: the schedule lists a dose each year
   as an option. Under 18, the Australian Immunisation Handbook has the recommendations.
+- **RSV and Capvaxive** are single doses in the program: once one is recorded, however long ago, MedUI doesn't
+  list that vaccine again. The Australian Immunisation Handbook has the few people who need more.
 - Beside Immunisations, a small grey line, **"NIP-funded for this age or risk group; no dose
   recorded within the schedule's interval: …"**, names those vaccines, each with the last dose
   recorded here (or *none recorded*); a condition-based result says *possibly eligible, the doctor

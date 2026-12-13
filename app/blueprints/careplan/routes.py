@@ -215,6 +215,7 @@ def export(plan_id: int):
         out = svc.export_plan(plan, current_user, _patient(plan.patient_id), channel)
     except svc.CareplanError as e:
         return _error(e)
+    out.pop('date')
     out['comms_url'] = url_for('clinical_comms.patient_comms', patient_id=plan.patient_id)
     return jsonify(out)
 
@@ -223,14 +224,15 @@ def export(plan_id: int):
 @login_required
 @doctor_required
 def export_bp(plan_id: int):
-    """BP →: the plan to Best Practice as a PIT file, in place (ADR-174)."""
+    """BP →: the plan to Best Practice, in place (ADR-174), in the format chosen (ADR-227)."""
     plan = _plan(plan_id)
     try:
-        out = svc.export_plan_to_bp(plan, current_user, _patient(plan.patient_id))
+        out = svc.export_plan_to_bp(plan, current_user, _patient(plan.patient_id),
+                                    (request.get_json(silent=True) or {}).get('format'))
     except svc.CareplanError as e:
         return _error(e)
     except Exception as e:  # the PIT share boundary
-        current_app.logger.error('care plan PIT export failed plan=%s: %s', plan_id, type(e).__name__)
+        current_app.logger.error('care plan export to BP failed plan=%s: %s', plan_id, type(e).__name__)
         return _error(RuntimeError('Sending to Best Practice failed. Check the PIT folder in Setup → Messaging.'), 500)
     return jsonify(out)
 
@@ -264,13 +266,9 @@ def _assist_pipelines():
 @login_required
 @doctor_required
 def recipes():
-    svc.ensure_fact_tokens()
-    tokens = CareplanResultToken.query.order_by(CareplanResultToken.key).all()
-    facts = [t for t in tokens if t.key in svc.FACT_TOKENS]
-    results = [t for t in tokens if t.key not in svc.FACT_TOKENS]
+    tokens = svc.token_lists()
     return render_template('careplan/recipes.html', recipes=svc.visible_recipes(current_user),
-                           tokens=results, fact_tokens=facts,
-                           shared={t.key: svc.shared_codes(t) for t in results},
+                           tokens=tokens['result_tokens'], fact_tokens=tokens['fact_tokens'],
                            can_practice=svc.can_publish_practice(current_user))
 
 

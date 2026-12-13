@@ -133,7 +133,7 @@ class DeepgramProvider(BaseProvider):
         """One chunk to Deepgram's pre-recorded endpoint, at the provider's Base URL.
 
         params: the model's extra parameters, sent as query parameters; MedUI's own (model,
-        language, speaker separation) are set last. speaker_turns: 'latest', 'v2' or 'v1'
+        language, the training opt-out, speaker separation) are set last. speaker_turns: 'latest', 'v2' or 'v1'
         asks Deepgram to separate speakers (diarize_model) and the reply is read as turns.
         """
         import requests
@@ -143,6 +143,9 @@ class DeepgramProvider(BaseProvider):
         query = {'smart_format': 'true'}
         query.update({k: _form_value(v) for k, v in (params or {}).items()})
         query.update({'model': model_id, 'language': language})
+        # Every request opts out of Deepgram's Model Improvement Program, which otherwise may
+        # keep the audio and train on it (ADR-222). Set last: nothing can switch it off.
+        query['mip_opt_out'] = 'true'
         if speaker_turns in DEEPGRAM_SPEAKER_VERSIONS:
             query.update({'diarize_model': speaker_turns, 'paragraphs': 'true'})
         headers = {

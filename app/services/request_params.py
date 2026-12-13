@@ -22,10 +22,11 @@ RESERVED = frozenset({
 
 # What MedUI sets itself on a transcription request (ADR-151): the model, the language,
 # and Deepgram's speaker separation, which has its own setting because it changes how the
-# reply is read (and Deepgram refuses diarize together with diarize_model).
+# reply is read (and Deepgram refuses diarize together with diarize_model). mip_opt_out, the
+# training opt-out, is always sent as true to Deepgram (ADR-222).
 ASR_RESERVED = frozenset({
     'model', 'language', 'diarize', 'diarize_model', 'diarize_version', 'utterances',
-    'paragraphs', 'audio_file', 'file',
+    'paragraphs', 'audio_file', 'file', 'mip_opt_out',
 })
 
 

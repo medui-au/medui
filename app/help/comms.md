@@ -2,7 +2,7 @@
 title: Comms
 area: Library and Comms
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-12-06
+reviewed: 2026-12-13
 related: [library, chatbots]
 ---
 
@@ -29,8 +29,8 @@ button. Messages sent to the patient are listed on the right.
 - Write in plain text with simple formatting (`**bold**`, lists); **Rendered** shows how it
   will look. Your signature is added if you have one.
 - **Tidy Up** tidies spacing and line breaks by fixed rules, with no AI; it never changes a
-  word. **BP →** also files a copy in
-  the patient's record.
+  word. **BP →**, shown once the email is sent, also files a copy in the patient's record, in the
+  format beside it.
 - **Send Email** sends it.
 
 ## SMS {#sms}
@@ -41,5 +41,6 @@ The number is filled from Best Practice; check it. Up to 305 characters. **Send 
 
 The **Best Practice** tab files the text in this patient's record without sending anything to
 the patient. Give it a **Title** (its name in Best Practice), check the text, then **File to
-BP**. It arrives through Best Practice's import of incoming results, as a report would, and
+BP**. Choose the format beside the button: rich text (chosen for you), which keeps bold, lists and
+tables; PDF; plain text; HTML; or PIT, the older text report. It arrives through Best Practice's import of incoming results, as a report would, and
 is filed for this patient.

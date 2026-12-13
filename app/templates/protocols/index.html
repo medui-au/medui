@@ -56,10 +56,12 @@ only where this protocol's rule matches a condition coded in the patient's recor
 {% endif %}
 
 <nav class="pp-tabs">
-  {% for t, label in [('measures','Measures and targets'), ('modules','Condition modules'), ('prevention','Prevention lines'), ('guidelines','Guidelines'), ('versions','Versions')] %}
+  {% for t, label in [('measures','Measures and targets'), ('modules','Condition modules'), ('prevention','Prevention lines'), ('guidelines','Guidelines'), ('tokens','Result tokens'), ('versions','Versions')] %}
   <a href="{{ url_for('protocols.index', tab=t, v=version.id if version else None) }}" class="{{ 'on' if tab == t }}">{{ label }}</a>
   {% endfor %}
 </nav>
+
+{% if tab == 'tokens' %}{% include 'protocols/_result_tokens.html' %}{% endif %}
 
 {# ── Measures and targets ─────────────────────────────────────────────────── #}
 {% if tab == 'measures' and version %}
@@ -69,7 +71,7 @@ only where this protocol's rule matches a condition coded in the patient's recor
     <h3>{{ m.label }}{% if m.unit %} <span class="pp-muted">({{ m.unit }})</span>{% endif %}
       <span class="pp-tag">{{ scope_label(m.scope) }}</span></h3>
     {% if m.scope.value == 'individual' %}<div class="pp-muted">Set by a GP for an individual patient, outside the GPCCMP protocol.</div>{% endif %}
-    <div class="pp-kv"><b>Latest value from:</b> {% if m.token_key %}<span class="pp-mono">{{ m.token_key }}</span> (care-plan result token)
+    <div class="pp-kv"><b>Latest value from:</b> {% if m.token_key %}<span class="pp-mono">{{ m.token_key }}</span> (result token)
       {% if link[m.id] == 'unchecked' %} <span class="pp-tag">codes not checked</span>{% elif link[m.id] == 'mismatch' %} <span class="pp-tag draft">does not match this measure: its latest value isn't shown</span>{% elif link[m.id] == 'missing' %} <span class="pp-tag">token not found: no latest value until one is linked</span>{% endif %}
       {% else %}no result token linked{% endif %}</div>
     {% if is_admin %}
@@ -108,7 +110,7 @@ only where this protocol's rule matches a condition coded in the patient's recor
           <label>For (patient group)</label><input class="form-control" name="patient_group" value="{{ o.patient_group or '' }}">
           <label>Plan wording</label><textarea class="form-control" name="plan_wording">{{ o.plan_wording or '' }}</textarea>
           <label>Why (rationale)</label><textarea class="form-control" name="rationale">{{ o.rationale or '' }}</textarea>
-          <label>Preselect rule (JSON)</label><input class="form-control pp-mono" name="default_rule" value="{{ o.default_rule | tojson if o.default_rule else '' }}" placeholder='{"any": ["isIHD", "isCVA"]}'>
+          <label>Preselect rule (JSON)</label><input class="form-control pp-mono" name="default_rule" value="{{ (o.default_rule | tojson | forceescape) if o.default_rule else '' }}" placeholder='{"any": ["isIHD", "isCVA"]}'>
           <label>Priority</label><input class="form-control" name="priority" value="{{ o.priority }}" style="max-width:6rem;">
           <label>GP sets</label><label style="padding-top:0;"><input type="checkbox" name="gp_sets" {{ 'checked' if o.gp_sets }}> the target is left for the GP to set</label>
           <div class="full pp-muted">Flags you can use: {{ flags | join(', ') }}. Rule parts: "any", "all", "none" (lists of flags), or {"always": true}. Lower priority numbers are tried first.</div>
@@ -165,7 +167,7 @@ text belongs in "For the GP" reference text.</p>
       <form method="post" action="{{ url_for('protocols.module_save', module_id=m.id) }}" class="pp-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Label</label><input class="form-control" name="label" value="{{ m.label }}">
-        <label>Applies when (JSON)</label><input class="form-control pp-mono" name="applies_when" value="{{ m.applies_when | tojson if m.applies_when else '' }}">
+        <label>Applies when (JSON)</label><input class="form-control pp-mono" name="applies_when" value="{{ (m.applies_when | tojson | forceescape) if m.applies_when else '' }}">
         {% for f, lbl in [('goals','Goals'), ('measures_text','Measures'), ('monitoring','Standard monitoring'), ('patient_info','Patient information'), ('safety_netting','Safety-netting'), ('gp_reference','For the GP (reference)'), ('source_note','Source')] %}
         <label>{{ lbl }}</label><textarea class="form-control" name="{{ f }}">{{ m[f] or '' }}</textarea>
         {% endfor %}
@@ -195,7 +197,7 @@ lists the lines that apply, as information, never as "due" unless the record sho
       <form method="post" action="{{ url_for('protocols.prevention_save', rule_id=p.id) }}" class="pp-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Label</label><input class="form-control" name="label" value="{{ p.label }}">
-        <label>Rule (JSON)</label><input class="form-control pp-mono" name="rule" value="{{ p.rule | tojson }}">
+        <label>Rule (JSON)</label><input class="form-control pp-mono" name="rule" value="{{ p.rule | tojson | forceescape }}">
         <label>Wording</label><textarea class="form-control" name="wording">{{ p.wording }}</textarea>
         <label>Source</label><textarea class="form-control" name="source">{{ p.source or '' }}</textarea>
         <div class="full pp-muted">Rule parts: "sex" ("F"/"M"), "age_min", "age_max", "flags_any", "flags_none", "needs": "smoking_history".</div>
@@ -311,4 +313,8 @@ edition arrives; the options that cite it are then due for review.</p>
 </div>
 {% endif %}
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if tab == 'tokens' %}{% include 'protocols/_result_tokens_script.html' %}{% endif %}
 {% endblock %}

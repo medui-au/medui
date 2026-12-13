@@ -1,3 +1,4 @@
+{% from 'components/bp_format.html' import bp_format_select %}
 <div class="cmsg" id="cmsg-{{ msg.id }}">
   <div class="cmsg-meta">
     <span class="cmsg-chan cmsg-chan-{{ msg.channel.value }}">{{ msg.channel.value | upper }}</span>
@@ -17,7 +18,8 @@
     <button class="cmsg-act" onclick="commsRetry({{ patient_id }}, {{ msg.id }})">Retry</button>
     {% endif %}
     {% if msg.status.value in ('sent','failed') and not msg.bp_exported %}
-    <button class="cmsg-act" onclick="commsPit({{ patient_id }}, {{ msg.id }}, this)">BP →</button>
+    <button class="cmsg-act" onclick="commsPit({{ patient_id }}, {{ msg.id }}, this)" title="File in the patient's Best Practice record, in the format beside this button">BP →</button>
+    {{ bp_format_select('text' if msg.channel.value == 'sms' else 'rtf', cls='cmsg-act') }}
     {% endif %}
     {% if msg.status.value != 'revoked' %}
     <button class="cmsg-act danger" onclick="commsRevoke({{ patient_id }}, {{ msg.id }})">Revoke</button>

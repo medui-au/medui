@@ -40,6 +40,7 @@ class PipelineEngine:
         token_key: str | None = None,
         review: dict | None = None,
         transcript_by: int | None = None,
+        decision_record_id: int | None = None,
     ) -> str:
         """Start a pipeline run in a background thread. Returns run_id.
 
@@ -54,6 +55,9 @@ class PipelineEngine:
         transcript_by: the user who recorded the consultation, when the input is a
         scribe transcript. Their own first names are then redacted from it in any
         case (ADR-133). Set by the scribe route, never by the client.
+
+        decision_record_id: the affirmed decisions page, for a workflow that starts with a
+        Decisions step (ADR-224). The step checks it; without one the run stops there.
         """
         run_id = str(uuid.uuid4())
         q: queue.Queue = queue.Queue()
@@ -70,7 +74,7 @@ class PipelineEngine:
         thread = threading.Thread(
             target=PipelineEngine._run_thread,
             args=(app, run_id, pipeline_id, patient_id, user_id, input_data, model_is_local, q,
-                  token_key, workstation, review, transcript_by),
+                  token_key, workstation, review, transcript_by, decision_record_id),
             daemon=True,
             name=f'pipeline-{run_id[:8]}',
         )
@@ -90,13 +94,13 @@ class PipelineEngine:
     @staticmethod
     def _run_thread(app, run_id, pipeline_id, patient_id, user_id,
                     input_data, model_is_local, q, token_key=None, workstation=None, review=None,
-                    transcript_by=None):
+                    transcript_by=None, decision_record_id=None):
         with app.app_context():
             try:
                 PipelineEngine._execute(
                     run_id, pipeline_id, patient_id, user_id, input_data, model_is_local, q,
                     token_key, workstation=workstation, review=review,
-                    transcript_by=transcript_by)
+                    transcript_by=transcript_by, decision_record_id=decision_record_id)
             except Exception as exc:
                 app.logger.error('PipelineEngine unhandled error run=%s: %s', run_id, exc)
                 _push(q, 'error', message=str(exc))
@@ -105,7 +109,7 @@ class PipelineEngine:
 
     @staticmethod
     def _execute(run_id, pipeline_id, patient_id, user_id, input_data, model_is_local, q,
-                 token_key=None, workstation=None, review=None, transcript_by=None):
+                 token_key=None, workstation=None, review=None, transcript_by=None, decision_record_id=None):
         from app.extensions import db
         from app.models.pipeline import Pipeline, PipelineRun, RunStatus, RedactionPolicy
         from app.utils.token_vault import TokenVault
@@ -119,6 +123,8 @@ class PipelineEngine:
             raise ValueError('This pipeline is archived. Unarchive it to run it.')
 
         steps = list(pipeline.steps)
+        from app.services.decision_page_service import step_page_key
+        step_page_key(pipeline)      # a Decisions step anywhere but first stops the run here (ADR-224)
 
         # ── Derive model_is_local from pipeline config ────────────────────────
         # Client assertion is unreliable (most callers default to False).
@@ -153,6 +159,7 @@ class PipelineEngine:
                       'pipeline_name': pipeline.name, 'workstation': workstation,
                       'classifier': pipeline.classifier,
                       'review': review or {}, 'transcript_by': transcript_by,
+                      'user_id': user_id, 'decision_record_id': decision_record_id,
                       'context_tokens': _context_tokens(steps, input_data)},
         )
 
@@ -247,6 +254,9 @@ class PipelineEngine:
               scope=context.results.get('scope'),
               # What happened at the pre-send review, if it paused (ADR-090).
               review=context.results.get('review'),
+              # MedUI's checks of the AI's wording against the doctor's decisions (ADR-224).
+              decision_checks=context.results.get('decision_checks'),
+              output_title=context.results.get('output_title'),
               # The pre-send check's result for the Sent to AI tab, for every user:
               # positions and types in the prompt they can already see (ADR-115).
               sent_check=_sent_check(context.results.get('precheck')),
@@ -537,12 +547,16 @@ def _build_node(node_type: str, vault):
     from app.services.pipeline.nodes.prompt_assembly import PromptAssemblyNode
     from app.services.pipeline.nodes.inference import InferenceNode
     from app.services.pipeline.nodes.deredaction import DeRedactionNode
+    from app.services.pipeline.nodes.decisions import DecisionsNode
+    from app.services.pipeline.nodes.compose import ComposeNode
 
     registry = {
         'data_assembly':   lambda: DataAssemblyNode(vault=vault),
         'prompt_assembly': PromptAssemblyNode,
         'inference':       lambda: InferenceNode(vault=vault),
         'deredaction':     DeRedactionNode,
+        'decisions':       DecisionsNode,
+        'compose':         ComposeNode,
     }
     factory = registry.get(node_type)
     if not factory:

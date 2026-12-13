@@ -30,6 +30,8 @@ Third-party components keep their own licences:
   https://github.com/medui-au/redaction-core. Changes to it are made there and released, never in this one.
 - JavaScript libraries in app/static/vendor/: each with its licence file beside it (see
   app/static/vendor/README.md).
+- Fonts in app/assets/fonts/, put into the PDFs MedUI makes: Liberation Sans and Mono (SIL Open Font
+  License 1.1) and DejaVu Sans (Bitstream Vera licence), unmodified, each with its licence beside it.
 - Python packages installed from requirements.txt: each under its own licence, recorded in its
   package metadata. None is under the GPL or AGPL without a recorded decision
   (tests/test_distribution.py, test_dependency_licences).

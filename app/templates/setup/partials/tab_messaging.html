@@ -180,6 +180,9 @@
                          placeholder='/mnt/bps/incoming',
                          hint='The folder on this server where Best Practice\'s incoming share is mounted. A Windows path (\\\\SERVER\\share) can\'t be used directly: mount the share first. Leave blank to disable.') }}
                 {% endif %}
+                {{ field('Folder for documents (.oru)', 'oru_export_path', d.get('oru_export_path',''),
+                         placeholder='the PIT folder',
+                         hint='Where BP → writes PDF, rich text, plain text and HTML. Leave blank to use the PIT folder. Best Practice must also list oru among its report file extensions.') }}
                 {{ toggle('Provenance footer on AI drafts', 'ai.provenance_footer', d.get('ai.provenance_footer', False),
                           hint='Ends a filed AI assistant or scribe draft with: AI-assisted draft · filed by … · date and time · MedUI ref (the run, for the full record).') }}
                 {{ toggle('Include the model name', 'ai.provenance_include_model', d.get('ai.provenance_include_model', False),

@@ -34,6 +34,10 @@ TASKS: dict = {
     'clinical.results_rollup_generate': ('results_rollup.generate', 'clinical'),
     'gpccmp.patient_targets':           ('targets.view', 'clinical'),
     'gpccmp.patient_targets_save':      ('targets.set', 'clinical'),
+    'gpccmp.my_targets':                ('targets.my_defaults', 'clinical'),
+    'gpccmp.my_targets_save':           ('targets.my_defaults_set', 'clinical'),
+    'decisions.page':                   ('decisions.open', 'clinical'),
+    'decisions.page_submit':            ('decisions.submit', 'clinical'),
     'gpccmp.plan_decisions':            ('gpccmp.decisions_view', 'clinical'),
     'gpccmp.plan_decisions_save':       ('gpccmp.decisions_save', 'clinical'),
     'gpccmp.plan_draft_start':          ('gpccmp.draft', 'clinical'),
@@ -41,6 +45,7 @@ TASKS: dict = {
 
     # ── Exports to Best Practice ─────────────────────────────────────────────
     'clinical.ai_export_pit':           ('export.pit', 'export'),
+    'clinical.export_document':         ('export.pit', 'export'),
     'voice.scribe_export_pit':          ('export.pit', 'export'),
     'careplan.export_bp':               ('export.pit', 'export'),
     'clinical_comms.api_export_pit':    ('export.pit', 'export'),

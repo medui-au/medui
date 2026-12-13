@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'components/bp_format.html' import bp_format_select %}
 {% block title %}Comms — {{ patient.get('SURNAME','') | upper }}, {{ patient.get('FIRSTNAME','') }} — {{ app_name }}{% endblock %}
 
 {% block head %}
@@ -267,7 +268,8 @@ body, html { height: 100%; overflow: hidden; }
         <button class="comms-btn" onclick="clearEmail()">Clear</button>
         <button class="comms-btn" onclick="copyRendered()" title="Copy raw text or rendered HTML depending on active tab">Copy</button>
         <button class="comms-btn" id="pit-btn" onclick="emailPit()"
-                style="display:none;" title="Export to Best Practice">BP →</button>
+                style="display:none;" title="File the email just sent in the patient's Best Practice record, in the format beside this button">BP →</button>
+        {{ bp_format_select('rtf', id='pit-format', cls='comms-btn', style='display:none;') }}
         <button class="comms-btn" onclick="tidyUp()" title="Tidy spacing and line breaks (no AI)">Tidy Up</button>
         <span class="comms-spacer"></span>
         <span class="comms-status" id="email-status"></span>
@@ -348,7 +350,8 @@ body, html { height: 100%; overflow: hidden; }
         <span style="font-size:0.72rem; color:var(--text-muted);">Filed into this patient's Best Practice record; nothing is sent to the patient.{{ help('comms.file-to-bp') }}</span>
         <span class="comms-spacer"></span>
         <span class="comms-status" id="bp-status"></span>
-        <button class="comms-btn primary" onclick="fileToBp()">File to BP</button>
+        {{ bp_format_select('rtf', id='bp-format', cls='comms-btn') }}
+        <button class="comms-btn primary" id="bp-file-btn" onclick="fileToBp()">File to BP</button>
       </div>
     </div>
 
@@ -497,7 +500,7 @@ body, html { height: 100%; overflow: hidden; }
       if (d.ok) {
         _setStatus(status, 'Sent', 'ok');
         _lastEmailMsgId = d.msg_id;
-        document.getElementById('pit-btn').style.display = '';
+        ['pit-btn', 'pit-format'].forEach(id => { document.getElementById(id).style.display = ''; });
         htmx.trigger(document.body, 'commsHistoryRefresh');
       } else {
         _setStatus(status, (d.error || 'Failed'), 'err');
@@ -536,7 +539,7 @@ body, html { height: 100%; overflow: hidden; }
     document.getElementById('email-subject').value = 'Email from ' + PRACTICE;
     document.getElementById('email-template').value = '';
     _setStatus(document.getElementById('email-status'), '', '');
-    document.getElementById('pit-btn').style.display = 'none';
+    ['pit-btn', 'pit-format'].forEach(id => { document.getElementById(id).style.display = 'none'; });
     _lastEmailMsgId = null;
     schedulePreview();
   };
@@ -589,15 +592,13 @@ body, html { height: 100%; overflow: hidden; }
   // ── PIT export ──────────────────────────────────────────────────
   window.emailPit = function () {
     if (!_lastEmailMsgId) return;
-    fetch(`/clinical/comms/api/patient/${PATIENT_ID}/${_lastEmailMsgId}/export-pit`, {
-      method: 'POST', headers: { 'X-CSRFToken': _csrf() },
-    })
-    .then(r => r.json())
-    .then(d => {
-      _setStatus(document.getElementById('email-status'),
-        d.ok ? 'Exported to BP' : 'PIT export failed',
-        d.ok ? 'ok' : 'err');
-    });
+    const btn = document.getElementById('pit-btn'), status = document.getElementById('email-status');
+    btn.disabled = true;      // one press, one document
+    _postJSON(`/clinical/comms/api/patient/${PATIENT_ID}/${_lastEmailMsgId}/export-pit`,
+              { format: document.getElementById('pit-format').value })
+    .then(d => _setStatus(status, d.ok ? 'Filed to BP ✓' : (d.error || 'Filing failed'), d.ok ? 'ok' : 'err'))
+    .catch(() => _setStatus(status, 'Filing failed', 'err'))
+    .finally(() => { btn.disabled = false; });
   };
 
   // ── Pre-fill from sessionStorage (AI Panel → Comms) ─────────────
@@ -631,9 +632,12 @@ body, html { height: 100%; overflow: hidden; }
     const label = document.getElementById('bp-label').value.trim();
     if (!content) { _setStatus(status, 'Nothing to file', 'err'); return; }
     _setStatus(status, 'Filing…');
-    _postJSON(`/clinical/comms/api/patient/${PATIENT_ID}/file-bp`, {content, label})
+    const btn = document.getElementById('bp-file-btn');
+    btn.disabled = true;      // one press, one document
+    _postJSON(`/clinical/comms/api/patient/${PATIENT_ID}/file-bp`, {content, label, format: document.getElementById('bp-format').value})
       .then(d => _setStatus(status, d.ok ? 'Filed to BP ✓' : (d.error || 'Filing failed'), d.ok ? 'ok' : 'err'))
-      .catch(() => _setStatus(status, 'Filing failed', 'err'));
+      .catch(() => _setStatus(status, 'Filing failed', 'err'))
+      .finally(() => { btn.disabled = false; });
   };
 
   // ── Helpers ─────────────────────────────────────────────────────
@@ -675,13 +679,15 @@ body, html { height: 100%; overflow: hidden; }
   };
 
   window.commsPit = function(patientId, msgId, btn) {
+    const format = btn.parentElement.querySelector('[data-bp-format]');
     btn.disabled = true; btn.textContent = '…';
-    fetch(`/clinical/comms/api/patient/${patientId}/${msgId}/export-pit`, {
-      method: 'POST', headers: { 'X-CSRFToken': _csrf() },
-    }).then(r => r.json()).then(d => {
-      btn.textContent = d.ok ? 'BP ✓' : 'Failed';
-      if (d.ok) htmx.trigger(document.body, 'commsHistoryRefresh');
-    });
+    const failed = why => { btn.disabled = false; btn.textContent = 'BP →'; alert('Not sent to Best Practice: ' + why); };
+    _postJSON(`/clinical/comms/api/patient/${patientId}/${msgId}/export-pit`, { format: format ? format.value : 'pit' })
+    .then(d => {
+      if (!d.ok) { failed(d.error || 'unknown error'); return; }
+      btn.textContent = 'BP ✓';
+      htmx.trigger(document.body, 'commsHistoryRefresh');
+    }).catch(() => failed('MedUI could not be reached.'));
   };
 
 })();

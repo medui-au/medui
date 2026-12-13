@@ -79,10 +79,11 @@ def _deepgram(base_url, body, **kwargs):
     return post.call_args, result
 
 
-def test_today_request_is_unchanged():
+def test_plain_request():
     call, result = _deepgram(None, _reply([_para(0, 'x')], diarized=False))
     assert call.args[0] == 'https://api.deepgram.com/v1/listen'
-    assert call.kwargs['params'] == {'smart_format': 'true', 'model': 'nova-3', 'language': 'en'}
+    assert call.kwargs['params'] == {'smart_format': 'true', 'model': 'nova-3', 'language': 'en',
+                                     'mip_opt_out': 'true'}
     assert result.text == 'plain text' and result.speaker_turns is False
 
 
@@ -112,6 +113,22 @@ def test_params_sent_and_medui_keys_win():
                         params={'numerals': True, 'smart_format': False, 'model': 'other'})
     q = call.kwargs['params']
     assert q['numerals'] == 'true' and q['smart_format'] == 'false' and q['model'] == 'nova-3'
+
+
+@pytest.mark.parametrize('base_url', [None, 'https://api.deepgram.com', 'https://api.au.deepgram.com/v1/listen'])
+@pytest.mark.parametrize('kwargs', [{}, {'speaker_turns': 'latest'}, {'params': {'numerals': True}},
+                                    {'params': {'mip_opt_out': False}}])
+def test_every_request_opts_out_of_training(base_url, kwargs):
+    """ADR-222: at any address, with or without speaker turns, and no parameter undoes it."""
+    call, _ = _deepgram(base_url, _reply([], diarized=False), **kwargs)
+    assert call.kwargs['params']['mip_opt_out'] == 'true'
+
+
+@pytest.mark.parametrize('key', ['mip_opt_out', 'MIP_OPT_OUT'])
+def test_opt_out_is_not_an_extra_parameter(key):
+    with pytest.raises(ValueError, match='MedUI sets these itself'):
+        rp.parse('{"%s": false}' % key, asr=True)
+    assert rp.for_asr({key: False, 'numerals': True}) == {'numerals': True}
 
 
 def test_deepgram_error_names_the_problem():

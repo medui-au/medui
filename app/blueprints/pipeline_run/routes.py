@@ -56,6 +56,31 @@ def run_start():
         except Forbidden:
             return jsonify({'error': 'This record is private.'}), 403
 
+    # A workflow with a Decisions step doesn't start until the doctor has affirmed its page (ADR-224).
+    from flask import url_for
+    from app.extensions import db
+    from app.models.pipeline import Pipeline
+    from app.services import decision_page_service as decisions
+    from app.services.patient_target_service import can_set
+    decision_id = None
+    pipeline = db.session.get(Pipeline, int(pipeline_id))
+    try:
+        if pipeline is not None and decisions.page_for(pipeline) is not None:
+            if not patient_id:
+                return jsonify({'error': 'This workflow needs a patient.'}), 400
+            if not can_set(current_user):
+                return jsonify({'error': 'This workflow starts with decisions only a doctor can make.'}), 403
+            page_url = url_for('decisions.page', patient_id=int(patient_id), pipeline_id=pipeline.id)
+            if not data.get('decision_record_id'):
+                return jsonify({'decisions_url': page_url})
+            try:
+                decision_id = decisions.check_for_run(data['decision_record_id'], pipeline, patient_id, current_user.id).id
+            except decisions.DecisionError as exc:
+                return jsonify({'error': str(exc), 'decisions_link': page_url}), 409
+            input_data = {k: v for k, v in (input_data or {}).items() if k == 'model_id_override'}
+    except (decisions.DecisionError, TypeError, ValueError) as exc:
+        return jsonify({'error': str(exc) if isinstance(exc, decisions.DecisionError) else 'Bad request.'}), 400
+
     # Pre-send review (ADR-090): only a page that can show it asks; whether
     # every request pauses is the user's setting, read here, not sent by the page.
     from app.services.pipeline import review as _review
@@ -69,6 +94,7 @@ def run_start():
             input_data=input_data,
             model_is_local=model_is_local,
             review=review,
+            decision_record_id=decision_id,
         )
     except Exception as exc:
         return jsonify({'error': str(exc)}), 500
@@ -361,7 +387,11 @@ def designer_edit(pipeline_id: int):
                 inference_model_ids.append(int(mid))
 
     from app.services.patient_json_service import BLOCK_LABELS
+    from app.models.decisions import DecisionPage
+    from app.services.decision_layouts import LAYOUTS
     return render_template('pipeline_run/pipeline_editor.html',
+                           decision_pages=DecisionPage.query.filter_by(status='approved').order_by(DecisionPage.key).all(),
+                           layouts=sorted(LAYOUTS),
                            block_names=list(BLOCK_LABELS),   # every block Data Assembly can fetch
                            pipeline=pipeline,
                            steps=steps,

@@ -1,0 +1,9 @@
+{# The format list beside a BP → button (ADR-226, ADR-227). PIT last: the text report MedUI sent before. #}
+{% macro bp_format_select(default='rtf', id='', cls='', style='') -%}
+<select {% if id %}id="{{ id }}" {% endif %}class="bp-format {{ cls }}" data-bp-format data-default="{{ default }}" style="{{ style }}" autocomplete="off"
+        aria-label="Format for Best Practice" title="Format for Best Practice">
+  {%- for value, label in [('pdf', 'PDF'), ('rtf', 'Rich text'), ('text', 'Plain text'), ('html', 'HTML'), ('pit', 'PIT (old)')] %}
+  <option value="{{ value }}"{% if value == default %} selected{% endif %}>{{ label }}</option>
+  {%- endfor %}
+</select>
+{%- endmacro %}

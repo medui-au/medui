@@ -3,7 +3,7 @@ title: The AI assistant
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-12
+reviewed: 2026-12-13
 related: [ai-drafts, scribe]
 ---
 
@@ -91,7 +91,23 @@ Give it a **Title / Label** and **Date**, edit it, then:
   the middle of a sentence, removes stray blank lines and spaces, and keeps headings, lists,
   'Label: value' lines and signatures on their own lines. It never changes a word;
 - **BP →**: file it in the patient's Best Practice record;
+  Choose the format beside the button:
+  - **PDF**: looks like the printed page, with the patient's name on each one. Chosen for you on a care
+    plan laid out by MedUI;
+  - **Rich text**: keeps headings, bold, lists and tables, and can be copied from. Chosen for you on
+    other answers;
+  - **Plain text**: words only, with small tables lined up;
+  - **HTML**: a web page;
+  - **PIT (old)**: the text report MedUI sent before.
+
+  Apart from PIT, each has your edits, the patient's name, the title and the date at the top. Best Practice
+  matches it by surname, first name and date of birth, so check it reached the right patient. The green tick
+  means the file was written, not that Best Practice has imported it;
 - **SMS**, **Email**: open Comms for this patient with the text filled in, to review and send.
+
+Copy, **BP →**, SMS and Email all take the text as it is on screen, with your edits. Email keeps its tables,
+headings and bold: **Raw** shows the marks for them and **Rendered** shows how the email will look. The
+other buttons, and BP as PIT, can't show a table laid out in Print View, so each of its rows becomes a line of text.
 
 The line beside the buttons says what was redacted and whether the model was local or cloud. For a
 cloud model it ends with the run's **cost** in US dollars, as the provider reported it. If the

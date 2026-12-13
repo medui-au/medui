@@ -1,4 +1,5 @@
 {% extends 'clinical/patient_workspace.html' %}
+{% from 'components/bp_format.html' import bp_format_select %}
 
 {% block title %}Voice Scribe — {{ patient.get('SURNAME','') | upper }}, {{ patient.get('FIRSTNAME','') }} — {{ app_name }}{% endblock %}
 
@@ -617,7 +618,8 @@
                             onclick="toggleOutputView()">Print Version</button>
                     <button class="out-btn" onclick="printOutput()">Print</button>
                     <button class="out-btn" id="copyOutputBtn" onclick="copyOutput()">Copy</button>
-                    <button class="out-btn" onclick="exportOutputToBP()">BP →</button>
+                    <button class="out-btn" onclick="exportOutputToBP()" title="File in the patient's Best Practice record, in the format beside this button">BP →</button>
+                    {{ bp_format_select('text', id='scribeBpFormat', cls='out-btn') }}
                 </div>
             </div>
         </div>
@@ -759,7 +761,7 @@ window.exportOutputToBP = function () {
     fetch(pitUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-        body: JSON.stringify({ content: content, run_id: window._scribeRunDbId || null }),
+        body: JSON.stringify({ content: content, format: document.getElementById('scribeBpFormat').value, run_id: window._scribeRunDbId || null }),
     })
     .then(function (r) { return r.json(); })
     .then(function (data) {

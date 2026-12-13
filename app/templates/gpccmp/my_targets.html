@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% from 'components/protocol_links.html' import protocol_links %}
+{% block title %}My Default Targets — {{ app_name }}{% endblock %}
+{% block head %}
+<style>
+.mt { width:100%; border-collapse:collapse; font-size:0.84rem; }
+.mt th, .mt td { border:1px solid var(--border-color); padding:0.35rem 0.5rem; text-align:left; vertical-align:top; }
+.mt th { background:var(--bg-secondary); font-size:0.75rem; }
+.mt input { width:100%; box-sizing:border-box; font-size:0.82rem; }
+.mt-muted { color:var(--text-muted); font-size:0.78rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div style="max-width:70rem; margin:0 auto; padding:1rem;">
+  <h2 style="font-size:1.15rem;">My Default Targets{{ help('patient-targets.my-defaults') }}</h2>
+  <div>{{ protocol_links(version) }}</div>
+  <p class="mt-muted">Where your usual target differs from the practice's.
+    Your default is offered on the decisions page for a target a patient doesn't have yet. It never changes a
+    target a patient already has, and each one still needs your affirmation.</p>
+  {% if can_set %}
+  <div class="card" style="padding:0.75rem; overflow-x:auto;">
+    <table class="mt">
+      <colgroup><col style="width:17%"><col style="width:20%"><col style="width:22%"><col><col style="width:12%"></colgroup>
+      <thead><tr><th>Measure</th><th>Practice target</th><th>My default</th><th>Reason</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}{% set fid = 'f' ~ loop.index %}
+        <tr>
+          <td><strong>{{ r.measure.label }}</strong>
+            {% if r.option %}<div class="mt-muted">{{ 'Everyone else' if r.option.default_rule.get('always') else 'For: ' ~ r.why }}</div>{% endif %}</td>
+          <td>{% if r.orphan %}<span class="mt-muted">No longer in the protocol; your default isn't used</span>{% else %}{{ r.option.label }}{% endif %}
+            {% if r.practice_changed %}<div style="color:var(--warning); font-size:0.76rem;">Was "{{ r.own.practice_label }}" when you set yours</div>{% endif %}</td>
+          <td>{% if r.orphan %}{{ r.own.value_text }}{% else %}<input form="{{ fid }}" name="value" maxlength="300" value="{{ r.own.value_text if r.own else '' }}" placeholder="Same as the practice" aria-label="My default for {{ r.measure.label }}">{% endif %}
+            {% if r.own %}<div class="mt-muted">Set {{ r.own.set_at | localdt('%d/%m/%Y') }}</div>{% endif %}</td>
+          <td>{% if r.orphan %}{{ r.own.reason }}{% else %}<input form="{{ fid }}" name="reason" maxlength="1000" value="{{ r.own.reason if r.own else '' }}" aria-label="Reason">{% endif %}</td>
+          <td><form id="{{ fid }}" method="post" action="{{ url_for('gpccmp.my_targets_save') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="measure" value="{{ r.measure.id }}">
+              <input type="hidden" name="option" value="{{ r.own.option_code if r.orphan else r.option.code }}">
+              {% if not r.orphan %}<button class="btn btn-primary btn-sm" name="action" value="save">Save</button>{% endif %}
+              {% if r.own %}<button class="btn btn-outline btn-sm" name="action" value="clear" title="Go back to the practice target">Clear</button>{% endif %}
+          </form></td>
+        </tr>
+      {% else %}<tr><td colspan="5" class="mt-muted">No practice protocol is in use yet (Admin → Practice Protocols).</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% if everyone is not none %}
+  <h3 style="font-size:0.95rem; margin-top:1.2rem;">All doctors' defaults</h3>
+  <div class="card" style="padding:0.75rem; overflow-x:auto;">
+    <table class="mt"><thead><tr><th>Doctor</th><th>Measure</th><th>Practice target then</th><th>Doctor's default</th><th>Reason</th><th>Set</th></tr></thead><tbody>
+    {% for d in everyone %}<tr><td>{{ d.user.display_name or d.user.username }}</td><td>{{ d.measure.label }}</td><td>{{ d.practice_label }}</td><td>{{ d.value_text }}</td><td>{{ d.reason }}</td><td>{{ d.set_at | localdt('%d/%m/%Y') }}</td></tr>
+    {% else %}<tr><td colspan="6" class="mt-muted">None.</td></tr>{% endfor %}</tbody></table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

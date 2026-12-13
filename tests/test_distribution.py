@@ -988,7 +988,7 @@ def test_ai_information_sheet_covers_every_shipped_workflow():
     version is the release's MAJOR.MINOR: a release that adds or changes one updates the sheet."""
     import json
     from pathlib import Path
-    from app.services.gpccmp_prompt_seed import PIPELINE_NAME
+    from app.services.decision_page_seed import PIPELINE_NAME
     from app.version import __version__
     root = Path(__file__).resolve().parents[1]
     sheet = (root / 'docs' / 'ai-information-sheet.md').read_text()

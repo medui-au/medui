@@ -1,0 +1,88 @@
+<script>
+function saveToken(btn) {
+  const tr = btn.closest('tr');
+  const body = {id: tr.dataset.id ? parseInt(tr.dataset.id) : null};
+  tr.querySelectorAll('input').forEach(i => body[i.name] = i.type === 'checkbox' ? i.checked : i.value);
+  fetch({{ url_for('careplan.token_save') | tojson }}, {method:'POST',
+    headers:{'Content-Type':'application/json','X-CSRFToken':document.querySelector('meta[name="csrf-token"]').content},
+    body: JSON.stringify(body)}).then(r => r.json()).then(d => {
+      if (d.error) return alert(d.error);
+      if (d.warnings && d.warnings.length) alert('Saved. Check: ' + d.warnings.join(' ') + ' One result would fill both tokens.');
+      location.reload();
+    });
+}
+
+{% if current_user.is_admin %}
+let pickCodes = null, pickInput = null;
+const pickRows = document.getElementById('cp-pick-rows');
+
+function inputCodes() {
+  return pickInput.value.split(/[,\s]+/).map(c => c.trim()).filter(Boolean);
+}
+
+function openPick(btn) {
+  const tr = btn.closest('tr');
+  pickInput = tr.querySelector('input[name="loinc_codes"]');
+  const label = tr.querySelector('input[name="label"]').value || tr.querySelector('input[name="key"]').value;
+  document.getElementById('cp-pick-title').textContent = 'LOINC codes for ' + (label || 'new token');
+  const q = document.getElementById('cp-pick-q');
+  q.value = inputCodes().length ? '' : label;
+  document.getElementById('cp-pick').style.display = 'block';
+  document.getElementById('cp-pick').scrollIntoView({block: 'nearest'});
+  if (pickCodes) { renderPick(); return; }
+  document.getElementById('cp-pick-status').textContent = 'Reading Best Practice…';
+  fetch({{ url_for('careplan.loinc_catalogue') | tojson }}).then(r => r.json()).then(d => {
+    if (d.error) { document.getElementById('cp-pick-status').textContent = d.error; return; }
+    pickCodes = d.codes; renderPick();
+  });
+}
+
+function closePick() { document.getElementById('cp-pick').style.display = 'none'; }
+
+function renderPick() {
+  const q = document.getElementById('cp-pick-q').value.trim().toLowerCase();
+  const chosen = new Set(inputCodes());
+  const byCode = Object.fromEntries(pickCodes.map(c => [c.code, c]));
+  const related = {};
+  for (const code of chosen) for (const r of (byCode[code] || {related: []}).related) if (!chosen.has(r)) related[r] = code;
+  const match = (c) => !q || c.code.toLowerCase().includes(q) || c.names.some(n => n.toLowerCase().includes(q));
+  // Codes in the token first, then suggestions, then the filtered rest.
+  const rows = [...[...chosen].map(k => byCode[k] || {code: k, names: ['(not in results for 5 years)'], units: [], n: 0, last: null, related: []}),
+                ...Object.keys(related).map(k => byCode[k]),
+                ...pickCodes.filter(c => !chosen.has(c.code) && !(c.code in related) && match(c)).slice(0, 150)];
+  pickRows.replaceChildren();
+  for (const c of rows) {
+    const tr = document.createElement('tr');
+    if (chosen.has(c.code)) tr.className = 'cp-pick-in';
+    const td = (text) => { const el = document.createElement('td'); el.textContent = text; tr.append(el); return el; };
+    td(c.code);
+    const names = td(c.names.join(' · '));
+    if (related[c.code]) {
+      const s = document.createElement('div'); s.className = 'cp-related';
+      s.textContent = 'same name and unit as ' + related[c.code]; names.append(s);
+    }
+    td(c.units.slice(0, 3).map(u => (u.unit || '(blank)') + (c.units.length > 1 ? ' ×' + u.n : '')).join(', '));
+    td(String(c.n));
+    td(c.last ? c.last.split('-').reverse().join('/') : '');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-outline btn-sm';
+    b.textContent = chosen.has(c.code) ? 'Remove' : 'Add';
+    b.addEventListener('click', () => {
+      const now = inputCodes().filter(k => k !== c.code);
+      if (!chosen.has(c.code)) now.push(c.code);
+      pickInput.value = now.join(', ');
+      // An empty Expected unit takes the added code's main unit; the administrator can change it.
+      const unitBox = pickInput.closest('tr').querySelector('input[name="expected_unit"]');
+      const main = c.units.find(u => u.unit);
+      if (!chosen.has(c.code) && main && !unitBox.value.trim()) unitBox.value = main.unit;
+      renderPick();
+    });
+    const cell = document.createElement('td'); cell.append(b); tr.append(cell);
+    pickRows.append(tr);
+  }
+  document.getElementById('cp-pick-status').textContent =
+    `${pickCodes.length} codes` + (chosen.size ? ` · ${chosen.size} in this token` : '');
+}
+document.getElementById('cp-pick-q').addEventListener('input', () => pickCodes && renderPick());
+{% endif %}
+</script>

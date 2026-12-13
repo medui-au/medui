@@ -2,7 +2,7 @@
 title: Practice protocols
 area: Administration
 roles: [admin]
-reviewed: 2026-12-06
+reviewed: 2026-12-13
 related: [care-plans, patient-record, patient-targets]
 ---
 
@@ -15,7 +15,8 @@ changes it.
 
 ## What the screen shows {#overview}
 
-Anyone who sees the Admin menu can read every version. Only an administrator can change a
+Anyone who sees the Admin menu can read every version. Doctors and nurses can read the version in use and the
+guidelines from [the targets pages](help:patient-targets.protocol). Only an administrator can change a
 draft, approve it, or edit the guideline library.
 
 - **Measures and targets**: one card per measure (blood pressure, LDL cholesterol, HbA1c and so
@@ -29,10 +30,10 @@ draft, approve it, or edit the guideline library.
 - **Prevention lines**: screening and prevention wording that MedUI works out from recorded age,
   sex, coded history and smoking. The AI never decides which lines apply.
 - **Guidelines**: the library, shared with care-plan recipes.
+- **Result tokens**: which record value or laboratory codes each result comes from (below).
 - **Versions**: the version in use, the draft, and earlier versions.
 
-Each measure also shows the care-plan **result token** its latest value comes from (Doctor Data → Care
-Plan Recipes → Result tokens). An administrator can relink it with **Edit measure**. Only tokens
+Each measure also shows the **result token** its latest value comes from. An administrator can relink it with **Edit measure**. Only tokens
 that measure the same thing are offered:
 - blood pressure, alcohol and weight take their own record value;
 - LDL cholesterol, HbA1c, urate and urine ACR take only tokens whose LOINC codes are all known for
@@ -41,6 +42,26 @@ that measure the same thing are offered:
 
 A link that no longer matches is flagged, and its latest value isn't shown to GPs. Measures aren't
 versioned, and changing one never changes a patient's target.
+
+## Result tokens {#tokens}
+
+A token tells MedUI where a result comes from, so a care plan can show the latest one beside its target.
+Tokens aren't part of a protocol version: a change applies at once. Only an administrator can change them.
+
+- **Record tokens** are filled from the patient's record as recorded: `bp` (the latest reading,
+  systolic and diastolic together), `weight`, `height`, `bmi` (from the latest weight and height),
+  `weight_excess` (kg above the weight for BMI 25, or below BMI 20; it and `bmi` are left out
+  for an adult whose latest height was measured before 18), `age`, `sex`, `alcohol` and
+  `smoking` (from social history). Administrators can relabel them, set an age after which a
+  reading is shown as older, or turn one off.
+- **Result tokens** (administrators) name a result and the LOINC codes that match it in Best
+  Practice, with the expected unit and an age after which a value is shown as older. A code used
+  in two tokens is flagged, since one result would fill both. **Pick…** lists
+  every code in the practice's results from the last 5 years, with the names and units laboratories
+  used; type to filter, and **Add** a code. If Expected unit is empty, it takes that code's main unit;
+  change it if needed. Codes reported under a name and unit shared with one
+  already in the token are marked *same name and unit*: they may be the same test, and you decide.
+  A result with no unit recorded isn't treated as a different unit.
 
 ## Preselect rules {#rules}
 
@@ -101,7 +122,7 @@ guideline superseded on the Guidelines tab, then update the options that cite it
 
 **Versions → Decision record (print)** shows a version as a printable record: each measure's
 options, who each suits, when it is preselected (in words), why the practice chose it and the
-guidelines it cites; the condition modules; the prevention lines and who they apply to; and the
+guidelines it cites; the condition modules with the wording a plan prints; the prevention lines and who they apply to; and the
 guidelines cited. MedUI builds it from the protocol itself, so it always matches what MedUI uses.
 Keep a printed or saved copy with each approved version for the practice's records.
 

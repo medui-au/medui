@@ -129,10 +129,13 @@ def latest_values(patient_id: int, measures: list[ProtocolMeasure]) -> dict:
         return {}
 
 
-def confirm(patient_id: int, user, choices: list[dict], flags: dict, context: str = 'standalone') -> list[PatientTarget]:
+def confirm(patient_id: int, user, choices: list[dict], flags: dict, context: str = 'standalone',
+            decision_record_id: int | None = None, commit: bool = True) -> list[PatientTarget]:
     """Store the GP's choices. Each choice: {measure_id, option_id | None, value_text, reason}.
-    option_id None means an individual value. A choice that repeats the current target is skipped.
-    All or nothing: one bad choice stores none."""
+    option_id None means an individual value; doctor_target_id, one of this doctor's own defaults.
+    A choice that repeats the current target is skipped. All or nothing: one bad choice stores none.
+    commit=False leaves the caller to commit (the Decisions page saves its record in the same
+    transaction, ADR-224)."""
     if not can_set(user):
         raise TargetError('Only a doctor can set or change targets.')
     version = protocols.live_version()
@@ -143,7 +146,10 @@ def confirm(patient_id: int, user, choices: list[dict], flags: dict, context: st
     except TargetError:
         db.session.rollback()
         raise
-    db.session.commit()
+    for row in new_rows:
+        row.decision_record_id = decision_record_id
+    if commit:
+        db.session.commit()
     return new_rows
 
 
@@ -156,7 +162,13 @@ def _apply(patient_id, user, choices, flags, context, version, by_measure, curre
         value = (c.get('value_text') or '').strip()
         reason = (c.get('reason') or '').strip() or None
         option = None
-        if c.get('option_id'):
+        if c.get('doctor_target_id'):
+            from app.models.decisions import DoctorTarget
+            own = db.session.get(DoctorTarget, int(c['doctor_target_id']))
+            if own is None or own.user_id != user.id or own.measure_id != measure.id or own.superseded_at:
+                raise TargetError(f'{measure.label}: that is no longer one of your defaults.')
+            value, basis = own.value_text, TargetBasis.doctor_default
+        elif c.get('option_id'):
             option = db.session.get(ProtocolOption, int(c['option_id']))
             if option is None or option not in by_measure.get(measure.id, []):
                 raise TargetError(f'{measure.label}: that option is not in the protocol in use.')

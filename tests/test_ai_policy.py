@@ -45,6 +45,35 @@ def test_appendix_goes_between_the_markers(plain_app):
     assert html.index('Invented Local') < html.index('Signed')
 
 
+MIXED = {**INFO, 'providers': [{'name': 'Invented Mixed', 'local': False, 'models': [
+    {'name': 'Chat One', 'model_id': 'chat-1', 'uses': [], 'asr': False},
+    {'name': 'Chat Two', 'model_id': 'chat-2', 'uses': [], 'asr': False},
+    {'name': 'Speech One', 'model_id': 'speech-1', 'uses': [], 'asr': True}]},
+    {'name': 'Invented Local', 'local': True, 'models': [
+        {'name': 'Speech Two', 'model_id': 'speech-2', 'uses': [], 'asr': True}]}]}
+RECORDING = 'Cloud speech-to-text: receives the recording itself, not redacted'
+
+
+def test_cloud_speech_to_text_is_not_called_redacted(plain_app):
+    """ADR-223: audio can't be redacted; a provider may offer both kinds of model."""
+    rows = [r for r in svc.appendix_markdown(MIXED).splitlines() if 'One' in r or 'Two' in r]
+    assert rows[0].startswith('| Invented Mixed | Cloud: receives redacted requests only | Chat One')
+    assert rows[1].startswith('|  |  | Chat Two')
+    assert rows[2].startswith(f'|  | {RECORDING} | Speech One')
+    assert rows[3].startswith("| Invented Local | On the practice's computers | Speech Two")
+    html = svc.appendix_html(MIXED)
+    assert html.count(RECORDING) == 1 and html.count('receives redacted requests only') == 1
+
+
+def test_a_version_saved_before_the_mark_keeps_its_wording(plain_app):
+    assert 'receives redacted requests only' in svc.appendix_markdown(INFO)
+    assert RECORDING not in svc.appendix_markdown(INFO)
+
+
+def test_template_says_recordings_are_not_redacted():
+    assert "Recordings can't be redacted" in svc.template_text()
+
+
 def test_without_markers_the_appendix_goes_at_the_end(plain_app):
     html = str(svc.to_html('# Policy\n\nText.'))
     assert html.rstrip().endswith('</table>') and 'Appendix A' in html

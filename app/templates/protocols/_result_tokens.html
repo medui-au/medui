@@ -1,0 +1,89 @@
+{# Result tokens (moved from Care Plan Recipes, ADR-224): they aren't part of a protocol version. #}
+<style>
+.cp-list { width:100%; border-collapse:collapse; font-size:0.85rem; }
+.cp-list td, .cp-list th { padding:0.35rem; border-bottom:1px solid var(--border-color); text-align:left; vertical-align:top; }
+.cp-status { font-size:0.72rem; padding:0.05rem 0.4rem; border-radius:0.6rem; background:var(--bg-secondary); border:1px solid var(--border-color); }
+.cp-muted { color:var(--text-muted); font-size:0.8rem; }
+.cp-tokform input { font-size:0.8rem; }
+.cp-pick { display:none; margin-top:0.6rem; padding:0.6rem; border:1px solid var(--border-color); border-radius:0.4rem; background:var(--bg-secondary); }
+.cp-pick-list { max-height:22rem; overflow-y:auto; margin-top:0.4rem; }
+.cp-pick-list td { font-size:0.8rem; }
+.cp-pick-in td { background:var(--bg-primary); }
+.cp-related { font-size:0.75rem; color:var(--text-muted); }
+</style>
+<p class="cp-muted">Result tokens aren't part of a protocol version: a change applies at once.{% if not current_user.is_admin %} Only an administrator can change them.{% endif %}</p>
+<p class="cp-muted">A token tells MedUI which record value or laboratory codes a result comes from, so a care plan can show the latest one
+beside its target. In care plan recipes it is written as <code>{key.last}</code> (value and unit),
+<code>{key.date}</code>, <code>{key.unit}</code>, <code>{key.target}</code> (the recipe's target). The first tokens are
+filled from the record (observations, demographics, social history) as recorded; the rest match pathology results by
+LOINC code. A different unit from the expected one is shown, never converted.</p>
+<table class="cp-list">
+  <thead><tr><th>Key</th><th>Label</th><th>Filled from</th><th>Unit</th><th>Older than (days)</th><th>Active</th>{% if current_user.is_admin %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for t in fact_tokens %}
+    <tr class="cp-tokform" data-id="{{ t.id }}">
+      <td><code>{{ t.key }}</code></td>
+      {% if current_user.is_admin %}
+      <td><input name="label" value="{{ t.label }}" size="16"></td>
+      {% else %}<td>{{ t.label }}</td>{% endif %}
+      <td class="cp-muted">{{ {'bp': 'Latest blood pressure (systolic/diastolic, same reading)', 'weight': 'Latest weight',
+           'height': 'Latest height', 'bmi': 'Latest weight and height', 'weight_excess': 'Latest weight and height, beside the weight for BMI 20 to 25',
+           'age': 'Date of birth', 'sex': 'Demographics', 'alcohol': 'Social history', 'smoking': 'Social history'}[t.key] }}</td>
+      <td>{{ t.expected_unit or '' }}</td>
+      {% if current_user.is_admin %}
+      <td><input name="max_age_days" value="{{ t.max_age_days or '' }}" size="4"></td>
+      <td><input type="checkbox" name="active" {{ 'checked' if t.active }}></td>
+      <td><button class="btn btn-outline btn-sm" onclick="saveToken(this)">Save</button></td>
+      {% else %}
+      <td>{{ t.max_age_days or '' }}</td><td>{{ 'yes' if t.active else 'no' }}</td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="cp-muted" style="margin-top:0.8rem;">Results from pathology, matched by LOINC code:</p>
+<table class="cp-list">
+  <thead><tr><th>Key</th><th>Label</th><th>LOINC codes</th><th>Expected unit</th><th>Older than (days)</th><th>Active</th>{% if current_user.is_admin %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for t in result_tokens %}
+    <tr class="cp-tokform" data-id="{{ t.id }}">
+      {% if current_user.is_admin %}
+      <td><input name="key" value="{{ t.key }}" size="10"></td><td><input name="label" value="{{ t.label }}" size="16"></td>
+      <td><input name="loinc_codes" value="{{ t.loinc_codes | join(', ') }}" size="22"> <button type="button" class="btn btn-outline btn-sm" onclick="openPick(this)">Pick…</button>
+        {% for key, codes in shared[t.key].items() %}<div class="cp-related" style="color:var(--warning-color, #b45309);">{{ codes | join(', ') }} also in <code>{{ key }}</code></div>{% endfor %}</td>
+      <td><input name="expected_unit" value="{{ t.expected_unit or '' }}" size="8"></td>
+      <td><input name="max_age_days" value="{{ t.max_age_days or '' }}" size="4"></td>
+      <td><input type="checkbox" name="active" {{ 'checked' if t.active }}></td>
+      <td><button class="btn btn-outline btn-sm" onclick="saveToken(this)">Save</button></td>
+      {% else %}
+      <td><code>{{ t.key }}</code></td><td>{{ t.label }}</td><td>{{ t.loinc_codes | join(', ') }}</td>
+      <td>{{ t.expected_unit or '' }}</td><td>{{ t.max_age_days or '' }}</td><td>{{ 'yes' if t.active else 'no' }}</td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  {% if current_user.is_admin %}
+    <tr class="cp-tokform" data-id="">
+      <td><input name="key" placeholder="urate" size="10"></td><td><input name="label" placeholder="Uric acid" size="16"></td>
+      <td><input name="loinc_codes" placeholder="codes, comma separated" size="22"> <button type="button" class="btn btn-outline btn-sm" onclick="openPick(this)">Pick…</button></td>
+      <td><input name="expected_unit" placeholder="mmol/L" size="8"></td>
+      <td><input name="max_age_days" size="4"></td><td><input type="checkbox" name="active" checked></td>
+      <td><button class="btn btn-primary btn-sm" onclick="saveToken(this)">Add</button></td>
+    </tr>
+  {% endif %}
+  </tbody>
+</table>
+{% if current_user.is_admin %}
+<div class="cp-pick" id="cp-pick">
+  <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+    <strong id="cp-pick-title" style="font-size:0.85rem;">LOINC codes</strong>
+    <input id="cp-pick-q" placeholder="filter by code or result name" size="28">
+    <span class="cp-muted" id="cp-pick-status"></span>
+    <button type="button" class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="closePick()">Done</button>
+  </div>
+  <p class="cp-muted" style="margin:0.3rem 0 0;">Codes in the practice's results over the last 5 years, with the names and units
+  laboratories used. Click <b>Add</b> to put a code in the token; an empty Expected unit takes that code's main unit. Codes marked <i>same name and unit</i> were reported
+  under a name and unit shared with a code already in the token: they may be the same test; you decide. Then save the row.</p>
+  <div class="cp-pick-list"><table class="cp-list"><thead><tr><th>Code</th><th>Result names</th><th>Units</th><th>Results</th><th>Latest</th><th></th></tr></thead>
+  <tbody id="cp-pick-rows"></tbody></table></div>
+</div>
+{% endif %}

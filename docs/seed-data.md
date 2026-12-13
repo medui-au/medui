@@ -105,11 +105,13 @@ and activate only the workflows the practice wants. Some standalone prompts are
 provided as library material without a corresponding workflow. Clinical wording
 is inherited and has not been clinically validated by the packaging tests.
 
-The **GP Chronic Condition Management Plan (draft)** workflow and its own system and user prompts
-are added by `install seeds` and `install resync-seeds` (new rows only, matched by name), as a draft
-with no model. It drafts only the wording of each issue from the doctor's recorded decisions and
-the practice's own protocol; MedUI writes the targets, prevention, review and consent itself and
-checks the draft. No practice protocol is seeded: each practice builds its own, by hand or with
+The **GP Chronic Condition Management Plan** workflow, its decisions page and its own system and user
+prompts are added by `install seeds` and `install resync-seeds` (new rows only, matched by name), as a
+draft with no model. Once an administrator gives it a model and activates it, it is listed in the top
+menu as well as in the AI assistant. It opens the decisions page first; the AI is then given only the
+names of the conditions and what the doctor typed, and MedUI prints everything else. The older
+multi-page draft's workflow is added only where `GRID_CARE_PLANS_ENABLED=true`.
+No practice protocol is seeded: each practice builds its own, by hand or with
 the protocol setup wizard. The same commands add the Australian guidelines the wizard cites to the
 guideline library (new rows only, matched by title; an edited guideline is never changed). The
 wizard's options, example condition wording (from a general practice's care-plan library,

@@ -259,3 +259,34 @@ def draft_again(session_id: int):
     except drafts.DraftError as e:
         flash(str(e), 'error')
     return redirect(url_for('gpccmp.draft_page', session_id=s.id))
+
+
+# ── A doctor's own default targets (ADR-224) ──────────────────────────────────
+
+@bp.get('/my-targets')
+@login_required
+def my_targets():
+    if not (targets.can_set(current_user) or current_user.is_admin):
+        abort(403)
+    from app.services import doctor_target_service as mine
+    from app.services import protocol_service as protocols
+    can_set = targets.can_set(current_user)
+    return render_template('gpccmp/my_targets.html', version=protocols.live_version(), can_set=can_set,
+                           rows=mine.rows(current_user) if can_set else [],
+                           everyone=mine.all_current() if current_user.is_admin else None)
+
+
+@bp.post('/my-targets')
+@login_required
+@doctor_required
+def my_targets_save():
+    from app.services import doctor_target_service as mine
+    try:
+        row = mine.save(current_user, request.form.get('measure', type=int), request.form.get('option', ''),
+                        '' if request.form.get('action') == 'clear' else request.form.get('value', ''),
+                        request.form.get('reason', ''))
+        flash('Your default was saved. It is offered for new targets; no patient was changed.' if row else
+              'You now use the practice target. No patient was changed.', 'success')
+    except mine.DoctorTargetError as e:
+        flash(str(e), 'error')
+    return redirect(url_for('gpccmp.my_targets'))

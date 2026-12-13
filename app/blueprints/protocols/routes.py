@@ -1,6 +1,7 @@
 """Practice Protocols (ADR-171): Admin ▾ → Practice Protocols.
 
-Anyone who sees the Admin menu (level 7+) can read every version. Only an administrator changes a
+Anyone who sees the Admin menu (level 7+) can read every version. Everyone who signs in can read the
+protocol in use and the guidelines, from the targets pages (ADR-230). Only an administrator changes a
 draft, approves it or edits the guideline library. Approved and retired versions are read-only.
 """
 import json
@@ -17,7 +18,7 @@ from app.models.protocol import (ProtocolMeasure, ProtocolModule, ProtocolOption
                                  ProtocolPreventionRule, ProtocolVersion)
 from app.services import protocol_service as svc
 
-TABS = ('measures', 'modules', 'prevention', 'guidelines', 'versions')
+TABS = ('measures', 'modules', 'prevention', 'guidelines', 'tokens', 'versions')
 
 
 def viewer_required(f):
@@ -67,6 +68,8 @@ def index():
         version = draft or live
     guidelines = CareplanGuideline.query.order_by(CareplanGuideline.title).all()
     from app.models.careplan import CareplanResultToken
+    from app.services import careplan_service
+    token_rows = careplan_service.token_lists() if tab == 'tokens' else {}
     tokens = CareplanResultToken.query.filter_by(active=True).order_by(CareplanResultToken.key).all()
     by_key = {t.key: t for t in tokens}
     token_choices = {m.id: svc.allowed_tokens(m, tokens) for m in svc.measures()}
@@ -77,7 +80,7 @@ def index():
         options=svc.options_by_measure(version), guidelines=guidelines,
         flags=svc.flag_labels(), token_choices=token_choices, link=link, can_edit=current_user.is_admin and version is not None
         and version.status.value == 'draft', is_admin=current_user.is_admin,
-        scope_label=svc.scope_label, default_review=date.today() + timedelta(days=365))
+        scope_label=svc.scope_label, default_review=date.today() + timedelta(days=365), **token_rows)
 
 
 @bp.get('/record')
@@ -89,12 +92,43 @@ def record():
     version = db.session.get(ProtocolVersion, vid) if vid else (svc.live_version() or svc.draft_version())
     if version is None:
         abort(404)
+    return _record(version)
+
+
+def _record(version: ProtocolVersion, reading: bool = False):
     guideline_ids = {c.guideline_id for o in version.options for c in o.citations}
     guidelines = (CareplanGuideline.query.filter(CareplanGuideline.id.in_(guideline_ids))
                   .order_by(CareplanGuideline.title).all() if guideline_ids else [])
     return render_template('protocols/record.html', version=version, measures=svc.measures(),
-                           options=svc.options_by_measure(version), guidelines=guidelines,
+                           options=svc.options_by_measure(version), guidelines=guidelines, reading=reading,
                            rule_text=svc.rule_text, prevention_rule_text=svc.prevention_rule_text)
+
+
+@bp.get('/read')
+@login_required
+def read():
+    """The protocol in use, for whoever uses it (ADR-230): never a draft or an earlier version."""
+    version = svc.live_version()
+    if version is None:
+        abort(404)
+    return _record(version, reading=True)
+
+
+@bp.get('/read/guidelines')
+@login_required
+def read_guidelines():
+    """The guidelines the protocol in use cites, with their links and the targets that cite each one
+    (ADR-230). The whole library, shared with care-plan recipes, is on the admin page."""
+    version = svc.live_version()
+    cited: dict[int, list[str]] = {}
+    for o in (version.options if version else []):
+        for c in o.citations:
+            names = cited.setdefault(c.guideline_id, [])
+            if o.measure.label not in names:
+                names.append(o.measure.label)
+    rows = CareplanGuideline.query.filter(CareplanGuideline.id.in_(cited)).order_by(CareplanGuideline.title).all()
+    rows.sort(key=lambda g: bool(g.superseded_by_id))
+    return render_template('protocols/guidelines.html', guidelines=rows, cited=cited, version=version)
 
 
 @bp.get('/review')

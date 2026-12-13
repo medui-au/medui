@@ -32,6 +32,8 @@
 .nb-prompt_assembly { background:#0891b2; }
 .nb-inference       { background:#16a34a; }
 .nb-deredaction     { background:#d97706; }
+.nb-decisions       { background:#be185d; }
+.nb-compose         { background:#475569; }
 .sse-log      { background:var(--bg-secondary); border:1px solid var(--border-color);
                 border-radius:var(--radius-sm); padding:0.5rem 0.75rem;
                 font-family:var(--font-mono,monospace); font-size:0.72rem;
@@ -95,6 +97,8 @@
                 <option value="prompt_assembly">Prompt Assembly</option>
                 <option value="inference">Inference</option>
                 <option value="deredaction">DeRedaction</option>
+                <option value="decisions">Decisions (always first)</option>
+                <option value="compose">Compose (after DeRedaction)</option>
             </select>
             <input type="text" id="new-step-label" class="pe-input"
                    placeholder="Label (optional)" style="margin-bottom:0.4rem; font-size:0.72rem;">
@@ -417,6 +421,37 @@
 </div>
 </template>
 
+<template id="tpl-decisions">
+<div>
+    <h4 style="font-size:0.8rem; font-weight:700; margin:0 0 0.75rem;">Decisions Config</h4>
+    <p style="font-size:0.7rem; color:var(--text-muted);">
+        Opens a page for the doctor to complete and affirm before anything goes to the AI. It must be the
+        first step. The answers marked for the AI become the <code>decisions</code> data block: add it to Data
+        Assembly and use <em>{{ '{{data.decisions}}' }}</em> in the prompt.
+    </p>
+    <label class="pe-field-lbl">Page</label>
+    <select id="cfg-page_key" class="pe-input">
+        <option value="">Choose a page</option>
+        {% for p in decision_pages %}<option value="{{ p.key }}">{{ p.title }} (v{{ p.version }})</option>{% endfor %}
+    </select>
+</div>
+</template>
+
+<template id="tpl-compose">
+<div>
+    <h4 style="font-size:0.8rem; font-weight:700; margin:0 0 0.75rem;">Compose Config</h4>
+    <p style="font-size:0.7rem; color:var(--text-muted);">
+        MedUI lays out the finished document from the affirmed decisions, the record and the AI's wording, and
+        checks the wording. No AI is called. Add it after DeRedaction.
+    </p>
+    <label class="pe-field-lbl">Layout</label>
+    <select id="cfg-layout" class="pe-input">
+        <option value="">Choose a layout</option>
+        {% for l in layouts %}<option value="{{ l }}">{{ l }}</option>{% endfor %}
+    </select>
+</div>
+</template>
+
 <template id="tpl-deredaction">
 <div>
     <h4 style="font-size:0.8rem; font-weight:700; margin:0 0 0.75rem;">DeRedaction Config</h4>
@@ -730,6 +765,9 @@ function buildConfig(nodeType) {
         }
         return cfg;
     }
+
+    if (nodeType === 'decisions') return { page_key: get('page_key') || '' };
+    if (nodeType === 'compose')   return { layout: get('layout') || '' };
 
     return {};
 }

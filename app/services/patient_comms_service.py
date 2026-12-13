@@ -1,4 +1,4 @@
-"""PatientCommsService — send, draft, revoke, history, PIT export for patient messages."""
+"""PatientCommsService — send, draft, revoke, history, export to Best Practice for patient messages."""
 from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
@@ -159,25 +159,24 @@ def revoke(msg_id: int) -> PatientMessage:
     return msg
 
 
-# ── PIT export ────────────────────────────────────────────────────────────────
+# ── To Best Practice ──────────────────────────────────────────────────────────
 
-def export_pit(msg_id: int, patient: dict) -> bool:
-    """Export message body as PIT investigation result. Returns True on success."""
-    msg = PatientMessage.query.get_or_404(msg_id)
-    from app.utils.pit_utils import send_as_pit
-
+def export_to_bp(msg_id: int, patient_id: int, patient: dict, fmt: str | None = None) -> None:
+    """File a message in the patient's Best Practice record, dated the day it was sent. Raises OruError."""
+    from app.services import oru_service, practice_time
+    msg = PatientMessage.query.filter_by(id=msg_id, patient_id=patient_id).first_or_404()
     label = 'Patient Message'
     if msg.channel == MessageChannel.email and msg.subject:
         label = msg.subject
     elif msg.channel == MessageChannel.sms:
         label = 'Patient SMS'
-
-    ok = send_as_pit(patient=patient, pit_label=label, body=msg.body or '', user=current_user)
-    if ok:
-        msg.bp_exported = True
-        msg.bp_exported_at = _now()
-        db.session.commit()
-    return ok
+    sent = msg.sent_at or msg.created_at
+    if sent is not None:
+        sent = (sent if sent.tzinfo else sent.replace(tzinfo=timezone.utc)).astimezone(practice_time.zone()).date()
+    oru_service.send_as(fmt, patient, label, current_user, msg.body or '', plain=msg.channel == MessageChannel.sms, when=sent)
+    msg.bp_exported = True
+    msg.bp_exported_at = _now()
+    db.session.commit()
 
 
 # ── Templates ─────────────────────────────────────────────────────────────────

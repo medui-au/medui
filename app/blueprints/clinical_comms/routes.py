@@ -159,23 +159,29 @@ def api_revoke(patient_id: int, msg_id: int):
     return jsonify({'ok': True})
 
 
-# ── API: PIT export ───────────────────────────────────────────────────────────
+# ── API: to Best Practice ───────────────────────────────────────────────────────────
 
 @bp.post('/api/patient/<int:patient_id>/<int:msg_id>/export-pit')
 @login_required
 def api_export_pit(patient_id: int, msg_id: int):
+    """A message sent earlier, to Best Practice in the format chosen beside BP → (ADR-227)."""
+    from app.services.oru_service import OruError
     patient = _get_patient(patient_id)
-    ok = _svc.export_pit(msg_id, patient)
-    return jsonify({'ok': ok})
+    data = request.get_json(silent=True) or {}
+    try:
+        _svc.export_to_bp(msg_id, patient_id, patient, data.get('format'))
+    except OruError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 400
+    return jsonify({'ok': True})
 
 
 @bp.post('/api/patient/<int:patient_id>/file-bp')
 @login_required
 def api_file_bp(patient_id: int):
     """File a document into the patient's Best Practice record without sending it
-    (ADR-093) — e.g. a Library document handed over to Comms."""
+    (ADR-093) — e.g. a Library document handed over to Comms — in the format chosen (ADR-227)."""
     from datetime import datetime
-    from app.utils.pit_utils import send_as_pit
+    from app.services import oru_service
     data = request.get_json(silent=True) or {}
     content = (data.get('content') or '').strip()
     if not content:
@@ -183,11 +189,10 @@ def api_file_bp(patient_id: int):
     label = (data.get('label') or '').strip()[:200] or f'[DOCUMENT] {datetime.now().strftime("%d-%m-%Y")}'
     patient = _get_patient(patient_id)
     try:
-        ok = send_as_pit(patient=patient, pit_label=label, body=content, user=current_user)
-    except Exception as exc:  # delivery to the BP shared folder; report, don't crash
-        current_app.logger.error('Comms file-to-BP failed: %s', type(exc).__name__)
-        return jsonify({'ok': False, 'error': 'Filing failed — see the server log.'}), 500
-    return jsonify({'ok': bool(ok)})
+        oru_service.send_as(data.get('format'), patient, label, current_user, content)
+    except oru_service.OruError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 400
+    return jsonify({'ok': True})
 
 
 # ── API: preview ─────────────────────────────────────────────────────────────

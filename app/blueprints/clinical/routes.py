@@ -1,5 +1,7 @@
 import re as _re
 
+from datetime import date
+
 from flask import render_template, request, abort, current_app, jsonify
 from flask_login import login_required, current_user
 from . import bp
@@ -761,6 +763,8 @@ def ai_panel(patient_id: int):
                     'doc_id':      None,
                     'inbox':       '0',
                     'label':       direct_pipeline.name,
+                    # An affirmed decisions page (ADR-224); checked by the server when the run starts.
+                    'decision_id': request.args.get('decision', type=int),
                 }
 
     # Build {pipeline_id: {model_id, display_name, is_local}} from each pipeline's inference step
@@ -924,6 +928,37 @@ def ai_pipeline_prompt_text(patient_id: int, pipeline_id: int):
             break
 
     return jsonify(empty)
+
+
+@bp.post('/patient/<int:patient_id>/export-document')
+@login_required
+def export_document(patient_id: int):
+    """A finished document to Best Practice in an .oru message (ADR-225), beside the PIT exports, as the
+    format asked for: pdf, rtf, text or html (ADR-226). Takes the document as shown on screen: html, markdown
+    or text. The patient and the doctor are read here."""
+    from app.services import oru_service
+    from app.services.ai_provenance_service import footer_for_run
+    from app.services import usage_service
+    data = request.get_json(silent=True) or {}
+    try:
+        when = date.fromisoformat(data['date']) if data.get('date') else None
+    except (TypeError, ValueError):
+        return jsonify({'error': 'The date could not be read.'}), 400
+    try:
+        patient = ClinicalService.get_patient_demographics(patient_id)
+    except Exception as exc:      # BPSDB boundary
+        current_app.logger.error('export document: patient unavailable: %s', type(exc).__name__)
+        patient = None
+    if not patient:
+        return jsonify({'error': 'The patient could not be read from Best Practice, so nothing was sent.'}), 502
+    try:
+        oru_service.send_document(patient, str(data.get('title') or ''), current_user, html=str(data.get('html') or ''),
+                                  markdown=str(data.get('markdown') or ''), text=str(data.get('text') or ''),
+                                  formats=(str(data.get('format') or 'pdf'),), when=when, note=footer_for_run(data.get('run_id'), current_user).strip())
+    except oru_service.OruError as exc:
+        return jsonify({'error': str(exc)}), 400
+    usage_service.mark_run_output_used(data.get('run_id'))
+    return jsonify({'ok': True})
 
 
 @bp.post('/patient/<int:patient_id>/ai/export-pit')

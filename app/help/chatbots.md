@@ -3,7 +3,7 @@ title: The chatbots
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-06
+reviewed: 2026-12-13
 related: [ai-drafts, ai-assistant]
 ---
 
@@ -18,7 +18,8 @@ to check against the record.
 
 - Each reply has **Raw**, **Rendered** and **Edit** views; edit before you use it.
 - **Copy**, **Download**, **Print**, **BP →** (file in the patient's record), **SMS** and
-  **Email** (open Comms for this patient).
+  **Email** (open Comms for this patient). **BP →** asks for a title, date and format: rich text to
+  start with, which keeps tables.
 - **💾 Save** keeps a question you ask often; **📋 Insert** puts a saved one back.
 - **New Conversation** starts afresh; earlier conversations can be opened again from the list.
   Conversations aren't kept for ever: the practice sets how long (Application Setup →

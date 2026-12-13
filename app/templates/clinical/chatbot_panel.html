@@ -1,4 +1,5 @@
 {% extends 'clinical/patient_workspace.html' %}
+{% from 'components/bp_format.html' import bp_format_select %}
 
 {% block head %}
 <style>
@@ -187,7 +188,7 @@
       <span class="chat-success-tick">✓</span>
       <button type="button" class="chat-download-btn" onclick="downloadReply({{ m.id }}, this)">Download</button>
       <button type="button" class="chat-print-btn" onclick="printReply(this)" title="Print (rendered)">Print 🖨</button>
-      <button type="button" class="chat-pit-btn" onclick="openPitModal(this)" title="Send to Best Practice PIT">BP →</button>
+      <button type="button" class="chat-pit-btn" onclick="openPitModal(this)" title="File in the patient's Best Practice record">BP →</button>
       <span class="chat-success-tick">✓</span>
       <button type="button" class="chat-sms-btn" onclick="sendSmsReply(this)" title="Send SMS to patient">SMS</button>
       <button type="button" class="chat-email-btn" onclick="sendEmailReply(this)" title="Send email to patient">Email</button>
@@ -250,13 +251,15 @@
 <div id="chat-pit-modal" class="chat-modal" role="dialog" aria-modal="true" aria-labelledby="chat-pit-modal-title"
      onclick="if(event.target===this)closePitModal()">
   <div class="chat-modal-box">
-    <h4 id="chat-pit-modal-title">Send to Best Practice PIT</h4>
+    <h4 id="chat-pit-modal-title">Send to Best Practice</h4>
     <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:0.2rem;">Title</label>
     <input type="text" id="chat-pit-title" class="chat-modal-input" maxlength="200"
            style="margin-bottom:0.6rem;"
            onkeydown="if(event.key==='Enter'){event.preventDefault(); confirmPitExport();}">
     <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:0.2rem;">Date</label>
-    <input type="date" id="chat-pit-date" class="chat-modal-input">
+    <input type="date" id="chat-pit-date" class="chat-modal-input" style="margin-bottom:0.6rem;">
+    <label for="chat-bp-format" style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:0.2rem;">Format</label>
+    {{ bp_format_select('rtf', id='chat-bp-format', cls='chat-modal-input') }}
     <div class="chat-modal-actions">
       <button type="button" class="btn btn-outline" style="font-size:0.78rem;" onclick="closePitModal()">Cancel</button>
       <button type="button" id="chat-pit-modal-confirm" class="btn btn-primary" style="font-size:0.78rem;" onclick="confirmPitExport()">Send</button>
@@ -560,7 +563,7 @@
     const pitBtn = document.createElement('button');
     pitBtn.type = 'button';
     pitBtn.className = 'chat-pit-btn';
-    pitBtn.title = 'Send to Best Practice PIT';
+    pitBtn.title = "File in the patient's Best Practice record";
     pitBtn.textContent = 'BP →';
     pitBtn.onclick = () => openPitModal(pitBtn);
     meta.appendChild(pitBtn);
@@ -1293,6 +1296,7 @@
     const created = turnEl.dataset.created || new Date().toISOString().slice(0, 10);
     document.getElementById('chat-pit-title').value = '[CHATBOT]';
     document.getElementById('chat-pit-date').value = created;
+    document.getElementById('chat-bp-format').value = 'rtf';
     document.getElementById('chat-pit-modal').classList.add('open');
     document.getElementById('chat-pit-title').focus();
   };
@@ -1316,10 +1320,12 @@
     const confirmBtn = document.getElementById('chat-pit-modal-confirm');
     confirmBtn.disabled = true;
 
-    fetch(PIT_URL, {
+    const format = document.getElementById('chat-bp-format').value;
+    fetch(format === 'pit' ? PIT_URL : `/clinical/patient/${PATIENT_ID}/export-document`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-      body: JSON.stringify({ content: text, label }),
+      body: JSON.stringify(format === 'pit' ? { content: text, label }
+                                            : { markdown: text, title: title || '[CHATBOT]', date: dateVal, format }),
     })
     .then(r => r.json())
     .then(d => {

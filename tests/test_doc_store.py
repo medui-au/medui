@@ -48,6 +48,7 @@ def test_queue_priorities_put_an_opened_document_first():
 def test_switches_are_off_unless_set(monkeypatch):
     import importlib
     from app import config
+    before = dict(vars(config))
     for k in ('DOCUMENT_STORE_ENABLED', 'DOCUMENT_PREFILL_ENABLED', 'DOCUMENT_OCR_MAX_PARALLEL'):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr('dotenv.load_dotenv', lambda *a, **k: False)
@@ -60,7 +61,9 @@ def test_switches_are_off_unless_set(monkeypatch):
     c = importlib.reload(config)
     assert c.Config.DOCUMENT_STORE_ENABLED is True and c.Config.DOCUMENT_OCR_MAX_PARALLEL == 2
     monkeypatch.undo()
-    importlib.reload(config)
+    # Put back the same classes: after a reload create_app still holds the old ones, so later tests
+    # would patch the new ones in vain and connect to the app's own database.
+    vars(config).update(before)
 
 
 # ── Database ──────────────────────────────────────────────────────────────────

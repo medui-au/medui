@@ -2,7 +2,7 @@
 title: Application Setup
 area: Administration
 roles: [admin]
-reviewed: 2026-12-11
+reviewed: 2026-12-13
 related: [prompts, my-settings, ai-drafts]
 ---
 
@@ -87,7 +87,7 @@ number here makes Ollama silently cut what it can't fit. MedUI uses it to size d
 
 On a speech-to-text (ASR) model the extra parameters go with every transcription request: as
 query parameters for Deepgram (for example `{"numerals": true}`), as form fields for a Whisper
-server. MedUI sets the model, the language and speaker turns itself.
+server. MedUI sets the model, the language, speaker turns and Deepgram's training opt-out itself.
 
 **Speaker turns** (Deepgram ASR models only): Off, `latest`, `v2` or `v1`. When on, Deepgram
 separates the speakers in each Scribe and Quick Scribe chunk, and the transcript shows
@@ -100,6 +100,12 @@ version; `v2` keeps it fixed.
 A Deepgram provider's **Base URL** chooses where the audio is sent: `https://api.au.deepgram.com`
 keeps it in Deepgram's Australian region; `https://api.deepgram.com`, or blank, is its global
 service.
+
+**Training opt-out.** Every recording MedUI sends to Deepgram carries its opt-out from the Model
+Improvement Program (`mip_opt_out=true`), at either address. Deepgram says it then keeps the
+audio only as long as it takes to process it, and doesn't use it to train its models. This
+can't be switched off. To check it, look in the Deepgram Console under **Usage → Logs**, where each
+request shows `mip_opt_out` as true.
 
 ## Tasks {#tasks}
 
@@ -179,6 +185,10 @@ everyone: users then see it marked *Set by your practice*.
   mounted, not a Windows path such as `\\SERVER\share`. MedUI never creates it: **Save** says
   if it doesn't exist or can't be written to, and sending to BP then fails with that reason
   instead of writing somewhere BP never reads.
+- **Folder for documents (.oru):** where **BP →** writes PDF, rich text, plain text and HTML. Left blank, it uses the PIT folder. Best
+  Practice must look in that folder, and list `oru` among its report file extensions. A file's name has the date and time,
+  the patient's initials, their Best Practice ID and the format, such as `MEDUI_20261213184827_AB_1234_PDF_79100e55.oru`, so you
+  can trace one that didn't arrive.
 
 ## Document store {#document-store}
 

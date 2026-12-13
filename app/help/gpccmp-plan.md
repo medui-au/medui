@@ -2,9 +2,14 @@
 title: GPCCMP plan decisions
 area: Patients
 roles: [doctor]
-reviewed: 2026-12-06
+reviewed: 2026-12-13
 related: [patient-targets, care-plans, practice-protocols]
 ---
+
+> MedUI now writes a GP Chronic Condition Management Plan on one page, from the AI Assistant: see
+> [Decisions pages](help:decisions.overview). The pages described here are out of the menus. An administrator can bring
+> the older pages back by setting `GRID_CARE_PLANS_ENABLED=true` in MedUI's environment file. Where AI
+> is switched off they stay in the menus, because the one-page plan needs AI.
 
 **Patient Data → GPCCMP: Targets & Plan → Continue to plan decisions** is where you record what
 you decided for a GP Chronic Condition Management Plan, before any AI step. Everything on the page

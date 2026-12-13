@@ -2,9 +2,15 @@
 title: Care plans
 area: Patients
 roles: [doctor, admin]
-reviewed: 2026-12-06
+reviewed: 2026-12-13
 related: [patient-record, ai-drafts]
 ---
+
+> MedUI now writes a GP Chronic Condition Management Plan on one page, from the AI Assistant: see
+> [Decisions pages](help:decisions.overview). The grid care plan described here is out of the menus. A patient who already has
+> one shows **Patient Data → Earlier Care Plans**, to read, print or finish it. An administrator can bring
+> the older pages back by setting `GRID_CARE_PLANS_ENABLED=true` in MedUI's environment file. Where AI
+> is switched off they stay in the menus, because the one-page plan needs AI.
 
 The care plan builder helps you write and file a GP chronic condition management plan. You
 choose every issue, recipe, variant and target; MedUI fills in facts from Best Practice and keeps
@@ -49,8 +55,8 @@ a time; **Continue draft** returns to it.
 - **Copy**, **Email** and **BP →** (on the draft and on the filed plan): **Copy** puts the plan on
   the clipboard, formatted for Word or an email and as plain text elsewhere. **Email** opens Comms
   for this patient with the plan filled in, one section per issue; you send it there, and Comms
-  keeps the record. **BP →** sends the plan straight to the patient's Best Practice record as a PIT
-  file, without leaving the page: a brief green tick shows it was sent. The copy filed in Best
+  keeps the record. **BP →** sends the plan straight to the patient's Best Practice record in the
+  format beside it (PDF to start with), one section per issue, without leaving the page: a brief green tick shows it was sent. The copy filed in Best
   Practice is the lasting one, so send the version you're happy with, then file the plan here
   unchanged. Blank lines in the medical history and in the grid are left out of the printed and
   sent plan, so it takes fewer pages; the draft keeps them.
@@ -82,17 +88,5 @@ practice's approved ones.
   information is involved. The reply
   fills the form for you to check; models can misquote or invent sources, so open each source
   before approving. Versions written with AI help are marked.
-- **Record tokens** are filled from the patient's record as recorded: `bp` (the latest reading,
-  systolic and diastolic together), `weight`, `height`, `bmi` (from the latest weight and height),
-  `weight_excess` (kg above the weight for BMI 25, or below BMI 20; it and `bmi` are left out
-  for an adult whose latest height was measured before 18), `age`, `sex`, `alcohol` and
-  `smoking` (from social history). Administrators can relabel them, set an age after which a
-  reading is shown as older, or turn one off.
-- **Result tokens** (administrators) name a result and the LOINC codes that match it in Best
-  Practice, with the expected unit and an age after which a value is shown as older. A code used
-  in two tokens is flagged, since one result would fill both. **Pick…** lists
-  every code in the practice's results from the last 5 years, with the names and units laboratories
-  used; type to filter, and **Add** a code. If Expected unit is empty, it takes that code's main unit;
-  change it if needed. Codes reported under a name and unit shared with one
-  already in the token are marked *same name and unit*: they may be the same test, and you decide.
-  A result with no unit recorded isn't treated as a different unit.
+- **Result tokens** are the names a recipe uses for the patient's latest results, such as `{bp.last}`. The
+  page lists them; an administrator sets them up under Admin → Practice Protocols → **Result tokens**.
