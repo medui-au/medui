@@ -48,12 +48,7 @@ def _drafts():
 
 def _flags(patient_id: int) -> dict:
     """The Disease Profile's coded flags; {} if BP can't be read (nothing is then preselected)."""
-    try:
-        profile = ClinicalService.get_disease_profile(patient_id) or {}
-    except Exception as e:  # BPSDB boundary
-        current_app.logger.error('gpccmp disease profile error: %s', type(e).__name__)
-        profile = {}
-    return {k: v for k, v in profile.items() if k in targets.FLAG_LABELS}
+    return targets.coded_flags(patient_id)
 
 
 @bp.get('/patient/<int:patient_id>/targets')
@@ -65,8 +60,8 @@ def patient_targets(patient_id: int):
     from app.services import protocol_service as protocols
     latest = targets.latest_values(patient_id, protocols.measures())
     data = targets.build_rows(patient_id, flags, latest)
-    coded = [targets.FLAG_LABELS[f] for f, v in flags.items() if v]
-    return render_template('gpccmp/targets.html', patient=patient, patient_id=patient_id, coded=coded,
+    coded, measured = targets.coded_labels(flags), targets.measured_labels(flags)
+    return render_template('gpccmp/targets.html', patient=patient, patient_id=patient_id, coded=coded, measured=measured,
                            can_set=targets.can_set(current_user), **data)
 
 

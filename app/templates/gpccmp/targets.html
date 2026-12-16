@@ -45,7 +45,7 @@ details.tg-more > summary { cursor:pointer; font-size:0.74rem; color:var(--accen
       individual target. Where the protocol has a rule for a condition coded in the record, that option is preselected
       and the reason is shown; nothing is saved until you press <b>Save targets</b>{% if config.GRID_CARE_PLANS_ENABLED %} (or <b>Save and continue</b>){% endif %}.
       {% else %}This patient's targets, set by their doctor. Only a doctor can change them.{% endif %}
-      {% if coded %}<br>Coded in the record: {{ coded | join(', ') }}.{% endif %}
+      {% if coded %}<br>Coded in the record: {{ coded | join(', ') }}.{% endif %}{% if measured %}<br>From the latest measurements: {{ measured | join(', ') }}.{% endif %}
     </p>
     {% if not version %}
       <div class="tg-row tg-muted">There is no approved practice protocol yet{% if can_set %}: you can still set an individual target for any measure{% endif %}.
@@ -78,7 +78,7 @@ details.tg-more > summary { cursor:pointer; font-size:0.74rem; color:var(--accen
               {% set checked = (cur and cur.option_id == o.id) or (not cur and r.default and r.default.id == o.id) %}
               <div class="tg-opt">
                 <label><input type="radio" name="choice_{{ m.id }}" value="{{ o.id }}" {{ 'checked' if checked }} {{ 'disabled' if cur }}
-                       onchange="tgPick({{ m.id }}, {{ 'true' if o.gp_sets else 'false' }})"> {{ o.label }}</label>
+                       onchange="tgPick({{ m.id }}, {{ 'true' if o.gp_sets else 'false' }})"> {{ r.shown.get(o.id, o.label) }}</label>
                 {% if r.default and r.default.id == o.id %}<span class="tg-why">Preselected · {{ r.why }}</span>{% endif %}
                 {% if o.patient_group %}<div class="tg-bg">For: {{ o.patient_group }}</div>{% endif %}
                 {% if o.rationale or o.citations %}

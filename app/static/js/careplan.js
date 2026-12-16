@@ -315,7 +315,7 @@
       }
       showModal([
         el('h3', {style: 'margin-top:0'}, 'Fetch values'),
-        el('p', {class: 'cp-muted'}, 'The latest result for each token, as the laboratory reported it. Untick any you don\'t want used; ' +
+        el('p', {class: 'cp-muted'}, 'The latest value for each token, as recorded in Best Practice or calculated by MedUI from what is recorded. Untick any you don\'t want used; ' +
           'type a value where Best Practice has none.'),
         el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Result'), el('th', {}, 'Previous'),
                                                          el('th', {}, 'Latest'), el('th', {}, 'Status'))), tbody),

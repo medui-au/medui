@@ -2,15 +2,14 @@
 title: Care plans
 area: Patients
 roles: [doctor, admin]
-reviewed: 2026-12-13
+reviewed: 2026-12-14
 related: [patient-record, ai-drafts]
 ---
 
-> MedUI now writes a GP Chronic Condition Management Plan on one page, from the AI Assistant: see
-> [Decisions pages](help:decisions.overview). The grid care plan described here is out of the menus. A patient who already has
-> one shows **Patient Data → Earlier Care Plans**, to read, print or finish it. An administrator can bring
-> the older pages back by setting `GRID_CARE_PLANS_ENABLED=true` in MedUI's environment file. Where AI
-> is switched off they stay in the menus, because the one-page plan needs AI.
+> This is the grid care plan: **Patient Data → Care Plan (Grid)**, with a patient open. Where AI is on, MedUI also writes a
+> GP Chronic Condition Management Plan on one page, from the AI Assistant: see [Decisions pages](help:decisions.overview). Use
+> whichever suits the patient. Where AI is on, the older multi-page GPCCMP is out of the menus; an administrator can bring it
+> back by setting `GRID_CARE_PLANS_ENABLED=true` in MedUI's environment file.
 
 The care plan builder helps you write and file a GP chronic condition management plan. You
 choose every issue, recipe, variant and target; MedUI fills in facts from Best Practice and keeps
@@ -19,7 +18,7 @@ a target has been met.
 
 ## A patient's care plan {#patient}
 
-Open **Care Plan** from **Patient Data** in the top menu (with a patient open). The page shows the current filed plan and
+Open **Care Plan (Grid)** from **Patient Data** in the top menu (with a patient open). The page shows the current filed plan and
 every earlier one. **New plan** starts a draft; when the patient already has a plan, the draft
 starts as a copy of it, so you update rather than retype. Only one draft per patient is open at
 a time; **Continue draft** returns to it.
@@ -43,7 +42,8 @@ a time; **Continue draft** returns to it.
 - **Fetch values…** reads the latest result for every token from Best Practice and lists them for
   you to confirm, with the previous plan's value and any warning (no result, older than the set
   age, a different unit). Untick a value you don't want, or type one Best Practice doesn't have.
-  Values are as the laboratory reported them; nothing is converted.
+  Values are as recorded in Best Practice, except those MedUI calculates (BMI, weight above or below range, weight at BMI 25, FIB-4);
+  nothing is converted.
 - **Save as recipe** keeps a row you wrote for reuse: it goes to your recipes as a draft, with
   tokens rather than this patient's values. Check the text has nothing about the patient in it.
 - **Dictation:** the 🎤 at the top of the draft dictates into whichever box you last clicked in,
@@ -62,6 +62,7 @@ a time; **Continue draft** returns to it.
   sent plan, so it takes fewer pages; the draft keeps them.
 - The draft saves itself every few seconds; if it was saved from another window you're asked to
   reload. **Check** lists anything a row is missing and results with no value.
+- **Print preview** and **File plan…** are in the bar at the top of the draft and again below its last row.
 - **File plan…** freezes the plan as it is, with the values shown, and keeps an exact copy. A filed
   plan can't be edited: start a new plan to update it, or **Void** it with a reason. **Print**
   opens the filed copy.

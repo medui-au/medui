@@ -112,6 +112,8 @@
                    cursor:pointer; color:var(--text-primary); white-space:nowrap; }
 .aip-btn:hover   { background:var(--bg-primary); border-color:var(--accent); }
 .aip-btn.active  { background:var(--accent-light); border-color:var(--accent); color:var(--accent); }
+.aip-btn-group   { display:inline-flex; align-items:center; gap:0.15rem; padding:0.12rem;
+                   border:1px solid var(--text-secondary); border-radius:var(--radius-sm); }
 .aip-badge       { font-size:0.62rem; padding:0.05rem 0.3rem; border-radius:0.2rem; font-weight:700;
                    color:#fff; display:inline-block; }
 .aip-badge-local { background:var(--success); }
@@ -359,8 +361,10 @@
                 <span id="aip-copy-tick" style="display:none; color:var(--success); font-size:0.82rem; font-weight:700;">✓</span>
                 <button type="button" id="aip-tidy-btn" class="aip-btn" onclick="tidyOutput()" title="Tidy spacing and line breaks (no AI)">Tidy Up</button>
                 <span style="width:1px; background:var(--border-color); align-self:stretch; margin:0 0.1rem;"></span>
-                <button type="button" class="aip-btn" onclick="sendToBp(this)" title="Send to Best Practice in the format beside this button">BP →</button>
-                {{ bp_format_select('rtf', id='aip-bp-format', cls='aip-btn') }}
+                <span class="aip-btn-group" role="group" aria-label="Send to Best Practice">
+                    <button type="button" class="aip-btn" onclick="sendToBp(this)" title="Send to Best Practice in the format beside this button">BP →</button>
+                    {{ bp_format_select('rtf', id='aip-bp-format', cls='aip-btn') }}
+                </span>
                 <span id="aip-pit-tick" style="display:none; color:var(--success); font-size:0.82rem; font-weight:700;">✓</span>
                 <button type="button" class="aip-btn" onclick="sendSms()" title="Send SMS to patient">SMS</button>
                 <button type="button" class="aip-btn" onclick="sendEmail()" title="Send email to patient">Email</button>

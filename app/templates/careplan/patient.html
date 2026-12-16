@@ -10,7 +10,7 @@
       {% if draft %}
         <a class="btn btn-primary btn-sm" href="{{ url_for('careplan.edit', plan_id=draft.id) }}">Continue draft</a>
         <span class="cp-muted">started by {{ draft.author.display_name or draft.author.username }}, saved {{ draft.draft_saved_at | localdt }}</span>
-      {% elif config.GRID_CARE_PLANS_ENABLED %}
+      {% else %}
         <form method="post" action="{{ url_for('careplan.start', patient_id=patient.patient_id) }}" style="margin:0;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-primary btn-sm">{{ 'New plan from the current one' if current else 'New plan' }}</button>
@@ -18,7 +18,7 @@
       {% endif %}
     </div>
 
-    {% if not config.GRID_CARE_PLANS_ENABLED %}<p class="cp-muted">Earlier plans, kept to read and print. New plans are written from the AI Assistant.</p>{% endif %}
+    {% if not config.GRID_CARE_PLANS_ENABLED %}<p class="cp-muted">This is the grid care plan. The one-page GP Chronic Condition Management Plan is written from the AI Assistant.</p>{% endif %}
     {% if current %}
     <div class="card" style="padding:0.75rem;">
       <div class="cp-head" style="margin-bottom:0.4rem;">

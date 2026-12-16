@@ -331,7 +331,6 @@ def _register_context_processors(app: Flask) -> None:
             'help':                  _help_button,
             'criterion_review_enabled': _criterion_review_enabled,
             'privacy_review_enabled': _privacy_review_enabled,
-            'has_grid_care_plans': _has_grid_care_plans,
             'bp_login_warning':      _bp_login_warning,
         }
 
@@ -349,11 +348,6 @@ def _register_context_processors(app: Flask) -> None:
         # Admin → Privacy Review, switched in Setup → Maintenance (ADR-120).
         from .services import privacy_review_service
         return privacy_review_service.enabled()
-
-    def _has_grid_care_plans(patient_id) -> bool:
-        # Keeps a patient's existing grid plans reachable while new ones are off (ADR-224).
-        from .services import careplan_service
-        return careplan_service.has_plans(patient_id)
 
     def _criterion_review_enabled() -> bool:
         # Doctor Data → Criterion Review, switched in Setup → General → Patient Record (ADR-109).

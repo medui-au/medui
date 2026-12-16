@@ -250,9 +250,10 @@ targets, what was agreed) and affirms it; the AI words only what the doctor type
 rest. Doctors can read the protocol and the guidelines from their targets pages, and each can keep their
 own usual targets under **User Data → My Default Targets**.
 
-The earlier grid care plan and multi-page GPCCMP stay in the menus where AI is off. Where AI is on they are
-hidden; `GRID_CARE_PLANS_ENABLED=true` in `.env` brings them back. A patient's earlier plans can always be
-opened. In-app help: Decisions pages, Practice protocols, Patient targets.
+The grid care plan is a second way to write a plan, and doesn't need AI: **Patient Data → Care Plan (Grid)**,
+with its recipes under **Doctor Data → Care Plan Recipes**. The older multi-page GPCCMP stays in the menus
+where AI is off. Where AI is on it is hidden; `GRID_CARE_PLANS_ENABLED=true` in `.env` brings it back.
+In-app help: Care plans, Decisions pages, Practice protocols, Patient targets.
 
 ### 8. AI guardrails (Application Setup → AI scope)
 

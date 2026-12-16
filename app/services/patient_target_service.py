@@ -22,6 +22,7 @@ FLAG_LABELS = {
     'isHypercholesterolaemia': 'hypercholesterolaemia', 'isCardiomyopathy': 'cardiomyopathy',
     'isCovid19': 'COVID-19', 'isPacemaker': 'pacemaker', 'isCKDRecorded': 'CKD',
     'isFH': 'familial hypercholesterolaemia', 'isRevascularisation': 'revascularisation',
+    **protocols.MEASURED_FLAGS,
 }
 
 SET_LEVEL = 5      # doctors set and change targets
@@ -66,7 +67,7 @@ def why_text(option, flags: dict, version) -> str:
     found = protocols.matching_flags(rule, flags)
     vtag = f'Practice protocol v{version.version}' if version else 'Practice protocol'
     if found:
-        return f'{vtag}: {", ".join(FLAG_LABELS.get(f, f) for f in found)} coded'
+        return f'{vtag}: {protocols.flag_words(found, FLAG_LABELS)}'
     if rule.get('always'):
         return f'{vtag}: the default for everyone else'
     return vtag
@@ -97,6 +98,7 @@ def build_rows(patient_id: int, flags: dict, latest: dict | None = None) -> dict
     hist = history(patient_id)
     latest = latest or {}
     rows, addable = [], []
+    figs = figures(patient_id, [o for opts in by_measure.values() for o in opts])
     for m in protocols.measures():
         options = by_measure.get(m.id, [])
         default = protocols.default_option(options, flags) if m.scope == MeasureScope.protocol else None
@@ -106,9 +108,122 @@ def build_rows(patient_id: int, flags: dict, latest: dict | None = None) -> dict
             'why': why_text(default, flags, version), 'current': current.get(m.id),
             'history': hist.get(m.id, [])[1:] if current.get(m.id) else hist.get(m.id, []),
             'latest': latest.get(m.token_key) if m.token_key else None,
+            'shown': {o.id: protocols.shown(o.label, figs) for o in options},
         }
         (rows if (default or row['current']) else addable).append(row)
     return {'version': version, 'rows': rows, 'addable': addable}
+
+
+def coded_flags(patient_id: int) -> dict:
+    """The Disease Profile's coded flags, plus the measured ones (ADR-236); {} for what BP can't
+    give (nothing is then preselected on its account)."""
+    from app.services.clinical_service import ClinicalService
+    try:
+        profile = ClinicalService.get_disease_profile(patient_id) or {}
+    except Exception as e:  # BPSDB boundary
+        current_app.logger.error('patient targets: disease profile error: %s', type(e).__name__)
+        profile = {}
+    flags = {k: v for k, v in profile.items() if k in FLAG_LABELS and k not in protocols.MEASURED_FLAGS}
+    flags.update(measured_flags(patient_id))
+    return flags
+
+
+def measured_flags(patient_id: int) -> dict:
+    """isBMI25plus from the bmi token, adults only (a weight past the token's age limit doesn't count), isAge70plus
+    from the age token. Arithmetic on recorded values only: neither says anything is good or bad."""
+    from app.services import careplan_service
+    try:
+        vals = {v['key']: v for v in careplan_service.fetch_values(patient_id, ['bmi', 'age'])}
+    except Exception as e:  # BPSDB boundary
+        current_app.logger.warning('patient targets: measurements unavailable: %s', type(e).__name__)
+        return {}
+    out = {}
+    age = _number((vals.get('age') or {}).get('value'))
+    if (vals.get('age') or {}).get('unit') != 'years':
+        age = None                       # months or weeks: a baby
+    if age is not None:
+        out['isAge70plus'] = int(age >= 70)
+    bmi = vals.get('bmi') or {}
+    # The adult cut-off: a child's BMI is read against centiles, so the flag is for 18 and over only.
+    if age is not None and age >= 18 and bmi.get('status') == 'found' and _number(bmi.get('value')) is not None:
+        out['isBMI25plus'] = int(_number(bmi['value']) >= 25)
+    return out
+
+
+def _number(v) -> float | None:
+    try:
+        return float(str(v).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def coded_labels(flags: dict) -> list[str]:
+    """The coded conditions that are set, for "Coded:" lines (measured flags left out)."""
+    return [FLAG_LABELS[f] for f, v in flags.items() if v and f in FLAG_LABELS and f not in protocols.MEASURED_FLAGS]
+
+
+def measured_labels(flags: dict) -> list[str]:
+    return [FLAG_LABELS[f] for f, v in flags.items() if v and f in protocols.MEASURED_FLAGS]
+
+
+def figures(patient_id: int, options) -> dict:
+    """{token: value} for the tokens the options' labels hold (ADR-236); {} if there are none or BP
+    can't be read (the label then shows "[not recorded]" and can't be confirmed)."""
+    keys = sorted({k for o in options for k in protocols.placeholders(o.label)})
+    if not keys:
+        return {}
+    from app.services import careplan_service
+    try:
+        return {v['key']: v['value'] for v in careplan_service.fetch_values(patient_id, keys)
+                if v.get('status') in ('found', 'stale') and v.get('value') not in (None, '')}
+    except Exception as e:  # BPSDB boundary
+        current_app.logger.warning('patient targets: figures unavailable: %s', type(e).__name__)
+        return {}
+
+
+BASIS_WORDS = {
+    TargetBasis.default: 'the practice protocol default, confirmed by the doctor',
+    TargetBasis.option: 'another practice protocol option, chosen by the doctor',
+    TargetBasis.individual: 'set individually for this patient by the doctor',
+    TargetBasis.doctor_default: "the doctor's own default, confirmed by the doctor",
+}
+
+AI_NOTE = ("The targets this patient's doctor has set, from MedUI's patient targets page, one row per "
+           "measure that applies to the patient. A row with a blank Target has not been set or approved "
+           "by a doctor: do not suggest, assume or imply a target for it.")
+
+
+def ai_block(patient_id: int) -> dict:
+    """The 'patient_targets' data block (ADR-234): every measure that applies to this patient, with
+    the target only where a doctor has set or confirmed one. The practice's preselected option is
+    left out until then, and so are the doctor's name and free-text reason."""
+    flags = coded_flags(patient_id)
+    data = build_rows(patient_id, flags, latest_values(patient_id, protocols.measures()))
+    version = data['version']
+    rows = []
+    for r in data['rows']:
+        m, cur, last = r['measure'], r['current'], r['latest'] or {}
+        latest = ''
+        if last.get('value') not in (None, ''):
+            latest = ' '.join(str(x) for x in (last.get('value'), last.get('unit')) if x)
+            if last.get('date'):
+                latest += f" on {last['date']}"
+        rows.append({
+            'Measure': m.label,
+            'Unit': m.unit or '',
+            'Target': cur.value_text if cur else '',
+            'Status': 'set by the doctor' if cur else 'not set yet',
+            'Set on': cur.set_at.strftime('%d %b %Y') if cur and cur.set_at else '',
+            'How it was set': BASIS_WORDS.get(cur.basis, '') if cur else '',
+            'Latest result': latest,
+        })
+    return {
+        'Note': AI_NOTE,
+        'Practice protocol': f'version {version.version}' if version else 'none in force',
+        'Coded conditions': coded_labels(flags),
+        'Measured': measured_labels(flags),
+        'Targets': rows,
+    }
 
 
 def latest_values(patient_id: int, measures: list[ProtocolMeasure]) -> dict:
@@ -155,6 +270,7 @@ def confirm(patient_id: int, user, choices: list[dict], flags: dict, context: st
 
 def _apply(patient_id, user, choices, flags, context, version, by_measure, current) -> list[PatientTarget]:
     new_rows = []
+    figs = figures(patient_id, [o for opts in by_measure.values() for o in opts])
     for c in choices:
         measure = db.session.get(ProtocolMeasure, int(c['measure_id']))
         if measure is None or not measure.active:
@@ -177,7 +293,10 @@ def _apply(patient_id, user, choices, flags, context, version, by_measure, curre
                     raise TargetError(f'{measure.label}: enter the target you are setting.')
                 basis = TargetBasis.individual
             else:
-                value = option.label
+                value = protocols.fill(option.label, figs) if protocols.placeholders(option.label) else option.label
+                if value is None:
+                    raise TargetError(f'{measure.label}: "{option.label}" needs a measurement this patient '
+                                      'has no record of: set an individual target instead.')
                 default = protocols.default_option(by_measure.get(measure.id, []), flags)
                 basis = TargetBasis.default if default is not None and default.id == option.id else TargetBasis.option
         else:

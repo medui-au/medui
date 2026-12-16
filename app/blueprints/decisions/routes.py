@@ -44,7 +44,7 @@ def page(patient_id: int, pipeline_id: int):
     data = pages.build(rec, current_user, flags)
     return render_template('decisions/page.html', patient=patient, patient_id=patient_id, pipeline=pl, rec=rec,
                            page=rec.page.definition, title=rec.page.title, statuses=pages.STATUSES, bases=pages.BASES,
-                           max_own=pages.MAX_OWN, coded=[targets.FLAG_LABELS[f] for f, v in flags.items() if v], **data)
+                           max_own=pages.MAX_OWN, coded=targets.coded_labels(flags), measured=targets.measured_labels(flags), **data)
 
 
 @bp.post('/patient/<int:patient_id>/workflow/<int:pipeline_id>')

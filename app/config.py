@@ -54,9 +54,9 @@ class Config:
     SESSION_COOKIE_SECURE = _bool('SESSION_COOKIE_SECURE')
     PATIENT_API_ENABLED = _bool('PATIENT_API_ENABLED')
     PATIENT_API_KEYS = [v for v in [os.environ.get('PATIENT_API_KEY')] if v]
-    # The grid care plan (upstream ADR-129) and the multi-page GPCCMP that fills it (ADR-171..182), replaced by the
-    # one-page plan (ADR-224). Off: no menu links; a patient's existing grid plans can still be opened.
-    # The one-page plan needs AI, so an installation without AI keeps the grid unless told otherwise.
+    # Menu links to the multi-page GPCCMP (upstream ADR-171..182), replaced by the one-page plan (ADR-224).
+    # The one-page plan needs AI, so an installation without AI keeps them unless told otherwise.
+    # The grid care plan and its recipes (ADR-129) are always in the menus.
     GRID_CARE_PLANS_ENABLED = _bool('GRID_CARE_PLANS_ENABLED', not _bool('AI_ENABLED'))
     # The [EXP] document links: hidden, wiring kept for a future purpose. Set
     # EXP_LINKS_ENABLED=true to show them again; while off, ?auto=exp starts nothing.

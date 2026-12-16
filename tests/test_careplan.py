@@ -106,12 +106,29 @@ def test_record_facts_are_as_recorded_or_arithmetic():
     assert f['weight'] == ('92', 'kg', '2026-08-01') and f['height'] == ('1.75', 'm', '2025-02-01')
     assert f['bmi'] == ('30.0', 'kg/m2', '2026-08-01')
     assert f['weight_excess'] == ('+15', 'kg', '2026-08-01')     # 92 - 25 x 1.75^2
+    assert f['weight_bmi25'] == ('77', 'kg', '2025-02-01')       # 25 x 1.75^2, dated by the height; needs no weight
+    assert svc.facts_from({**DEMO, 'WEIGHTVALUE': None}, [], None, date(2026, 10, 31))['weight_bmi25'][0] == '77'
     assert f['age'] == ('67', 'years', '2026-10-31') and f['sex'] == ('Male', '', None)
     assert f['alcohol'][0] == '10 (over 5 days)' and f['smoking'][0] == 'Ex smoker (2015)'
     light = svc.facts_from({**DEMO, 'WEIGHTVALUE': 55}, [], {'ALCOHOLPERWEEK': 'No Data'}, date(2026, 10, 31))
     assert light['weight_excess'][0] == '-6' and 'bp' not in light and 'alcohol' not in light
     assert svc.facts_from({'GENDER': 'Unknown', 'CLINICAL_AGE': '7m'}, None, None, date(2026, 10, 31)) == \
         {'age': ('7m', '', '2026-10-31')}
+
+
+def test_fib4_is_the_latest_calculated_score_dated_by_its_ast_and_alt():
+    rows = [{'REPORTDATE': '2026-03-02', 'RESULTVALUE': '1.21'}, {'REPORTDATE': '2026-08-20', 'RESULTVALUE': '1.38 '},
+            {'REPORTDATE': '2026-09-01', 'RESULTVALUE': None}]
+    f = svc.facts_from(None, None, None, date(2026, 10, 31), rows)
+    assert f == {'fib4': ('1.38', '', '2026-08-20')} and 'fib4' not in svc.facts_from(None, None, None, date(2026, 10, 31), [])
+    assert svc.fact_value(_token(key='fib4', max_age_days=30), f, date(2026, 10, 31))['status'] == 'stale'
+
+
+def test_fib4_reads_the_pathology_blocks_query_and_only_when_asked(monkeypatch):
+    asked = []
+    monkeypatch.setattr(svc, '_bp_section', lambda pid, q, n=1: asked.append((q, n)) or [{'REPORTDATE': '2026-08-20', 'RESULTVALUE': '1.38'}])
+    assert svc._record_facts(4242, {'fib4'}, date(2026, 10, 31))['fib4'][0] == '1.38'
+    assert asked == [('patient_json_fib4_noid', 2)]
 
 
 def test_fact_value_marks_old_dated_facts_only():
@@ -423,8 +440,8 @@ def test_the_contact_query_puts_the_emergency_contact_first():
 
 
 @needs_db
-def test_the_grid_plan_is_out_of_the_menus_but_earlier_plans_open(ctx, monkeypatch):
-    """ADR-224: off by default; a patient who has a grid plan keeps a link to it."""
+def test_the_grid_plan_is_in_the_menu_and_the_older_pages_are_not(ctx, monkeypatch):
+    """ADR-224: the grid plan is always in the menu (2026-12-14); so are its recipes; the multi-page GPCCMP is off by default."""
     ctx.app.config['GRID_CARE_PLANS_ENABLED'] = False      # as where AI is on
     from app.services.clinical_service import ClinicalService
     patient = {'patient_id': 4242, 'FIRSTNAME': 'Ann', 'SURNAME': 'Example', 'DOB': '1950-01-01', 'CLINICAL_AGE': '76y', 'GENDER': 'Female'}
@@ -435,12 +452,16 @@ def test_the_grid_plan_is_out_of_the_menus_but_earlier_plans_open(ctx, monkeypat
         s['_fresh'] = True
     get = lambda pid=4242: client.get(f'/careplan/patient/{pid}').get_data(as_text=True)      # noqa: E731
     body = get()
-    assert 'Earlier Care Plans' not in body and 'Care Plan Recipes' not in body and 'Patient Targets' in body and 'New plan</button>' not in body
+    assert 'Care Plan (Grid)' in body and 'Care Plan Recipes' in body and 'Patient Targets' in body and 'Targets &amp; Plan' not in body and 'New plan</button>' in body
+    assert client.get('/careplan/recipes').status_code == 200
     plan = svc.start_draft(4242, ctx.doc)
     body = get()
-    assert 'Earlier Care Plans' in body and 'Continue draft' in body
-    assert 'Earlier Care Plans' not in get(4243)                       # another patient, without one
+    assert 'Continue draft' in body and 'New plan</button>' not in body
     assert client.get(f'/careplan/plan/{plan.id}/edit').status_code == 200
+    draft_page = client.get(f'/careplan/plan/{plan.id}/edit').get_data(as_text=True)
+    assert draft_page.count('>Print preview</button>') == 2 and draft_page.count('>File plan…</button>') == 2     # top bar and below the rows
+    started = client.post('/careplan/patient/4243/start')              # the button, with the setting off
+    assert started.status_code == 302 and client.get(started.location).status_code == 200
     monkeypatch.setitem(ctx.app.config, 'GRID_CARE_PLANS_ENABLED', True)
-    body = get(4243)
+    body = get(4244)
     assert 'New plan</button>' in body and 'Care Plan Recipes' in body and 'Targets &amp; Plan' in body

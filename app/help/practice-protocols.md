@@ -2,7 +2,7 @@
 title: Practice protocols
 area: Administration
 roles: [admin]
-reviewed: 2026-12-13
+reviewed: 2026-12-15
 related: [care-plans, patient-record, patient-targets]
 ---
 
@@ -23,7 +23,8 @@ draft, approve it, or edit the guideline library.
   on), each with its options. An option has its label, the patient group it suits, the wording a
   plan uses, why the practice chose it, the guidelines it cites (section and a short quote), and
   its **preselect rule**. Measures marked *Individual patients only* (such as uACR, urate and
-  waist) aren't part of the GPCCMP protocol: a GP sets them for one patient.
+  waist) aren't part of the GPCCMP protocol: a GP sets them for one patient, and none of their
+  options is preselected. **Edit measure → Part of** moves a measure into the protocol or out of it.
 - **Condition modules**: the practice's wording for each condition (goals, measures, monitoring,
   standard services, patient information, safety-netting and "For the GP" reference text). No
   targets here, and no named medicines or doses in patient text.
@@ -50,9 +51,10 @@ Tokens aren't part of a protocol version: a change applies at once. Only an admi
 
 - **Record tokens** are filled from the patient's record as recorded: `bp` (the latest reading,
   systolic and diastolic together), `weight`, `height`, `bmi` (from the latest weight and height),
-  `weight_excess` (kg above the weight for BMI 25, or below BMI 20; it and `bmi` are left out
-  for an adult whose latest height was measured before 18), `age`, `sex`, `alcohol` and
-  `smoking` (from social history). Administrators can relabel them, set an age after which a
+  `weight_excess` (kg above the weight for BMI 25, or below BMI 20), `weight_bmi25` (the weight that gives
+  a BMI of 25 at the latest height, in whole kg, dated by that height; these and `bmi` are left out for an adult whose latest height was measured before 18), `age`, `sex`, `alcohol` and
+  `smoking` (from social history). `fib4` is the latest FIB-4, calculated by MedUI from age, AST, ALT and platelets as in
+  the Pathology data block; its date is the day of the AST and ALT. It isn't a laboratory result, and MedUI shows no cut-off. Administrators can relabel them, set an age after which a
   reading is shown as older, or turn one off.
 - **Result tokens** (administrators) name a result and the LOINC codes that match it in Best
   Practice, with the expected unit and an age after which a value is shown as older. A code used
@@ -72,6 +74,19 @@ conditions (for example `isDiabetes`, `isIHD`, `isCVA`, `isVasculopathy`, `isRev
 - `{"any": ["isIHD", "isCVA"]}`: at least one is coded;
 - `{"all": [...]}`: all are coded; `{"none": [...]}`: none is coded (parts combine);
 - `{"always": true}`: the fallback for everyone else.
+
+Two flags come from the latest measurements, not coded conditions: `isBMI25plus` (BMI 25 or over,
+from the latest weight and adult height, for people 18 and over only; a weight older than the BMI
+token allows doesn't count)
+and `isAge70plus`. For example, `{"all": ["isBMI25plus"], "none": ["isAge70plus"]}` preselects an
+option for people with a BMI of 25 or over who are under 70. With no weight or height recorded,
+the option isn't preselected.
+
+An option's label can hold a result token in braces, such as
+`{weight_bmi25} kg or less (the weight at a BMI of 25)`. The GP sees the patient's own figure,
+and when they confirm it MedUI stores the label with the figure filled in, so the target stays as
+agreed even if the height is later changed. If the patient has no value for the token, the GP
+sets an individual target instead.
 
 Options are tried in order of priority (lowest number first); the first whose rule matches is
 preselected. An option with no rule is never preselected: the GP chooses it. Which Best Practice

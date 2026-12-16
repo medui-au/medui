@@ -12,6 +12,7 @@ Rules are small JSON objects over the Disease Profile flags (condition_codes.FLA
   {"always": true} always (a fallback default)
 Parts combine with AND. An empty or missing rule never matches.
 """
+import re
 from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
@@ -23,6 +24,44 @@ from app.models.protocol import (MeasureScope, ProtocolMeasure, ProtocolModule, 
 from app.services.condition_codes import FLAGS
 
 RULE_KEYS = ('any', 'all', 'none', 'always')
+
+# Flags MedUI works out from measurements rather than coded conditions (ADR-236). Rules use them
+# like the coded flags. A measurement that isn't recorded, or a weight past its token's age limit,
+# leaves the flag off: nothing is then preselected on its account.
+MEASURED_FLAGS = {
+    'isBMI25plus': 'BMI 25 or over',          # latest weight and adult height, as the bmi token; 18 and over
+    'isAge70plus': 'aged 70 or over',
+}
+
+# A target label may hold a result token in braces, e.g. "{weight_bmi25} kg or less" (ADR-236):
+# MedUI fills in the patient's value when the GP confirms it, and stores the filled-in text.
+PLACEHOLDER = re.compile(r'\{([a-z0-9_]+)\}')
+
+
+def placeholders(text) -> list[str]:
+    return PLACEHOLDER.findall(text or '')
+
+
+def fill(text: str, values: dict) -> str | None:
+    """The label with each {token} replaced by the patient's value; None if one has no value."""
+    missing = [k for k in placeholders(text) if values.get(k) in (None, '')]
+    if missing:
+        return None
+    return PLACEHOLDER.sub(lambda m: str(values[m.group(1)]), text or '')
+
+
+def shown(text: str, values: dict) -> str:
+    """The label as a GP sees it for this patient: filled in, or "[not recorded]" where a value is missing."""
+    return PLACEHOLDER.sub(lambda m: str(values.get(m.group(1)) or '[not recorded]'), text or '')
+
+
+def label_fits(label: str, value_text: str) -> bool:
+    """Is a stored target this label, filled in for some patient? (Plain labels: the same text.)"""
+    if not placeholders(label):
+        return label == value_text
+    pattern = ''.join(r'.+?' if i % 2 else re.escape(part)
+                      for i, part in enumerate(PLACEHOLDER.split(label)))
+    return re.fullmatch(pattern, value_text or '') is not None
 
 
 class ProtocolError(ValueError):
@@ -50,9 +89,9 @@ def validate_rule(rule) -> dict | None:
             continue
         if not isinstance(flags, list) or not all(isinstance(f, str) for f in flags):
             raise ProtocolError(f'"{part}" must be a list of flags.')
-        bad = [f for f in flags if f not in FLAGS]
+        bad = [f for f in flags if f not in FLAGS and f not in MEASURED_FLAGS]
         if bad:
-            raise ProtocolError(f'Unknown flag: {", ".join(bad)}. Known: {", ".join(sorted(FLAGS))}.')
+            raise ProtocolError(f'Unknown flag: {", ".join(bad)}. Known: {", ".join(flag_labels())}.')
     if 'always' in rule and rule['always'] is not True:
         raise ProtocolError('"always" can only be true.')
     return rule
@@ -207,6 +246,7 @@ def update_option(option: ProtocolOption, data: dict) -> ProtocolOption:
             setattr(option, f, _clean(data[f]))
     if not option.label:
         raise ProtocolError('An option needs a label.')
+    check_placeholders(option.label)
     if 'default_rule' in data:
         option.default_rule = validate_rule(data['default_rule'])
     if 'priority' in data:
@@ -218,6 +258,19 @@ def update_option(option: ProtocolOption, data: dict) -> ProtocolOption:
         option.gp_sets = bool(data['gp_sets'])
     db.session.commit()
     return option
+
+
+def check_placeholders(label: str) -> None:
+    """Every {token} in a target label must be a record or result token MedUI can fill in (ADR-236)."""
+    keys = placeholders(label)
+    if not keys:
+        return
+    from app.models.careplan import CareplanResultToken
+    from app.services.careplan_service import FACT_TOKENS
+    known = set(FACT_TOKENS) | {t.key for t in CareplanResultToken.query.filter_by(active=True).all()}
+    bad = [k for k in keys if k not in known]
+    if bad:
+        raise ProtocolError(f'Unknown result token in the label: {", ".join(bad)}. Use a token key, such as {{weight_bmi25}}.')
 
 
 def add_option(version: ProtocolVersion, measure: ProtocolMeasure, data: dict) -> ProtocolOption:
@@ -299,7 +352,8 @@ MEASURE_SOURCES = {
     'ldl':     {'loinc': {'22748-8', '39469-2'}, 'unit': 'mmol/L'},                 # LDL-C, moles/volume
     'hba1c':   {'loinc': {'4548-4', '17856-6', 'AUSLAB^A1C'}, 'unit': '%'},         # patient_hba1c_series.sql
     # Codes the practice's laboratories send (counted from results since 2024, ADR-172).
-    'urate':   {'loinc': {'14933-6'}, 'unit': 'mmol/L'},                            # serum uric acid
+    # 32343-6: one laboratory's uric acid, reported in mmol/L as "Uric Acid (Roche)" (ADR-235).
+    'urate':   {'loinc': {'14933-6', '32343-6'}, 'unit': 'mmol/L'},                 # serum uric acid
     'uacr':    {'loinc': {'32294-1', '14959-1'}, 'unit': 'mg/mmol'},                # urine albumin/creatinine
 }
 
@@ -369,6 +423,12 @@ def update_measure(measure: ProtocolMeasure, data: dict) -> ProtocolMeasure:
         probe = SimpleNamespace(key=measure.key, unit=unit)
         if token_check(probe, token) == LINK_MISMATCH:
             raise ProtocolError(f'The token "{key}" does not measure {label}: its codes or unit don\'t match.')
+    scope = data.get('scope')
+    if scope:
+        try:
+            measure.scope = MeasureScope(scope)        # protocol or individual (ADR-236)
+        except ValueError:
+            raise ProtocolError('Choose "GPCCMP protocol" or "Individual patients only".')
     measure.label, measure.unit, measure.token_key = label, unit, key
     db.session.commit()
     return measure
@@ -425,7 +485,7 @@ def options_by_measure(version: ProtocolVersion | None) -> dict[int, list[Protoc
 
 
 def flag_labels() -> list[str]:
-    return sorted(FLAGS)
+    return sorted(FLAGS) + sorted(MEASURED_FLAGS)
 
 
 def scope_label(scope: MeasureScope) -> str:
@@ -441,15 +501,21 @@ def rule_text(rule) -> str:
         return 'never preselected (the GP chooses it)'
     if rule.get('always'):
         return 'the default for everyone else'
-    name = lambda flags: ', '.join(FLAG_LABELS.get(f, f) for f in flags)
     parts = []
     if rule.get('any'):
-        parts.append(f"any of {name(rule['any'])} coded")
+        parts.append(f"any of {flag_words(rule['any'], FLAG_LABELS)}")
     if rule.get('all'):
-        parts.append(f"all of {name(rule['all'])} coded")
+        parts.append(f"all of {flag_words(rule['all'], FLAG_LABELS)}")
     if rule.get('none'):
-        parts.append(f"none of {name(rule['none'])} coded")
+        parts.append(f"none of {flag_words(rule['none'], FLAG_LABELS)}")
     return '; '.join(parts)
+
+
+def flag_words(flags, labels: dict) -> str:
+    """'IHD, stroke/TIA coded'; measured flags are named without "coded": 'diabetes coded, BMI 25 or over'."""
+    coded = [labels.get(f, f) for f in flags if f not in MEASURED_FLAGS]
+    measured = [labels.get(f, f) for f in flags if f in MEASURED_FLAGS]
+    return ', '.join(([f"{', '.join(coded)} coded"] if coded else []) + measured)
 
 
 def prevention_rule_text(rule) -> str:
@@ -491,7 +557,7 @@ def targets_to_review() -> list[dict]:
         if live and opt and opt.version_id != live.id:
             if now is None:
                 reasons.append(f'the option "{opt.label}" is no longer in protocol v{live.version}')
-            elif now.label != t.value_text:
+            elif not label_fits(now.label, t.value_text):
                 reasons.append(f'protocol v{live.version} now reads "{now.label}"')
         for c in (opt.citations if opt else []):
             if c.guideline.superseded_by_id:

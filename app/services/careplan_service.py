@@ -151,11 +151,6 @@ def active_tokens() -> dict[str, CareplanResultToken]:
     return {t.key: t for t in CareplanResultToken.query.filter_by(active=True).all()}
 
 
-def has_plans(patient_id) -> bool:
-    """Whether the patient has any grid care plan, filed, in draft or earlier."""
-    return Careplan.query.filter_by(patient_id=patient_id).first() is not None
-
-
 def token_lists() -> dict:
     """The result tokens for their set-up tab: those filled from the record, those matched by LOINC code,
     and any code two of them share."""
@@ -248,19 +243,21 @@ def default_header(patient_id: int) -> str:
 
 # Tokens filled from the record rather than a pathology result: key -> (label, unit, dated).
 # Values are as recorded, or arithmetic on recorded values (BMI, weight beside the BMI 20 to 25
-# range); none says whether a value is good or bad.
+# range, FIB-4 from age, AST, ALT and platelets: ADR-168); none says whether a value is good or bad.
 FACT_TOKENS = {
     'bp':            ('Blood pressure', 'mmHg', True),
     'weight':        ('Weight', 'kg', True),
     'height':        ('Height', 'm', True),
     'bmi':           ('BMI', 'kg/m2', True),
     'weight_excess': ('Weight above BMI 25 (+) or below BMI 20 (-)', 'kg', True),
+    'weight_bmi25':  ('Weight at BMI 25', 'kg', True),
     'age':           ('Age', '', False),
     'sex':           ('Sex', '', False),
     'alcohol':       ('Alcohol (standard drinks per week)', '', False),
     'smoking':       ('Smoking status', '', False),
+    'fib4':          ('FIB-4 (calculated by MedUI)', '', True),
 }
-_DEMOGRAPHIC_FACTS = {'weight', 'height', 'bmi', 'weight_excess', 'age', 'sex'}
+_DEMOGRAPHIC_FACTS = {'weight', 'height', 'bmi', 'weight_excess', 'weight_bmi25', 'age', 'sex'}
 
 
 def _num(v) -> float | None:
@@ -276,7 +273,7 @@ def _iso(v) -> str | None:
 
 
 def facts_from(demo: dict | None, bp_rows: list[dict] | None, social: dict | None,
-               today: date) -> dict[str, tuple]:
+               today: date, fib4_rows: list[dict] | None = None) -> dict[str, tuple]:
     """Record facts as {key: (value, unit, iso date or None)}; a key with nothing recorded is left out."""
     demo, social, out = demo or {}, social or {}, {}
     rows = [r for r in (bp_rows or []) if _as_date(r.get('ReportDate')) and r.get('Systolic') and r.get('Diastolic')]
@@ -290,6 +287,8 @@ def facts_from(demo: dict | None, bp_rows: list[dict] | None, social: dict | Non
     if h:
         out['height'] = (f'{h:.2f}', 'm', _iso(demo.get('HEIGHT_DATE')))
     bh = bmi_height(demo)        # not a childhood height for an adult
+    if bh:
+        out['weight_bmi25'] = (f'{25 * bh * bh:.0f}', 'kg', _iso(demo.get('HEIGHT_DATE')))     # whole kg, as weight_excess
     if w and bh:
         h = bh
         out['bmi'] = (f'{w / (h * h):.1f}', 'kg/m2', w_date)
@@ -308,6 +307,11 @@ def facts_from(demo: dict | None, bp_rows: list[dict] | None, social: dict | Non
     smoking = str(social.get('SMOKING') or '').strip()
     if smoking:
         out['smoking'] = (smoking, '', None)
+    # As in the Pathology data block: dated by the AST and ALT it was calculated from.
+    scores = [r for r in (fib4_rows or []) if _as_date(r.get('REPORTDATE')) and _num(r.get('RESULTVALUE')) is not None]
+    if scores:
+        r = max(scores, key=lambda r: _as_date(r['REPORTDATE']))
+        out['fib4'] = (str(r['RESULTVALUE']).strip(), '', _iso(r['REPORTDATE']))
     return out
 
 
@@ -329,7 +333,8 @@ def _record_facts(patient_id: int, keys: set, today: date) -> dict:
     demo = ClinicalService.get_patient_demographics(patient_id) if keys & _DEMOGRAPHIC_FACTS else None
     bp_rows = _bp_section(patient_id, 'patient_charts_bp') if 'bp' in keys else None
     social = ClinicalService.get_social_history(patient_id) if keys & {'alcohol', 'smoking'} else None
-    return facts_from(demo, bp_rows, social, today)
+    fib4 = _bp_section(patient_id, 'patient_json_fib4_noid', 2) if 'fib4' in keys else None
+    return facts_from(demo, bp_rows, social, today, fib4)
 
 
 def fetch_values(patient_id: int, keys: list[str], today: date | None = None) -> list[dict]:

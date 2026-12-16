@@ -33,7 +33,7 @@ def test_care_plan_tokens_keep_weight_and_height_but_drop_bmi():
     from app.services import careplan_service as svc
     f = svc.facts_from({**ADULT, 'HEIGHT_AGE': 15, 'AGE': 40}, [], None, date(2026, 10, 31))
     assert f['weight'][0] == '92' and f['height'][0] == '1.75'
-    assert 'bmi' not in f and 'weight_excess' not in f
+    assert 'bmi' not in f and 'weight_excess' not in f and 'weight_bmi25' not in f
     assert svc.facts_from(ADULT, [], None, date(2026, 10, 31))['bmi'][0] == '30.0'
 
 

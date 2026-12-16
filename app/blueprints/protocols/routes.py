@@ -309,7 +309,7 @@ def citation_delete(citation_id: int):
 def measure_save(measure_id: int):
     m = db.get_or_404(ProtocolMeasure, measure_id)
     try:
-        svc.update_measure(m, {k: request.form.get(k, '') for k in ('label', 'unit', 'token_key')})
+        svc.update_measure(m, {k: request.form.get(k, '') for k in ('label', 'unit', 'token_key', 'scope')})
         flash('Measure saved.', 'success')
     except svc.ProtocolError as e:
         db.session.rollback()

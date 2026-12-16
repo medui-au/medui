@@ -271,8 +271,6 @@ body, html { height: 100%; overflow: hidden; }
                 style="display:none;" title="File the email just sent in the patient's Best Practice record, in the format beside this button">BP →</button>
         {{ bp_format_select('rtf', id='pit-format', cls='comms-btn', style='display:none;') }}
         <button class="comms-btn" onclick="tidyUp()" title="Tidy spacing and line breaks (no AI)">Tidy Up</button>
-        <span class="comms-spacer"></span>
-        <span class="comms-status" id="email-status"></span>
         <button class="dictation-btn"
                 data-dictate-for="email-body"
                 data-dictate-url="{{ url_for('voice.dictate') }}"
@@ -281,6 +279,8 @@ body, html { height: 100%; overflow: hidden; }
                 aria-label="Dictate into message"
                 aria-pressed="false"
                 type="button">🎤</button>
+        <span class="comms-spacer"></span>
+        <span class="comms-status" id="email-status"></span>
         <button class="comms-btn primary" onclick="sendEmail()">Send Email</button>
       </div>
     </div>
@@ -318,8 +318,6 @@ body, html { height: 100%; overflow: hidden; }
       <div class="comms-toolbar">
         <button class="comms-btn" onclick="clearSms()">Clear</button>
         <button class="comms-btn" onclick="copySms()">Copy</button>
-        <span class="comms-spacer"></span>
-        <span class="comms-status" id="sms-status"></span>
         <button class="dictation-btn"
                 data-dictate-for="sms-body"
                 data-dictate-url="{{ url_for('voice.dictate') }}"
@@ -328,6 +326,8 @@ body, html { height: 100%; overflow: hidden; }
                 aria-label="Dictate into message"
                 aria-pressed="false"
                 type="button">🎤</button>
+        <span class="comms-spacer"></span>
+        <span class="comms-status" id="sms-status"></span>
         <button class="comms-btn primary" onclick="sendSms()">Send SMS</button>
       </div>
     </div>

@@ -56,8 +56,8 @@
                 {% if current_user.has_level(3) %}
                 <li><a class="dropdown-item" href="{{ url_for('gpccmp.patient_targets', patient_id=_pid) }}">🎯 {{ 'GPCCMP: Targets &amp; Plan' | safe if config.GRID_CARE_PLANS_ENABLED else 'Patient Targets' }}</a></li>
                 {% endif %}
-                {% if current_user.has_level(5) and (config.GRID_CARE_PLANS_ENABLED or has_grid_care_plans(_pid)) %}
-                <li><a class="dropdown-item" href="{{ url_for('careplan.patient_plan', patient_id=_pid) }}">🗂️ {{ 'Care Plan' if config.GRID_CARE_PLANS_ENABLED else 'Earlier Care Plans' }}</a></li>
+                {% if current_user.has_level(5) %}
+                <li><a class="dropdown-item" href="{{ url_for('careplan.patient_plan', patient_id=_pid) }}">🗂️ Care Plan (Grid)</a></li>
                 {% endif %}
                 {% if config.AI_ENABLED and current_user.can_use_ai %}
                 <li><a class="dropdown-item" href="{{ url_for('chatbot.index', patient_id=_pid) }}">💬 Chat With Records</a></li>
@@ -107,7 +107,7 @@
                 <li><a class="dropdown-item" href="{{ url_for('doctor.sms') }}">SMS Messages</a></li>
 {% if config.AI_ENABLED %}                <li><a class="dropdown-item" href="{{ url_for('doctor.chats') }}">Chats</a></li>{% endif %}
                 <li><a class="dropdown-item" href="{{ url_for('doctor.links') }}">Links</a></li>
-                {% if current_user.has_level(5) and config.GRID_CARE_PLANS_ENABLED %}
+                {% if current_user.has_level(5) %}
                 <li><a class="dropdown-item" href="{{ url_for('careplan.recipes') }}">Care Plan Recipes</a></li>
                 {% endif %}
                 <li><a class="dropdown-item" href="{{ url_for('doctor.quality') }}">Quality</a></li>

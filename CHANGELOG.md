@@ -3,6 +3,29 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.75.0 — public pre-release (December 2026)
+
+**Upgrade from 0.74.0**: `./upgrade.sh`. No database change. Nothing to set, and no target or protocol is changed.
+
+- **The grid care plan is back in the menus, with or without AI:** **Patient Data → Care Plan (Grid)**, for patients
+  it suits better than the one-page plan, and **Doctor Data → Care Plan Recipes**.
+  `GRID_CARE_PLANS_ENABLED` now covers only the older multi-page GPCCMP.
+- **Fixed: the grid plan's button bar** could hide behind the top menu. **Print preview** and **File plan…** are
+  also repeated below the last row.
+- **New result tokens for recipes and the grid plan:** `fib4`, the latest FIB-4 as MedUI calculates it (no
+  cut-off is shown), and `weight_bmi25`, the weight that gives a BMI of 25 at the patient's latest height.
+- **New: a practice target can hold the patient's own figure**, such as `{weight_bmi25} kg or less`. The doctor
+  sees the figure, and it is saved as shown when they confirm it.
+- **New: preselect rules can use two measurements** as well as coded conditions: BMI 25 or over (adults only) and
+  aged 70 or over. The doctor still confirms every target.
+- **New: an administrator can move a measure into the practice protocol or out of it** (Admin → Practice
+  Protocols → Edit measure → Part of), for example to give weight a practice target.
+- **New: a Patient targets data block** for a practice's own AI workflows. It gives the targets a doctor has set, with the
+  latest results; a target nobody has set is blank. No shipped workflow uses it.
+- **The urate measure accepts a second laboratory code** for uric acid (LOINC 32343-6, in mmol/L).
+- **The microphone on Patient Communications** is no longer beside the Send button, and **BP →** and its format list
+  share one border on the AI assistant's Output tab.
+
 ## 0.74.0 — public pre-release (December 2026)
 
 **Upgrade from 0.73.1**: `./upgrade.sh`. It adds three tables and changes no existing record. To use the new

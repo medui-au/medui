@@ -43,6 +43,8 @@ def test_token_check_rules():
     assert ps.token_check(bp, tok('ldl_c', ['22748-8'], 'mmol/L')) == ps.LINK_MISMATCH
     urate = SimpleNamespace(key='urate', unit='mmol/L')
     assert ps.token_check(urate, tok('urate_x', ['14933-6'], 'mmol/L')) == ps.LINK_OK
+    assert ps.token_check(urate, tok('urate', ['14933-6', '32343-6'], 'mmol/L')) == ps.LINK_OK      # ADR-235
+    assert ps.token_check(urate, tok('urate', ['14933-6', '32343-6'], 'mg/dL')) == ps.LINK_MISMATCH
     assert ps.token_check(urate, tok('chol', ['14647-2'], 'mmol/L')) == ps.LINK_MISMATCH    # same unit, wrong test
     assert ps.token_check(urate, tok('weight', [], 'kg')) == ps.LINK_MISMATCH
     glucose = SimpleNamespace(key='home_bgl', unit='mmol/L')                                # no codes defined
@@ -242,3 +244,160 @@ def test_link_status_tells_missing_from_mismatch():
     assert ps.link_status(SimpleNamespace(key='urate', unit='mmol/L', token_key=None), {}) == ps.LINK_NONE
     t = SimpleNamespace(key='urate', loinc_codes=['0000-0'], expected_unit='kg')
     assert ps.link_status(m, {'urate': t}) == ps.LINK_MISMATCH
+
+
+# ── The 'patient_targets' data block (ADR-234) ────────────────────────────────
+
+def test_targets_block_is_registered_and_read_fresh():
+    from app.services import patient_json_service as pj
+    assert 'patient_targets' in pj.BLOCK_META and 'patient_targets' in pj.BLOCK_LABELS
+    assert 'patient_targets' in pj._FRESH_BLOCKS
+
+
+@needs_db
+def test_targets_block_is_blank_until_a_doctor_sets_one(ctx):
+    out = svc.ai_block(PID)
+    rows = {r['Measure']: r for r in out['Targets']}
+    ldl, bp = _measure('ldl'), _measure('bp')
+    assert out['Practice protocol'] == 'version 1'
+    assert set(out['Coded conditions']) == {'diabetes', 'IHD'}
+    assert 'blank Target' in out['Note']
+    # Relevant measures are listed, but nothing is filled in before the doctor confirms it.
+    assert {ldl.label, bp.label} <= set(rows)
+    assert all(r['Target'] == '' and r['Status'] == 'not set yet' for r in rows.values())
+    assert rows[ldl.label]['Latest result'] == '1.9 mmol/L on 2026-10-03'
+    # The practice's preselected wording isn't in the block anywhere.
+    assert _option('ldl_ascvd').label not in str(out)
+    # Measures that don't apply (no preselect, no target) aren't listed.
+    assert _measure('waist').label not in rows
+
+    svc.confirm(PID, ctx.doc, [
+        {'measure_id': ldl.id, 'option_id': _option('ldl_ascvd').id},
+        {'measure_id': _measure('waist').id, 'option_id': None, 'value_text': '< 94 cm', 'reason': 'invented reason'},
+    ], FLAGS)
+    rows = {r['Measure']: r for r in svc.ai_block(PID)['Targets']}
+    assert rows[ldl.label]['Target'] == _option('ldl_ascvd').label
+    assert rows[ldl.label]['Status'] == 'set by the doctor' and rows[ldl.label]['Set on']
+    assert 'protocol default' in rows[ldl.label]['How it was set']
+    assert rows[_measure('waist').label]['Target'] == '< 94 cm'
+    assert 'individually' in rows[_measure('waist').label]['How it was set']
+    assert rows[bp.label]['Target'] == ''                       # still not confirmed
+    assert 'invented reason' not in str(svc.ai_block(PID))       # the free-text reason stays out
+    assert 'Dr A' not in str(svc.ai_block(PID))                  # and so does the doctor's name
+
+
+@needs_db
+def test_targets_block_through_patient_json(ctx):
+    from app.services.patient_json_service import PatientJsonService
+    out = PatientJsonService().get_atomic_block('patient_targets', PID)
+    assert out['Targets'] and out['Note'] == svc.AI_NOTE
+
+
+# ── Weight at BMI 25: measured flags and filled-in labels (ADR-236) ───────────
+
+def test_fill_shown_and_label_fits():
+    from app.services import protocol_service as ps
+    label = '{weight_bmi25} kg or less (the weight at a BMI of 25)'
+    assert ps.placeholders(label) == ['weight_bmi25']
+    assert ps.fill(label, {'weight_bmi25': '77'}) == '77 kg or less (the weight at a BMI of 25)'
+    assert ps.fill(label, {}) is None
+    assert ps.shown(label, {}) == '[not recorded] kg or less (the weight at a BMI of 25)'
+    assert ps.label_fits(label, '77 kg or less (the weight at a BMI of 25)')
+    assert not ps.label_fits(label, '77 kg or less')
+    assert ps.label_fits('< 1.4 mmol/L', '< 1.4 mmol/L') and not ps.label_fits('< 1.4 mmol/L', '< 1.8 mmol/L')
+
+
+def test_measured_flags_in_rules():
+    from app.services import protocol_service as ps
+    rule = ps.validate_rule({'all': ['isBMI25plus'], 'none': ['isAge70plus']})
+    assert ps.rule_matches(rule, {'isBMI25plus': 1, 'isAge70plus': 0})
+    assert not ps.rule_matches(rule, {'isBMI25plus': 1, 'isAge70plus': 1})
+    assert not ps.rule_matches(rule, {'isBMI25plus': 0})
+    assert not ps.rule_matches(rule, {})                    # no weight or height recorded: not preselected
+    assert ps.rule_text(rule) == 'all of BMI 25 or over; none of aged 70 or over'
+    assert ps.flag_words(['isDiabetes', 'isBMI25plus'], svc.FLAG_LABELS) == 'diabetes coded, BMI 25 or over'
+    with pytest.raises(ps.ProtocolError):
+        ps.validate_rule({'all': ['isBMI30plus']})
+
+
+def _fake_values(values):
+    def fetch(pid, keys, today=None):
+        return [{'key': k, 'value': values[k][0], 'unit': values[k][1], 'status': values[k][2]} if k in values
+                else {'key': k, 'value': None, 'unit': None, 'status': 'not_found'} for k in keys]
+    return fetch
+
+
+BMI25_LABEL = '{weight_bmi25} kg or less (the weight at a BMI of 25)'
+
+
+def _bmi25_protocol(ctx):
+    """Weight in the protocol, with the BMI 25 option preselected for BMI 25 or over, under 70."""
+    from app.services import protocol_service as ps
+    weight = _measure('weight')
+    ps.update_measure(weight, {'label': weight.label, 'unit': weight.unit, 'token_key': '',
+                               'scope': 'protocol'})
+    draft = ps.start_draft(ctx.admin)
+    ps.add_option(draft, weight, {'code': 'weight_bmi25', 'label': BMI25_LABEL, 'priority': 5,
+                                  'default_rule': {'all': ['isBMI25plus'], 'none': ['isAge70plus']}})
+    ps.approve(ctx.admin, date.today() + timedelta(days=365))
+    return weight
+
+
+@needs_db
+def test_bmi25_weight_target_preselected_and_filled_in(ctx, monkeypatch):
+    from app.services import careplan_service
+    weight = _bmi25_protocol(ctx)
+    monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({
+        'bmi': ('29.4', 'kg/m2', 'found'), 'age': ('58', 'years', 'found'), 'weight_bmi25': ('77', 'kg', 'found')}))
+    flags = svc.coded_flags(PID)
+    assert flags['isBMI25plus'] == 1 and flags['isAge70plus'] == 0
+    assert 'BMI 25 or over' in svc.measured_labels(flags) and 'BMI 25 or over' not in svc.coded_labels(flags)
+    row = {r['measure'].key: r for r in svc.build_rows(PID, flags)['rows']}['weight']
+    assert row['default'].code == 'weight_bmi25' and row['why'].endswith('BMI 25 or over')
+    assert row['shown'][row['default'].id] == '77 kg or less (the weight at a BMI of 25)'
+    saved = svc.confirm(PID, ctx.doc, [{'measure_id': weight.id, 'option_id': row['default'].id}], flags)
+    assert saved[0].value_text == '77 kg or less (the weight at a BMI of 25)' and saved[0].basis.value == 'default'
+    from app.services import protocol_service as ps
+    assert ps.targets_to_review() == []                     # a filled-in label is not "worded differently"
+    # The decisions page offers the same filled-in text.
+    from app.services import decision_page_service as pages
+    rows = {r['id']: r for r in pages.target_rows(PID + 1, ctx.doc, flags)}
+    assert rows[weight.id]['shown'] and any('77 kg or less' in c['label'] for c in rows[weight.id]['choices'])
+
+
+@needs_db
+def test_bmi25_not_preselected_at_70_or_without_a_height(ctx, monkeypatch):
+    from app.services import careplan_service
+    weight = _bmi25_protocol(ctx)
+    monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({
+        'bmi': ('29.4', 'kg/m2', 'found'), 'age': ('74', 'years', 'found'), 'weight_bmi25': ('77', 'kg', 'found')}))
+    flags = svc.coded_flags(PID)
+    assert flags['isAge70plus'] == 1
+    assert {r['measure'].key: r for r in svc.build_rows(PID, flags)['rows']}.get('weight') is None
+    # No height: nothing to fill in, so the option can't be confirmed.
+    monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({'age': ('58', 'years', 'found')}))
+    flags = svc.coded_flags(PID)
+    assert 'isBMI25plus' not in flags
+    opt = next(o for o in __import__('app.services.protocol_service', fromlist=['x']).live_version().options
+               if o.code == 'weight_bmi25')
+    with pytest.raises(svc.TargetError, match='no record of'):
+        svc.confirm(PID, ctx.doc, [{'measure_id': weight.id, 'option_id': opt.id}], flags)
+    # A child's BMI isn't read against the adult cut-off.
+    monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({
+        'bmi': ('26.0', 'kg/m2', 'found'), 'age': ('12', 'years', 'found')}))
+    assert 'isBMI25plus' not in svc.coded_flags(PID)
+    # An old weight (past the token's age limit) doesn't count towards BMI 25 or over.
+    monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({
+        'bmi': ('29.4', 'kg/m2', 'stale'), 'age': ('58', 'years', 'found')}))
+    assert 'isBMI25plus' not in svc.coded_flags(PID)
+
+
+@needs_db
+def test_label_tokens_must_be_known(ctx):
+    from app.services import protocol_service as ps
+    draft = ps.start_draft(ctx.admin)
+    with pytest.raises(ps.ProtocolError, match='Unknown result token'):
+        ps.add_option(draft, _measure('weight'), {'code': 'w_bad', 'label': '{weight_bmi27} kg or less'})
+    ps.db.session.rollback()
+    with pytest.raises(ps.ProtocolError):
+        ps.update_measure(_measure('weight'), {'label': 'Weight', 'unit': 'kg', 'token_key': '', 'scope': 'sometimes'})

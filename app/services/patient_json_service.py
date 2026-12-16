@@ -30,7 +30,7 @@ _BUNDLE_TTL = 600  # seconds
 
 # Blocks that depend on the run or can change during a consultation: always read fresh, never
 # from the cache (ADR-224).
-_FRESH_BLOCKS = frozenset({'decisions', 'care_plan_prep'})
+_FRESH_BLOCKS = frozenset({'decisions', 'care_plan_prep', 'patient_targets'})
 
 # Per-report extracted text, keyed by ReportID — no TTL, since a filed inbox
 # report's content never changes after the fact. Bounded implicitly by how
@@ -276,6 +276,7 @@ BLOCK_META: dict[str, dict] = {
     'documents_procedures': {'icon': '🩺', 'label': 'Documents, procedures', 'desc': "Procedures the patient's documents state as done, at any age, grouped by procedure, saying whether from a report of the procedure or a mention; recent booked or recommended ones not yet done (ADR-195)", 'deid': False},
     'decisions': {'icon': '☑️', 'label': 'Decisions page', 'desc': "What the doctor entered and affirmed on this workflow's decisions page (ADR-224). Only for a workflow that starts with a Decisions step", 'deid': False},
     'care_plan_prep': {'icon': '🎯', 'label': 'Care plan preparation', 'desc': 'Whether a care plan decisions page was affirmed for this patient in the 48 hours before the visit, weekends not counted (ADR-224). No targets; left out when there is none', 'deid': False},
+    'patient_targets': {'icon': '🎯', 'label': 'Patient targets', 'desc': "Every target measure that applies to the patient (practice protocol, coded conditions) with the latest result; the target itself only where a doctor has set or confirmed one, otherwise blank (ADR-234)", 'deid': False},
     'filtered_documents': {'icon': '🚫', 'label': 'Filtered Documents', 'desc': 'Documents left out of the document blocks by a document filter (Admin → Mapping Tables → doc_exclusion_signatures)', 'deid': False},
 }
 
@@ -311,6 +312,7 @@ BLOCK_LABELS: dict[str, str] = {
     'filtered_documents': 'Filtered Documents',
     'decisions': 'Decisions page',
     'care_plan_prep': 'Care plan preparation',
+    'patient_targets': 'Patient targets',
 }
 
 # Preset bundle definitions used as fallback when no DataBundle DB record exists.
@@ -381,6 +383,10 @@ class PatientJsonService:
         if block_name == 'care_plan_prep':
             from app.services import decision_page_service
             return decision_page_service.prepared_for_visit(patient_id, (run_meta or {}).get('user_id') or user_id)
+
+        if block_name == 'patient_targets':
+            from app.services import patient_target_service
+            return patient_target_service.ai_block(patient_id)
 
         if block_name == 'scribe':
             return self._get_scribe_transcript(patient_id, user_id=user_id)

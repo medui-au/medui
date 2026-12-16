@@ -28,7 +28,9 @@ LOINC code. A different unit from the expected one is shown, never converted.</p
       {% else %}<td>{{ t.label }}</td>{% endif %}
       <td class="cp-muted">{{ {'bp': 'Latest blood pressure (systolic/diastolic, same reading)', 'weight': 'Latest weight',
            'height': 'Latest height', 'bmi': 'Latest weight and height', 'weight_excess': 'Latest weight and height, beside the weight for BMI 20 to 25',
-           'age': 'Date of birth', 'sex': 'Demographics', 'alcohol': 'Social history', 'smoking': 'Social history'}[t.key] }}</td>
+           'weight_bmi25': 'Latest height: the weight that gives a BMI of 25',
+           'age': 'Date of birth', 'sex': 'Demographics', 'alcohol': 'Social history', 'smoking': 'Social history',
+           'fib4': 'Calculated by MedUI: age, AST and ALT from the same day, nearest platelets within 30 days'}[t.key] }}</td>
       <td>{{ t.expected_unit or '' }}</td>
       {% if current_user.is_admin %}
       <td><input name="max_age_days" value="{{ t.max_age_days or '' }}" size="4"></td>

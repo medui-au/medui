@@ -225,7 +225,7 @@ def _facts(patient_id: int) -> dict:
 
 # ── Targets: practice → doctor → patient ──────────────────────────────────────
 
-def _candidates(options, flags, own, measure_id) -> list[dict]:
+def _candidates(options, flags, own, measure_id, figs=None) -> list[dict]:
     """The targets the coded conditions lead to, with the doctor's own default in place of the
     practice's where there is one. More than one means the doctor chooses: MedUI doesn't pick."""
     matched = [o for o in options if protocols.rule_matches(o.default_rule, flags)]
@@ -233,12 +233,12 @@ def _candidates(options, flags, own, measure_id) -> list[dict]:
     out, seen = [], set()
     for o in sorted(specific or matched, key=lambda o: (o.priority, o.id or 0)):
         mine = own.get((measure_id, o.code))
-        value = mine.value_text if mine else o.label
+        value = mine.value_text if mine else protocols.shown(o.label, figs or {})
         if value.strip().lower() in seen:
             continue
         seen.add(value.strip().lower())
         out.append({'choice': f'd{mine.id}' if mine else f'o{o.id}', 'value': value, 'option': o, 'own': mine,
-                    'why': [targets.FLAG_LABELS.get(f, f) for f in protocols.matching_flags(o.default_rule, flags)]})
+                    'why': protocols.matching_flags(o.default_rule, flags)})
     return out
 
 
@@ -249,11 +249,12 @@ def target_rows(patient_id: int, user, flags: dict) -> list[dict]:
     by_measure = protocols.options_by_measure(version)
     current = targets.current_targets(patient_id)
     own = doctor_target_service.current(user.id)
+    figs = targets.figures(patient_id, [o for opts in by_measure.values() for o in opts])
     rows = []
     for m in protocols.measures():
         options = by_measure.get(m.id, [])
         cur = current.get(m.id)
-        cands = _candidates(options, flags, own, m.id) if m.scope == MeasureScope.protocol else []
+        cands = _candidates(options, flags, own, m.id, figs) if m.scope == MeasureScope.protocol else []
         choices = []
         if cur:
             choices.append({'choice': 'cur', 'label': f'{cur.value_text} (current)', 'needs_value': False})
@@ -262,7 +263,7 @@ def target_rows(patient_id: int, user, flags: dict) -> list[dict]:
         for o in targets.one_per_label(options, cands[0]['option'] if cands else None, cur):
             if cur and cur.option_id == o.id:
                 continue
-            choices.append({'choice': f'o{o.id}', 'label': o.label + (' (practice)' if not o.gp_sets else ''),
+            choices.append({'choice': f'o{o.id}', 'label': protocols.shown(o.label, figs) + (' (practice)' if not o.gp_sets else ''),
                             'needs_value': o.gp_sets})
         choices.append({'choice': 'ind', 'label': "This patient's own target…", 'needs_value': True})
         if not cur:
@@ -278,7 +279,7 @@ def target_rows(patient_id: int, user, flags: dict) -> list[dict]:
                 if cur.set_by_id == user.id:
                     values = [c['value'] for c in cands]
                 elif cur.basis == TargetBasis.default:
-                    values = [c['option'].label for c in cands]
+                    values = [protocols.shown(c['option'].label, figs) for c in cands]
             if values and cur.value_text not in values:
                 flag = 'The default is now: ' + ' or '.join(values)
         elif len(cands) == 1:
@@ -287,9 +288,9 @@ def target_rows(patient_id: int, user, flags: dict) -> list[dict]:
         elif cands:
             default = ''                     # two targets apply: the doctor chooses
             flag = 'More than one target applies: choose one'
-        why = sorted({w for c in cands for w in c['why']})
+        why = protocols.flag_words(sorted({w for c in cands for w in c['why']}), targets.FLAG_LABELS)
         rows.append({'id': m.id, 'label': m.label, 'unit': m.unit or '', 'current': cur, 'choices': choices,
-                     'default': default, 'layer': layer, 'flag': flag, 'why': ', '.join(why), 'new': not cur,
+                     'default': default, 'layer': layer, 'flag': flag, 'why': why, 'new': not cur,
                      'shown': bool(cur or cands)})
     return rows
 

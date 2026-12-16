@@ -2,7 +2,7 @@
 title: Patient targets
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-12-13
+reviewed: 2026-12-15
 related: [decisions, practice-protocols, care-plans, patient-record]
 ---
 
@@ -19,7 +19,9 @@ from Best Practice beside it for reference. A doctor presses **Change** to choos
 Where a measure has no target yet, the options come from the practice protocol (Admin →
 Practice Protocols). If the protocol has a rule for a condition **coded** in the patient's record,
 that option is **preselected** and the reason is shown, for example *Practice protocol v1: IHD
-coded*. You can:
+coded*. A rule can also use the latest measurements (BMI 25 or over, aged 70 or over), shown
+under *From the latest measurements*. Where a target holds a figure worked out for this patient,
+such as the weight at a BMI of 25, you see the patient's own figure, and it is saved as shown. You can:
 
 - keep the preselected option;
 - choose another option;

@@ -80,6 +80,11 @@ only where this protocol's rule matches a condition coded in the patient's recor
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="v" value="{{ version.id }}">
         <label>Label</label><input class="form-control" name="label" value="{{ m.label }}">
         <label>Unit</label><input class="form-control" name="unit" value="{{ m.unit or '' }}" style="max-width:10rem;">
+        <label>Part of</label>
+        <select class="form-control" name="scope" style="max-width:18rem;">
+          <option value="protocol" {{ 'selected' if m.scope.value == 'protocol' }}>GPCCMP protocol (options can be preselected)</option>
+          <option value="individual" {{ 'selected' if m.scope.value == 'individual' }}>Individual patients only (never preselected)</option>
+        </select>
         <label>Result token</label>
         <select class="form-control" name="token_key" style="max-width:28rem;"><option value="">(none)</option>{% for t, st in token_choices[m.id] %}<option value="{{ t.key }}" {{ 'selected' if t.key == m.token_key }}>{{ t.key }}: {{ t.label }}{% if t.loinc_codes %} · {{ t.loinc_codes | join(', ') }}{% endif %}{% if t.expected_unit %} · {{ t.expected_unit }}{% endif %}{% if st == 'unchecked' %} · codes not checked{% endif %}</option>{% endfor %}</select>
         <div class="full pp-muted">Only tokens that measure this are offered: blood pressure, alcohol and weight take their own record value; LDL-C, HbA1c,
@@ -113,7 +118,7 @@ only where this protocol's rule matches a condition coded in the patient's recor
           <label>Preselect rule (JSON)</label><input class="form-control pp-mono" name="default_rule" value="{{ (o.default_rule | tojson | forceescape) if o.default_rule else '' }}" placeholder='{"any": ["isIHD", "isCVA"]}'>
           <label>Priority</label><input class="form-control" name="priority" value="{{ o.priority }}" style="max-width:6rem;">
           <label>GP sets</label><label style="padding-top:0;"><input type="checkbox" name="gp_sets" {{ 'checked' if o.gp_sets }}> the target is left for the GP to set</label>
-          <div class="full pp-muted">Flags you can use: {{ flags | join(', ') }}. Rule parts: "any", "all", "none" (lists of flags), or {"always": true}. Lower priority numbers are tried first.</div>
+          <div class="full pp-muted">Flags you can use: {{ flags | join(', ') }}. isBMI25plus and isAge70plus come from the latest weight, height and age, not coded conditions. Rule parts: "any", "all", "none" (lists of flags), or {"always": true}. Lower priority numbers are tried first. A label can hold a result token in braces, such as {weight_bmi25}: the patient's value is filled in when the GP confirms it.</div>
           <div class="full"><button class="btn btn-primary btn-sm">Save option</button></div>
         </form>
         <form method="post" action="{{ url_for('protocols.citation_add', option_id=o.id) }}" class="pp-form">
