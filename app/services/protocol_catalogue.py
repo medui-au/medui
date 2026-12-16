@@ -26,6 +26,20 @@ MEASURES = [
     ('weight', 'Weight', 'kg', 'weight', 'individual', 140),
 ]
 
+# Laboratory result tokens a new installation starts with: key, label, LOINC codes, unit. The measures above link
+# to ldl_c, hba1c_ngsp, uacr and urate by key. Codes are those seen in Australian laboratories' results in Best
+# Practice, with these units; another laboratory may send others, which an administrator adds with Pick….
+RESULT_TOKENS = [
+    ('ldl_c', 'LDL cholesterol', ['22748-8', '39469-2'], 'mmol/L'),
+    ('cholesterol_total', 'Total cholesterol', ['14647-2'], 'mmol/L'),
+    ('non_hdl_c', 'Non-HDL cholesterol', ['70204-3', '43396-1'], 'mmol/L'),
+    ('hba1c_ngsp', 'HbA1c', ['4548-4', '17856-6'], '%'),
+    ('uacr', 'Urine albumin-to-creatinine ratio', ['32294-1', '14959-1'], 'mg/mmol'),
+    ('egfr', 'eGFR', ['33914-3', '62238-1', '50210-4'], 'mL/min/1.73m2'),
+    ('urate', 'Serum urate', ['14933-6'], 'mmol/L'),
+    ('ferritin', 'Ferritin', ['2276-4'], 'ug/L'),
+]
+
 GUIDELINES = {'redbook': {'title': 'Guidelines for preventive activities in general practice (Red Book)',
              'publisher': 'RACGP',
              'edition': '10th edn, 2024',

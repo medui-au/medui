@@ -113,7 +113,10 @@ names of the conditions and what the doctor typed, and MedUI prints everything e
 multi-page draft's workflow is added only where `GRID_CARE_PLANS_ENABLED=true`.
 No practice protocol is seeded: each practice builds its own, by hand or with
 the protocol setup wizard. The same commands add the Australian guidelines the wizard cites to the
-guideline library (new rows only, matched by title; an edited guideline is never changed). The
+guideline library (new rows only, matched by title; an edited guideline is never changed), and eight
+laboratory **result tokens** (LDL, total and non-HDL cholesterol, HbA1c, urine ACR, eGFR, urate, ferritin) with the LOINC
+codes Australian laboratories were seen to send. A token is added only if its key and codes aren't already in use;
+each practice checks the codes against its own results (Admin → Practice Protocols → Result tokens). The
 wizard's options, example condition wording (from a general practice's care-plan library,
 de-identified) and prevention lines are in `app/services/protocol_catalogue.py` and are used only
 when an administrator runs the wizard.

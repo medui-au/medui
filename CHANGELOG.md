@@ -14,6 +14,10 @@ MedUI's releases. The version is in `app/version.py`, shown at the foot of every
   also repeated below the last row.
 - **New result tokens for recipes and the grid plan:** `fib4`, the latest FIB-4 as MedUI calculates it (no
   cut-off is shown), and `weight_bmi25`, the weight that gives a BMI of 25 at the patient's latest height.
+- **New: eight laboratory result tokens come set up** (LDL, total and non-HDL cholesterol, HbA1c, urine ACR, eGFR,
+  urate and ferritin). **Fixed:** measures made by the protocol wizard pointed to tokens a new installation didn't
+  have, so they showed no latest value. The upgrade adds only tokens you don't have and changes none of yours. **Check the codes against your own
+  laboratories** (Admin → Practice Protocols → Result tokens → Pick…).
 - **New: a practice target can hold the patient's own figure**, such as `{weight_bmi25} kg or less`. The doctor
   sees the figure, and it is saved as shown when they confirm it.
 - **New: preselect rules can use two measurements** as well as coded conditions: BMI 25 or over (adults only) and

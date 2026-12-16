@@ -65,6 +65,12 @@ Tokens aren't part of a protocol version: a change applies at once. Only an admi
   already in the token are marked *same name and unit*: they may be the same test, and you decide.
   A result with no unit recorded isn't treated as a different unit.
 
+MedUI starts with eight result tokens: `ldl_c`, `cholesterol_total`, `non_hdl_c`, `hba1c_ngsp`, `uacr`, `egfr`,
+`urate` and `ferritin`. **Check them against your own laboratories with Pick…** before relying on them. A laboratory may send a
+code that isn't in the token: its results are then missed, and an older result can appear as the latest.
+Installing, upgrading or running the wizard adds only missing tokens. It never changes one you have set up, and skips any whose codes
+another of your tokens already uses. To stop using a token, untick **Active**.
+
 ## Preselect rules {#rules}
 
 A rule says when an option is preselected for a patient, using the Disease Profile's coded

@@ -163,6 +163,51 @@ def test_install_seeds_add_the_guidelines_once(ctx):
     assert svc.draft_version() is None and svc.live_version() is None   # still no protocol shipped
 
 
+def test_seeded_result_tokens_fit_the_measures_that_link_to_them():
+    """Every laboratory token a catalogue measure names is seeded and passes that measure's code and unit check;
+    no code is in two tokens (one result would fill both)."""
+    from types import SimpleNamespace as NS
+    from app.services.careplan_service import FACT_TOKENS, _KEY_RE
+    seeded = {k: NS(key=k, loinc_codes=codes, expected_unit=unit) for k, _, codes, unit in cat.RESULT_TOKENS}
+    linked = [(m[0], m[3]) for m in cat.MEASURES if m[3] and m[3] not in FACT_TOKENS]
+    assert {t for _, t in linked} == {'ldl_c', 'hba1c_ngsp', 'uacr', 'urate'}
+    for measure, token in linked:
+        assert svc.token_check(NS(key=measure), seeded[token]) == svc.LINK_OK, measure
+    codes = [c for t in seeded.values() for c in t.loinc_codes]
+    assert len(codes) == len(set(codes)) and all(_KEY_RE.match(k) and k not in FACT_TOKENS for k in seeded)
+
+
+@needs_db
+def test_seed_result_tokens_leaves_the_practices_own_alone(ctx):
+    from app.models.careplan import CareplanResultToken as T
+    from app.services.protocol_wizard import seed_result_tokens
+    ctx.db.session.add_all([
+        T(key='acr', label='Ours', loinc_codes=['32294-1 '], expected_unit='mg/mmol', active=True),   # same code, other key
+        T(key='urate', label='Edited', loinc_codes=['99999-9'], expected_unit='mmol/L', active=False)])  # same key, turned off
+    ctx.db.session.commit()
+    n = len(cat.RESULT_TOKENS)
+    assert seed_result_tokens() == (n - 2, 2)
+    assert seed_result_tokens() == (0, n)
+    assert T.query.filter_by(key='uacr').first() is None
+    urate = T.query.filter_by(key='urate').one()
+    assert (urate.label, urate.loinc_codes, urate.active) == ('Edited', ['99999-9'], False)
+
+
+@needs_db
+def test_wizard_measures_have_their_tokens_on_a_new_installation(ctx):
+    from app.commands.install import _seed_gpccmp_pipeline
+    from app.models.careplan import CareplanResultToken as T
+    from app.services.careplan_service import ensure_fact_tokens
+    _seed_gpccmp_pipeline()
+    assert T.query.count() == len(cat.RESULT_TOKENS)
+    assert _client(ctx, ctx.admin).post('/admin/protocols/wizard', data=_all_answers()).status_code == 302
+    ensure_fact_tokens()
+    by_key = {t.key: t for t in T.query.all()}
+    assert T.query.count() == len(by_key)
+    status = {m.key: svc.link_status(m, by_key) for m in svc.measures() if m.token_key}
+    assert set(status.values()) == {svc.LINK_OK}, status
+
+
 @needs_db
 def test_install_seeds_add_the_one_page_care_plan_once(ctx, monkeypatch):
     """A draft with no model, listed in the top menu once an administrator activates it; the older draft's

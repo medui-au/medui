@@ -30,6 +30,25 @@ def seed_guidelines(user_id: int | None = None) -> tuple[int, int]:
     return added, existing
 
 
+def seed_result_tokens() -> tuple[int, int]:
+    """Add the catalogue's laboratory result tokens. Insert-only: a token with the same key, or any token (active
+    or not) already using one of the codes, is the practice's own and is left alone. Returns (added, left alone)."""
+    from app.models.careplan import CareplanResultToken
+    added = left = 0
+    have = CareplanResultToken.query.all()
+    keys = {t.key for t in have}
+    used = {str(c).strip() for t in have for c in (t.loinc_codes or [])}
+    for key, label, codes, unit in cat.RESULT_TOKENS:
+        if key in keys or used & set(codes):
+            left += 1
+            continue
+        db.session.add(CareplanResultToken(key=key, label=label, loinc_codes=list(codes), expected_unit=unit,
+                                           active=True))
+        added += 1
+    db.session.commit()
+    return added, left
+
+
 def _guidelines() -> dict[str, CareplanGuideline]:
     by_title = {g.title: g for g in CareplanGuideline.query.all()}
     return {k: by_title.get(row['title']) for k, row in cat.GUIDELINES.items()}
@@ -107,6 +126,7 @@ def build_draft(user, answers: dict, note: str = '') -> ProtocolVersion:
     if svc.draft_version():
         raise svc.ProtocolError('There is already a draft version. Approve or discard it before running the wizard.')
     seed_guidelines(user.id)
+    seed_result_tokens()        # the new measures link to these by key
     gl = _guidelines()
     ms = _measures()
     version = ProtocolVersion(version=svc._next_number(), status=ProtocolStatus.draft, created_by_id=user.id,

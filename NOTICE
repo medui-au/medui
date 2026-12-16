@@ -32,6 +32,10 @@ Third-party components keep their own licences:
   app/static/vendor/README.md).
 - Fonts in app/assets/fonts/, put into the PDFs MedUI makes: Liberation Sans and Mono (SIL Open Font
   License 1.1) and DejaVu Sans (Bitstream Vera licence), unmodified, each with its licence beside it.
+- LOINC codes, used to match laboratory results. This material contains content from LOINC
+  (http://loinc.org). LOINC is copyright Regenstrief Institute, Inc. and the LOINC Committee and is
+  available at no cost under the license at http://loinc.org/license. LOINC® is a registered United
+  States trademark of Regenstrief Institute, Inc. The labels and units beside the codes are MedUI's.
 - Python packages installed from requirements.txt: each under its own licence, recorded in its
   package metadata. None is under the GPL or AGPL without a recorded decision
   (tests/test_distribution.py, test_dependency_licences).
