@@ -10,12 +10,14 @@ FROM (
     FROM INCOMINGVALUES IV
     INNER JOIN INCOMINGREPORTS IR ON IR.ReportId = IV.ReportId
     WHERE IR.InternalId = ?
-      AND IV.LOINCCODE IN ('33914-3', '62238-1', '15423-7', '50210-4', 'AUSLAB^EGFR')
+      AND (IV.LOINCCODE IN ('33914-3', '62238-1', '50210-4', 'AUSLAB^EGFR')
+             OR (IV.LOINCCODE = '15423-7' AND LTRIM(IV.UNITS) LIKE 'mL/min%'))  -- a general comment code: eGFR units only (ADR-238)
     UNION ALL
     SELECT RV.ReportDate, RV.ResultValue
     FROM REPORTVALUES RV
     WHERE RV.InternalId = ?
-      AND RV.LOINCCODE IN ('33914-3', '62238-1', '15423-7', '50210-4', 'AUSLAB^EGFR')
+      AND (RV.LOINCCODE IN ('33914-3', '62238-1', '50210-4', 'AUSLAB^EGFR')
+             OR (RV.LOINCCODE = '15423-7' AND LTRIM(RV.UNITS) LIKE 'mL/min%'))  -- a general comment code: eGFR units only (ADR-238)
 ) AS R
 WHERE R.ReportDate IS NOT NULL
 ORDER BY ResultDate;

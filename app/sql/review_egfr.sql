@@ -13,11 +13,13 @@ FROM (
     FROM INCOMINGVALUES IV
     JOIN INCOMINGREPORTS IR ON IR.ReportId = IV.ReportId
     JOIN Cohort C ON C.INTERNALID = IR.InternalId
-    WHERE IV.LOINCCODE IN ('33914-3', '62238-1', '15423-7', '50210-4', 'AUSLAB^EGFR')
+    WHERE (IV.LOINCCODE IN ('33914-3', '62238-1', '50210-4', 'AUSLAB^EGFR')
+             OR (IV.LOINCCODE = '15423-7' AND LTRIM(IV.UNITS) LIKE 'mL/min%'))  -- a general comment code: eGFR units only (ADR-238)
     UNION ALL
     SELECT RV.InternalId, RV.ReportDate, RV.ResultValue
     FROM REPORTVALUES RV
     JOIN Cohort C ON C.INTERNALID = RV.InternalId
-    WHERE RV.LOINCCODE IN ('33914-3', '62238-1', '15423-7', '50210-4', 'AUSLAB^EGFR')
+    WHERE (RV.LOINCCODE IN ('33914-3', '62238-1', '50210-4', 'AUSLAB^EGFR')
+             OR (RV.LOINCCODE = '15423-7' AND LTRIM(RV.UNITS) LIKE 'mL/min%'))  -- a general comment code: eGFR units only (ADR-238)
 ) R
 WHERE R.ReportDate IS NOT NULL;

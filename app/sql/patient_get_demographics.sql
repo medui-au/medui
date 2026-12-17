@@ -104,7 +104,8 @@ LatesteGFR AS (
         FROM INCOMINGREPORTS IR
         INNER JOIN INCOMINGVALUES IV ON IR.REPORTID = IV.REPORTID
         WHERE (IR.INTERNALID = ?)
-        AND (IV.LOINCCODE IN ('33914-3', '15423-7', '62238-1', '50210-4', 'AUSLAB^EGFR'))
+        AND (IV.LOINCCODE IN ('33914-3', '62238-1', '50210-4', 'AUSLAB^EGFR')
+             OR (IV.LOINCCODE = '15423-7' AND LTRIM(IV.UNITS) LIKE 'mL/min%'))  -- a general comment code: eGFR units only (ADR-238)
         UNION ALL
         SELECT
             internalid,
@@ -112,7 +113,8 @@ LatesteGFR AS (
             reportdate
         FROM REPORTVALUES
         WHERE internalid = ?
-        AND (LOINCCODE IN ('33914-3', '15423-7', '62238-1', '50210-4', 'AUSLAB^EGFR'))
+        AND (LOINCCODE IN ('33914-3', '62238-1', '50210-4', 'AUSLAB^EGFR')
+             OR (LOINCCODE = '15423-7' AND LTRIM(UNITS) LIKE 'mL/min%'))  -- a general comment code: eGFR units only (ADR-238)
     ) AS CombinedResults
 )
 SELECT

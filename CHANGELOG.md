@@ -3,6 +3,19 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.75.1 — public pre-release (December 2026)
+
+**Upgrade from 0.75.0**: `./upgrade.sh`. No database change. Nothing to set.
+
+- **The LOINC notice is now in the licence's exact words**, in `NOTICE`, the README and the About page. MedUI matches
+  laboratory results by LOINC code.
+- **Fixed: two codes that mean another test in LOINC** are now read only in the right units (upstream ADR-238).
+  15423-7, a general comment code, counts as eGFR only in mL/min; 5271-2, a parietal cell antibody titre, counts as
+  vitamin B12 only in pmol/L, pg/mL or ng/L. Before, a laboratory's comment or titre could have been read as an
+  eGFR or a B12 result.
+- **New: [the LOINC codes MedUI uses](docs/loinc-codes.md)**, each with its LOINC name and status (LOINC 2.83), and
+  the few whose LOINC name differs from how MedUI reads them. Check those against your own laboratories.
+
 ## 0.75.0 — public pre-release (December 2026)
 
 **Upgrade from 0.74.0**: `./upgrade.sh`. No database change. Nothing to set, and no target or protocol is changed.

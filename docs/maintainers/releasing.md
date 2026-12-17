@@ -27,6 +27,8 @@ always say which release it runs.
      About page renders the docs file directly.
    - New UI text, prompts, docs, release notes and website copy keep to the
      [wording below](#wording).
+   - A LOINC code added to the app goes into [the list](../loinc-codes.md) with its name and status, unchanged from
+     the LOINC table (`test_every_loinc_code_has_its_name` checks the code is there, not the name).
    - **In-app help** (`app/help/`, the [?] buttons and `/help`) is part of the instructions for
      use: it matches what each screen does, `flask help check` passes (`test_help_check`), and
      sections whose `reviewed:` date is over a year old are checked again.

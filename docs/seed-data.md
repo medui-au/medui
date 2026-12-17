@@ -116,7 +116,7 @@ the protocol setup wizard. The same commands add the Australian guidelines the w
 guideline library (new rows only, matched by title; an edited guideline is never changed), and eight
 laboratory **result tokens** (LDL, total and non-HDL cholesterol, HbA1c, urine ACR, eGFR, urate, ferritin) with the LOINC
 codes Australian laboratories were seen to send. A token is added only if its key and codes aren't already in use;
-each practice checks the codes against its own results (Admin → Practice Protocols → Result tokens). The
+each practice checks the codes against its own results (Admin → Practice Protocols → Result tokens). [Every LOINC code MedUI uses](loinc-codes.md) is listed with its LOINC name. The
 wizard's options, example condition wording (from a general practice's care-plan library,
 de-identified) and prevention lines are in `app/services/protocol_catalogue.py` and are used only
 when an administrator runs the wizard.

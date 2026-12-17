@@ -85,5 +85,10 @@ MedUI is under the GNU Affero General Public License v3. If you change the code 
 your version over a network (a practice's staff count), the licence asks you to offer them your
 version's source code. See [NOTICE](NOTICE).
 
+MedUI matches laboratory results by LOINC code ([the codes and their names](docs/loinc-codes.md)). This material contains content from LOINC
+(http://loinc.org). LOINC is copyright © Regenstrief Institute, Inc. and the Logical Observation
+Identifiers Names and Codes (LOINC) Committee and is available at no cost under the license at
+http://loinc.org/license. LOINC® is a registered United States trademark of Regenstrief Institute, Inc.
+
 Using a coding agent (Claude Code, Codex or similar)? Have it read [AGENTS.md](AGENTS.md) first: it
 sets out the rules an agent must keep to.

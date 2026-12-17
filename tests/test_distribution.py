@@ -176,6 +176,7 @@ def test_admin_bootstrap_and_core_pages(installed_app):
     assert 'href="/setup/guide/troubleshooting#best-practice-connection"' in text
     assert 'Administrator setup guide' in client.get('/setup/').get_data(as_text=True)
     assert client.get('/setup/guide/release-status').status_code == 200      # any page under docs/
+    assert '33914-3' in client.get('/setup/guide/loinc-codes').get_data(as_text=True)
     assert client.get('/setup/guide/repo/CLAUDE').status_code == 404       # not documentation
     assert client.get('/setup/guide/no-such-page').status_code == 404
     # My settings, and Setup's AI scope and user defaults tabs (upstream ADR-085, ADR-087).
@@ -981,6 +982,47 @@ def test_notice_covers_the_odbc_driver_and_services():
         assert name in notice, name
     for script in ('install.sh', 'upgrade.sh'):
         assert 'aka.ms/odbc18eula' in (root / script).read_text(), script
+
+
+def test_loinc_notice_is_word_for_word():
+    """The LOINC licence (section 10.1, as updated 6 August 2026) sets this notice for software that includes
+    LOINC codes, and wants it reachable from the download page: the README, as well as NOTICE and About."""
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    words = ('This material contains content from LOINC (http://loinc.org). LOINC is copyright © Regenstrief Institute, '
+             'Inc. and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost '
+             'under the license at http://loinc.org/license. LOINC® is a registered United States trademark of '
+             'Regenstrief Institute, Inc.')
+    for name in ('NOTICE', 'README.md', 'app/templates/about.html', 'docs/loinc-codes.md'):
+        text = re.sub(r'<[^>]+>', '', (root / name).read_text(encoding='utf-8'))
+        assert words in ' '.join(text.split()), name
+
+
+def _is_loinc(code: str) -> bool:
+    """A LOINC code ends in a mod 10 (Luhn) check digit."""
+    number, check = code.split('-')
+    total = 0
+    for i, d in enumerate(reversed(number)):
+        n = int(d) * (2 if i % 2 == 0 else 1)
+        total += n // 10 + n % 10
+    return (10 - total % 10) % 10 == int(check)
+
+
+def test_every_loinc_code_has_its_name():
+    """The LOINC licence (section 10.3) wants a LOINC name with each code: docs/loinc-codes.md lists them all."""
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    rows = re.findall(r'^\| (\d+-\d) \| (.+?) \| (ACTIVE|TRIAL|DISCOURAGED|DEPRECATED) \|$',
+                      (root / 'docs' / 'loinc-codes.md').read_text(encoding='utf-8'), re.M)
+    listed = [code for code, _, _ in rows]
+    assert len(listed) == len(set(listed)) and all(map(_is_loinc, listed))
+    used = set()
+    for path in [*(root / 'app').rglob('*.py'), *(root / 'app').rglob('*.sql')]:
+        used |= set(re.findall(r"""['"](\d{3,6}-\d)['"]""", path.read_text(encoding='utf-8')))
+    used = {c for c in used if _is_loinc(c)}
+    assert len(used) > 80 and not used - set(listed), used - set(listed)
 
 
 def test_ai_information_sheet_covers_every_shipped_workflow():
