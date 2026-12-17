@@ -28,16 +28,17 @@ DESCRIPTION = (
     "Practice's dictionary name(s) for the code (needs read access to BPSDrugs), practice_item "
     'the wording most often recorded for it at this practice (used by at least 3 entries).')
 
-# condition → (codes, note). Exactly the lists in patient_disease_profile.sql before ADR-108.
+# condition → (codes, note). The lists in patient_disease_profile.sql before ADR-108, less the codes
+# that name another condition (CORRECTIONS).
 DEFAULTS: dict[str, tuple[tuple[int, ...], str]] = {
     'diabetes':             ((778, 776, 775, 774), 'Recorded diabetes (not borderline/IFG 779 or gestational 780), ADR-107'),
     'diabetes_type1':       ((776,), 'Shown as "type 1"'),
     'diabetes_type2':       ((778,), 'Shown as "type 2"'),
     'ihd':                  ((2376, 7847, 1534, 3576, 3578, 3579, 226, 6847), ''),
     'hypertension':         ((5, 1470, 1471), ''),
-    'af':                   ((1079, 1080, 1081, 5319), ''),
+    'af':                   ((1079, 1080, 1081, 5319, 9520), ''),
     'cva':                  ((677, 678, 4253, 682), ''),
-    'vasculopathy':         ((677, 678, 682, 1534, 3578, 3579, 3481, 3083, 4651, 4253, 9520), ''),
+    'vasculopathy':         ((677, 678, 682, 1534, 3578, 3579, 3481, 3083, 4253), ''),
     'colon_ca_polyps':      ((2429, 2805, 2812, 453, 1036, 480), ''),
     'fh_colon_ca':          ((1074,), ''),
     'hypercholesterolaemia': ((1438, 1446, 1445), ''),
@@ -55,7 +56,7 @@ DEFAULTS: dict[str, tuple[tuple[int, ...], str]] = {
     # influences table (app/services/influences.py).
     'haemoglobinopathy':    ((211, 208, 7693), 'Thalassaemia (minor, trait)'),
     'haemolysis':           ((196, 8337), 'Haemolytic anaemia'),
-    'iron_deficiency':      ((723, 199, 6005), ''),
+    'iron_deficiency':      ((723, 199), ''),
     'b12_folate_deficiency': ((741, 203, 193, 721), 'B12 deficiency, pernicious anaemia, folate deficiency'),
     'asplenia':             ((3958, 3959, 5805), 'Splenectomy, asplenia'),
     'advanced_ckd':         ((7505, 7506, 3132, 2882, 2853), 'CKD 4-5, kidney failure, dialysis'),
@@ -64,7 +65,7 @@ DEFAULTS: dict[str, tuple[tuple[int, ...], str]] = {
     'osa':                  ((3347, 8070, 8071), 'Sleep apnoea: population chart filter'),
     'wboa':                 ((3718, 3719, 3793, 2577, 2576, 2573),
                              'Osteoarthritis of weight-bearing joints: population chart filter'),
-    'depression_anxiety':   ((243, 2029, 758, 760, 757, 5205, 2233, 27517, 7920, 5893),
+    'depression_anxiety':   ((243, 758, 760, 757, 5205, 2233, 27517, 7920, 5893),
                              'Depression or anxiety: population chart filter'),
 }
 
@@ -84,6 +85,16 @@ FLAGS = {
 # later empties is not put back.
 ADDED_LATER = ('familial_hypercholesterolaemia', 'revascularisation')
 _ADDED_KEY = 'condition_codes.added_conditions'
+# Codes the first lists had under the wrong condition (ADR-239), by Best Practice's own name for them:
+# (condition it was under, code, condition it belongs to or None). Taken out of an existing table once;
+# a row an administrator puts back afterwards stays.
+CORRECTIONS = (
+    ('vasculopathy', 9520, 'af'),            # Atrial fibrillation, non-valvular
+    ('vasculopathy', 4651, None),            # Amyloidosis: bone manifestations
+    ('iron_deficiency', 6005, None),         # Bicuspid aortic valve
+    ('depression_anxiety', 2029, None),      # Bone marrow depression
+)
+_CORRECTED_KEY = 'condition_codes.corrections'
 # Conditions that aren't badges: reported in profile['present'] for the influences.
 PRESENT = ('haemoglobinopathy', 'haemolysis', 'iron_deficiency', 'b12_folate_deficiency',
            'asplenia', 'advanced_ckd')
@@ -116,6 +127,39 @@ def ensure_added_conditions() -> list[str]:
     return added
 
 
+def ensure_corrections() -> list[str]:
+    """Put right the CORRECTIONS in an existing table, once ever (remembered in a system setting).
+    Returns what was changed now, as "condition code"."""
+    from app.models.system_setting import SystemSetting
+    from app.services import mapping_service
+    done = set(SystemSetting.get(_CORRECTED_KEY, []) or [])
+    todo = [c for c in CORRECTIONS if f'{c[0]} {c[1]}' not in done]
+    if not todo:
+        return []
+    rows, _total = mapping_service.get_rows(TABLE, page=1, per_page=10000)
+    held: dict[tuple, list[int]] = {}
+    for row in rows:
+        key = (str(row.get('condition') or '').strip().lower(), _int(row.get('item_code')))
+        held.setdefault(key, []).append(row['id'])
+    conditions = {c for c, _code in held}
+    changed = []
+    for wrong, code, right in todo:
+        ids = held.get((wrong, code), [])
+        # Added first, so a failure between the two steps leaves the code counting twice, not nowhere.
+        # A condition the practice has emptied stays empty.
+        if ids and right in conditions and (right, code) not in held:
+            mapping_service.row_insert(TABLE, {'condition': right, 'item_code': code})
+        for row_id in ids:
+            mapping_service.row_delete(TABLE, row_id)
+        if ids:
+            changed.append(f'{wrong} {code}')
+    SystemSetting.set(_CORRECTED_KEY, sorted(done | {f'{w} {c}' for w, c, _r in todo}),
+                      description='Codes taken out of the wrong condition in condition_codes (ADR-239)')
+    if changed:
+        current_app.logger.info('condition_codes: corrected %s', ', '.join(changed))
+    return changed
+
+
 def _ensure_columns() -> None:
     """Add practice_item to a table made before ADR-183, once per process."""
     global _columns_checked
@@ -133,6 +177,7 @@ def ensure_table() -> bool:
     from app.services import mapping_service
     if mapping_service.get_table(TABLE):
         ensure_added_conditions()
+        ensure_corrections()
         _ensure_columns()
         return False
     mapping_service.create_table(TABLE, 'Condition codes (Disease Profile)', DESCRIPTION)
@@ -144,6 +189,8 @@ def ensure_table() -> bool:
     from app.models.system_setting import SystemSetting
     SystemSetting.set(_ADDED_KEY, sorted(ADDED_LATER),
                       description='Conditions added to condition_codes after it was made (ADR-171)')
+    SystemSetting.set(_CORRECTED_KEY, sorted(f'{w} {c}' for w, c, _r in CORRECTIONS),
+                      description='Codes taken out of the wrong condition in condition_codes (ADR-239)')
     return True
 
 

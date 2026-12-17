@@ -226,6 +226,46 @@ def test_guideline_library_and_supersede(ctx):
 
 
 @needs_db
+def test_misplaced_codes_are_corrected_in_an_existing_table_once(ctx):
+    """ADR-239: the codes the first lists had under the wrong condition."""
+    from app.models.system_setting import SystemSetting
+    from sqlalchemy import text
+    from app.services import mapping_service as ms
+
+    def held():
+        return sorted((r['condition'], r['item_code']) for r in ms.get_rows(cc.TABLE, page=1, per_page=10000)[0])
+
+    ctx.db.session.execute(text('DROP TABLE IF EXISTS mapdata_condition_codes'))
+    ctx.db.session.commit()
+    assert cc.ensure_table() is True
+    fresh = held()
+    assert cc.ensure_corrections() == []                   # a new table is right from the start
+    # An older table: the codes as first shipped, and a row of the practice's own.
+    for r in ms.get_rows(cc.TABLE, page=1, per_page=10000)[0]:
+        if (r['condition'], r['item_code']) == ('af', 9520):
+            ms.row_delete(cc.TABLE, r['id'])
+    for wrong, code, _right in cc.CORRECTIONS:
+        ms.row_insert(cc.TABLE, {'condition': wrong, 'item_code': code})
+    ms.row_insert(cc.TABLE, {'condition': 'vasculopathy', 'item_code': 999001})
+    SystemSetting.set(cc._CORRECTED_KEY, [])
+    assert cc.ensure_table() is False                      # what every reader calls first
+    assert held() == sorted(fresh + [('vasculopathy', 999001)])
+    # An administrator puts one back: it stays.
+    ms.row_insert(cc.TABLE, {'condition': 'vasculopathy', 'item_code': 9520})
+    assert cc.ensure_corrections() == []
+    assert ('vasculopathy', 9520) in held()
+    # A practice that has emptied atrial fibrillation doesn't get it back.
+    for r in ms.get_rows(cc.TABLE, page=1, per_page=10000)[0]:
+        if r['condition'] == 'af':
+            ms.row_delete(cc.TABLE, r['id'])
+    SystemSetting.set(cc._CORRECTED_KEY, [])
+    assert cc.ensure_corrections() == ['vasculopathy 9520']
+    assert not any(c == 'af' for c, _code in held())
+    ctx.db.session.execute(text('DROP TABLE IF EXISTS mapdata_condition_codes'))
+    ctx.db.session.commit()
+
+
+@needs_db
 def test_new_conditions_reach_an_existing_table_once(ctx):
     from app.models.system_setting import SystemSetting
     from sqlalchemy import text

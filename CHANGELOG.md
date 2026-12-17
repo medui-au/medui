@@ -3,6 +3,21 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.75.2 — public pre-release (December 2026)
+
+**Upgrade from 0.75.1**: `./upgrade.sh`. No database change. Nothing to set.
+
+- **Fixed: four past-history codes were under the wrong condition** in the starting `condition_codes` table (upstream
+  ADR-239). MedUI corrects your table once, the first time it is read after the upgrade, and leaves your other rows alone.
+  - **Non-valvular atrial fibrillation** (9520) counted as vascular disease and not as atrial fibrillation. For these patients,
+    a practice protocol could suggest the LDL and blood pressure targets meant for vascular disease. It now counts as atrial
+    fibrillation.
+  - **Bicuspid aortic valve** (6005) counted as iron deficiency in the note on the HbA1c badge. Bone marrow depression
+    (2029) and bone amyloidosis (4651) were under depression or anxiety, and vascular disease. None of these now counts
+    as those conditions.
+- **If you use patient targets, check them** for patients with non-valvular atrial fibrillation and no vascular disease. A
+  target a doctor has already confirmed isn't changed by the upgrade.
+
 ## 0.75.1 — public pre-release (December 2026)
 
 **Upgrade from 0.75.0**: `./upgrade.sh`. No database change. Nothing to set.

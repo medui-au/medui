@@ -69,3 +69,14 @@ def test_summary_never_merges_recorded_and_criterion():
 def test_present_reports_non_badge_conditions_with_year():
     f = profile_flags([item(741, year=2018), item(3958, year=0)], T)
     assert f['present'] == {'b12_folate_deficiency': 2018, 'asplenia': 0}
+
+
+def test_codes_that_name_another_condition_are_out():
+    """ADR-239: non-valvular AF is AF, not vascular disease; a bicuspid aortic valve isn't iron deficiency."""
+    from app.services.condition_codes import CORRECTIONS
+    for wrong, code, right in CORRECTIONS:
+        assert code not in DEFAULTS[wrong][0]
+        assert right is None or code in DEFAULTS[right][0]
+    f = profile_flags([item(9520)], T)
+    assert (f['isAF'], f['isVasculopathy']) == (1, 0)
+    assert 'iron_deficiency' not in profile_flags([item(6005)], T)['present']
