@@ -19,13 +19,13 @@
 # What it does, in order. Nothing is changed before step 3, and the running app is only
 # stopped at step 6, after the new version has built:
 #   1. checks: not root, run from the repository, .env present, no local code changes,
-#      Docker and the database running, free disk space
+#      Docker and the database running, free disk space, the PIT folder's share answering
 #   2. shows the current and new versions and the changelog between them; asks to go ahead
 #   3. backup into backups/<date>-<version>/: database dump (verified), .env, app data, and the
 #      HTTPS folder (the MedUI root and its key) when HTTPS is on
 #   4. the new code (git)
 #   5. the new MedUI image, built while the current one keeps running; the current image
-#      is kept as <project>-app:previous
+#      is kept as <project>-app:previous; a trial start of the new one
 #   6. stops MedUI; database upgrade; new default settings (existing ones never change)
 #   7. seeded prompts and workflows: lists the changes, asks, applies (edited ones are kept)
 #   8. starts MedUI and checks it answers
@@ -113,6 +113,22 @@ FREE_GB=$(( $(df -Pk "$APP_DIR" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
 [ "$FREE_GB" -ge 3 ] || die "Only ${FREE_GB} GB free here; the backup and new image need about 3 GB."
 ok "Project '$PROJECT', MedUI on port $APP_PORT, database running$([ "$OCR" = 1 ] && echo ", OCR installed")$([ "$WORKER_ON" = 1 ] && echo ", document store on")$([ "$HTTPS" = 1 ] && echo ", HTTPS"), ${FREE_GB} GB free"
 
+# The PIT folder (./medui.sh pit). When the computer holding the share goes away, its mount here stays
+# listed but can't be opened, and Docker then can't start the app. Found now, put right after the yes below.
+PIT_DIR="$(env_get PIT_HOST_DIR)"; PIT_DIR="${PIT_DIR//[\"\']/}"; PIT_DEAD=0; PIT_OFF=0
+PIT_FSTAB="${MEDUI_TEST_FSTAB:-/etc/fstab}"; PIT_MOUNTS="${MEDUI_TEST_MOUNTS:-/proc/self/mounts}"
+pit_in() { awk -v m="$PIT_DIR" '$2 == m { found = 1 } END { exit !found }' "$1" 2>/dev/null; }
+if [[ "$PIT_DIR" = /* ]]; then
+  if pit_in "$PIT_MOUNTS" && ! timeout -k 2 15 ls "$PIT_DIR" >/dev/null 2>&1; then
+    PIT_DEAD=1
+    warn "The PIT folder's share ($PIT_DIR) isn't answering. Is the computer that holds it on, with file sharing on?
+    A Windows update can turn file sharing off. The upgrade can go on without it: PIT export then waits for the share."
+  elif ! pit_in "$PIT_MOUNTS" && pit_in "$PIT_FSTAB"; then
+    PIT_OFF=1
+    warn "The PIT folder's share isn't connected at $PIT_DIR. The upgrade can go on; PIT export needs the share."
+  fi
+fi
+
 # ---- 2. what changes ----------------------------------------------------------------------------------------------
 say "2. Versions"
 PREV_COMMIT="$(git rev-parse HEAD)"
@@ -174,6 +190,23 @@ if [ -n "$CHANGES" ]; then
 fi
 confirm "Back up and upgrade MedUI from $PREV_VERSION to $NEW_VERSION?" || { echo "Nothing changed."; exit 0; }
 
+# Let go of a share that isn't answering, and try it again. Nothing of MedUI's has changed yet.
+if [ "$PIT_DEAD" = 1 ]; then
+  if [ "$DRY" = 1 ]; then
+    echo "  [dry run] disconnect $PIT_DIR and try to connect it again (sudo umount -l, sudo mount)"
+  else
+    echo "  Disconnecting $PIT_DIR and trying it again (sudo may ask for your password)"
+    sudo umount -l "$PIT_DIR" || die "Couldn't disconnect $PIT_DIR, and MedUI can't start while it is like this. Nothing was changed.
+Run 'sudo umount -l $PIT_DIR', then this again."
+    if pit_in "$PIT_FSTAB" && sudo timeout -k 5 60 mount "$PIT_DIR" >/dev/null 2>&1; then
+      ok "PIT folder connected again"
+    else
+      PIT_OFF=1
+      warn "The share still can't be reached. Going on without it."
+    fi
+  fi
+fi
+
 # From here on, a failure prints how to go back.
 BACKUP_DIR="backups/$(date +%Y%m%d-%H%M%S)-v$PREV_VERSION"
 STAGE="backup"
@@ -189,10 +222,37 @@ rollback_help() {
       cat >&2 <<EOF
 The database wasn't touched and MedUI is still running the previous version.
 Put the code back with:
-  git checkout $PREV_REF && git reset --hard $PREV_COMMIT
+  git checkout $PREV_REF && git reset --hard $PREV_COMMIT$([ "$STAGE" = image ] && echo "
+  ${DOCKER[*]} image tag $PROJECT-app:previous $PROJECT-app:latest")
 EOF
       ;;
-    *)
+    database)
+      # A database step that fails is undone by the database itself. If its version is still the one
+      # from before, there is nothing to restore.
+      if [ -n "$DB_REV" ] && [ "$(db_rev)" = "$DB_REV" ]; then
+        cat >&2 <<EOF
+The database wasn't changed, so there is nothing to restore. MedUI is stopped.
+To start the previous version again, from $APP_DIR:
+  git checkout $PREV_REF && git reset --hard $PREV_COMMIT
+  ${DOCKER[*]} image tag $PROJECT-app:previous $PROJECT-app:latest
+$(start_previous)
+Once the problem above is put right, run the upgrade again.
+EOF
+      else
+        restore_help
+      fi
+      ;;
+    *) restore_help ;;
+  esac
+}
+start_previous() {
+  echo "  ${DOCKER[*]} compose -p $PROJECT --profile app up -d --wait app"
+  [ "$WORKER_ON" = 0 ] || echo "  ${DOCKER[*]} compose -p $PROJECT --profile docstore up -d worker"
+  [ "$HTTPS" = 0 ] || echo "  ${DOCKER[*]} compose -p $PROJECT --profile app --profile https up -d caddy"
+}
+DB_REV=""
+db_rev() { compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "select version_num from alembic_version order by 1"' </dev/null 2>/dev/null || true; }
+restore_help() {
       cat >&2 <<EOF
 To put the previous version back (database, code and image), from $APP_DIR:
   ${DOCKER[*]} compose -p $PROJECT --profile app --profile docstore stop app$([ "$WORKER" = 1 ] && echo " worker")
@@ -200,15 +260,11 @@ To put the previous version back (database, code and image), from $APP_DIR:
   ${DOCKER[*]} compose -p $PROJECT exec -T db sh -c 'pg_restore -U "\$POSTGRES_USER" -d "\$POSTGRES_DB" --exit-on-error --no-owner --no-acl' < $BACKUP_DIR/medui.dump
   git checkout $PREV_REF && git reset --hard $PREV_COMMIT
   ${DOCKER[*]} image tag $PROJECT-app:previous $PROJECT-app:latest
-  ${DOCKER[*]} compose -p $PROJECT --profile app up -d --wait app$([ "$WORKER_ON" = 1 ] && echo "
-  ${DOCKER[*]} compose -p $PROJECT --profile docstore up -d worker")$([ "$HTTPS" = 1 ] && echo "
-  ${DOCKER[*]} compose -p $PROJECT --profile app --profile https up -d caddy")
+$(start_previous)
 The first two commands replace the database with the backup taken at the start of this
 upgrade: anything entered since then is lost. If MedUI only failed to start, look at its
 log first: ${DOCKER[*]} compose -p $PROJECT --profile app logs app
 EOF
-      ;;
-  esac
 }
 trap rollback_help EXIT
 
@@ -257,15 +313,21 @@ fi
 echo "  The image includes Microsoft ODBC Driver 18 for SQL Server; building it accepts Microsoft's licence terms: https://aka.ms/odbc18eula"
 compose_run --profile app build app
 [ "$OCR" = 1 ] && compose_run --profile ocr build liteparse
-ok "Built"
+# A trial start, with the same folders and settings: what would stop the new version from starting
+# is found while the current one is still running.
+compose_run --profile app run --rm app true \
+  || die "The new version can't start on this computer: see the message above."
+ok "Built, and it can start"
 
 # ---- 6. database --------------------------------------------------------------------------------------------------
+DB_REV="$(db_rev)"
 STAGE="database"
 say "6. Stop MedUI; database upgrade; new default settings"
 compose_run --profile app stop app
 # The reader goes first: it finishes the document in hand (up to a minute or two).
 [ "$WORKER" = 1 ] && compose_run --profile docstore stop worker
 flask_cmd db upgrade
+STAGE="default settings"
 flask_cmd install defaults
 # .env settings added by a release, written once (after the backup, which holds the old .env).
 # OCR_ENABLED (0.50.0): what the installation has, the LiteParse container or not.
@@ -318,3 +380,7 @@ cat <<EOF
   Check login and the changed features. The previous image stays as $PROJECT-app:previous
   until the next upgrade; old backups in backups/ are yours to remove when no longer needed.
 EOF
+if [ "$PIT_OFF" = 1 ]; then
+  warn "PIT export can't reach Best Practice: the share isn't connected. Once the computer that holds it answers:
+    sudo mount $PIT_DIR && ./medui.sh reload, then ./medui.sh pit test"
+fi

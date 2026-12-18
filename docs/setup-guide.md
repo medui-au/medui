@@ -320,6 +320,10 @@ changed), MedUI can't write to `/pit`: sending to BP fails with that reason, and
 installation status shows it, instead of writing files BP never reads. Once the share is back,
 `sudo mount /mnt/<installation name>_pit` and `./medui.sh reload`, or run `./medui.sh pit` again.
 
+If the computer that holds the share goes away while MedUI is running (a Windows update can turn its file
+sharing off), Docker may refuse to start the app, with `error while creating mount source path … file exists`.
+Run `sudo umount -l /mnt/<installation name>_pit` first, then the commands above.
+
 A demo installation never connects a PIT folder: its files carry the demo's patient numbers, which
 would attach to real patients.
 

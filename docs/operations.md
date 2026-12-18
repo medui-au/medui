@@ -152,7 +152,10 @@ messaging/PIT until its configuration is checked.
 `backups/<date>-<version>/` (database dump, `.env`, app data) and a confirmation before
 anything changes; `--dry-run` shows the plan. It builds the new image before stopping
 the app, keeps the previous image as `<project>-app:previous`, and if a step fails it
-prints the exact commands to restore the backup and the previous code and image.
+prints the exact commands to put the previous version back, with the backup only if the
+database had changed. The new image gets a trial start while the current version is still running.
+If the [PIT folder](setup-guide.md)'s share isn't answering, it is disconnected (with `sudo`) and tried once more;
+the upgrade goes on without it if need be, and ends by saying how to connect it again.
 Once it knows the new version, it carries on with that version's own `upgrade.sh` ("Continuing
 with … upgrade script"), so steps a release adds run in the upgrade that brings it.
 The repository is public, so the fetch needs no login. Only an installation cloned from a

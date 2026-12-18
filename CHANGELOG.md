@@ -17,6 +17,13 @@ MedUI's releases. The version is in `app/version.py`, shown at the foot of every
     as those conditions.
 - **If you use patient targets, check them** for patients with non-valvular atrial fibrillation and no vascular disease. A
   target a doctor has already confirmed isn't changed by the upgrade.
+- **An upgrade now copes with a PIT folder share that has stopped answering**, for example after a Windows update turned
+  file sharing off on the computer that holds it. Before, MedUI was stopped first and then couldn't start. Now the upgrade
+  says so at the start, disconnects the share, tries it once more and goes on without it if need be. It ends by saying
+  how to connect it again.
+- **The new version is given a trial start before the running one is stopped**, so a problem on the computer is found while
+  MedUI still works.
+- **If an upgrade stops before the database has changed**, it says there is nothing to restore, and how to start the previous version.
 
 ## 0.75.1 — public pre-release (December 2026)
 
