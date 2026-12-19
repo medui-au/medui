@@ -25,12 +25,13 @@ from app.services.condition_codes import FLAGS
 
 RULE_KEYS = ('any', 'all', 'none', 'always')
 
-# Flags MedUI works out from measurements rather than coded conditions (ADR-236). Rules use them
+# Flags MedUI works out from measurements and social history rather than coded conditions (ADR-236, ADR-248). Rules use them
 # like the coded flags. A measurement that isn't recorded, or a weight past its token's age limit,
 # leaves the flag off: nothing is then preselected on its account.
 MEASURED_FLAGS = {
     'isBMI25plus': 'BMI 25 or over',          # latest weight and adult height, as the bmi token; 18 and over
     'isAge70plus': 'aged 70 or over',
+    'isNonDrinker': 'recorded as a non-drinker',    # alcohol status Nil with no drinks entered; not "nothing recorded"
 }
 
 # A target label may hold a result token in braces, e.g. "{weight_bmi25} kg or less" (ADR-236):
@@ -350,6 +351,8 @@ MEASURE_SOURCES = {
     'alcohol': {'fact': 'alcohol'},
     'weight':  {'fact': 'weight'},
     'ldl':     {'loinc': {'22748-8', '39469-2'}, 'unit': 'mmol/L'},                 # LDL-C, moles/volume
+    # Not 29765-5: that is cholesterol in body fluid, which laboratories also name "Cholesterol" (ADR-246).
+    'cholesterol_total': {'loinc': {'14647-2'}, 'unit': 'mmol/L'},                  # serum or plasma, moles/volume
     'hba1c':   {'loinc': {'4548-4', '17856-6', 'AUSLAB^A1C'}, 'unit': '%'},         # patient_hba1c_series.sql
     # Codes the practice's laboratories send (counted from results since 2024, ADR-172).
     # 32343-6: one laboratory's uric acid, reported in mmol/L as "Uric Acid (Roche)" (ADR-235).

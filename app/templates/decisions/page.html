@@ -49,7 +49,7 @@
       {% if not version %}<span class="dp-flag">No practice protocol is in use: choose conditions and targets yourself.</span>{% endif %}{{ protocol_links(version) }}
       {% if prev %}<span class="dp-muted">Last affirmed {{ prev.affirmed_at | localdt('%d/%m/%Y') }} by {{ prev.affirmed_by.display_name or prev.affirmed_by.username }}</span>{% endif %}
     </div>
-    <p class="dp-muted" style="margin:0 0 0.5rem;">{{ page.intro }} {% if measured %}From the latest measurements: {{ measured | join(', ') }}. {% endif %}{% if coded %}Coded in the record: {{ coded | join(', ') }}.{% else %}No coded conditions could be read from the record.{% endif %}</p>
+    <p class="dp-muted" style="margin:0 0 0.5rem;">{{ page.intro }} {% if measured %}Also from the record: {{ measured | join(', ') }}. {% endif %}{% if coded %}Coded in the record: {{ coded | join(', ') }}.{% else %}None of the conditions MedUI looks for was found in the record.{% endif %}</p>
 
     <form method="post" id="dp-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -59,16 +59,32 @@
       {% if p.type == 'ticks' and p.get('style') == 'chips' %}
       <div class="dp-part"><h3>{{ p.label }}</h3><div class="dp-muted">{{ p.hint }}</div>
         <div class="dp-chips">
-          {% for i in p['items'] %}<label class="dp-chip"><input type="checkbox" name="{{ p.id }}" value="{{ i.key }}" data-condition="{{ i.key }}" {% if i.ticked %}checked{% endif %}>{{ i.label }}{% if i.note %} <span class="dp-muted">{{ i.note }}</span>{% endif %}</label>{% endfor %}
+          {% for i in p['items'] if p.source != 'plan_handles' or i.offered or i.ticked %}<label class="dp-chip"><input type="checkbox" name="{{ p.id }}" value="{{ i.key }}" data-condition="{{ i.key }}" data-order="{{ i.order or 0 }}" {% if i.ticked %}checked{% endif %}>{{ i.label }}{% if i.note %} <span class="dp-muted">{{ i.note }}</span>{% endif %}</label>{% endfor %}
         </div>
+        {% if p.source == 'plan_handles' %}
+        {% if p.no_names %}<div class="dp-flag">The practice hasn't approved any condition names yet, so there are no sentences to choose. An administrator approves them in Admin → Practice Protocols → Condition names.</div>{% endif %}
+        {% if p.failed %}<div class="dp-flag">The past history could not be read from Best Practice, so nothing is ticked for you. Reload the page to try again.</div>{% endif %}
+        {% if p.unnamed %}<details class="dp-muted" {% if not p['items'] | selectattr('ticked') | list %}open{% endif %}><summary style="cursor:pointer;">Coded in the record, with no care plan name or sentences yet ({{ p.unnamed | length }})</summary>{{ p.unnamed | join(', ') }}</details>{% endif %}
+        <details class="dp-muted"><summary style="cursor:pointer;">Conditions not coded in the record</summary><div class="dp-chips">
+          {% for i in p['items'] if not (i.offered or i.ticked) %}<label class="dp-chip"><input type="checkbox" name="{{ p.id }}" value="{{ i.key }}" data-condition="{{ i.key }}" data-order="{{ i.order }}">{{ i.label }}</label>{% endfor %}
+        </div></details>{% endif %}
         {% if p.allow_own %}<div class="dp-own">{% for n in range(max_own) %}<input type="text" name="{{ p.id }}_own_{{ n }}" maxlength="120" value="{{ p.own_items[n] if n < p.own_items | length else '' }}" placeholder="Another condition" aria-label="Another condition {{ n + 1 }}" {% if n > p.own_items | length %}class="dp-hidden"{% endif %} data-own>{% endfor %}</div>{% endif %}
+      </div>
+
+      {% elif p.type == 'ticks' and p.source == 'plan_phrases' %}
+      <div class="dp-part"><h3>{{ p.label }}</h3><div class="dp-muted">{{ p.hint }}</div>
+        {% for i in p['items'] %}
+        <label class="dp-tick" style="grid-template-columns:1.1rem 1fr;" data-phrase="{{ i.template }}" data-handles="{{ i.handles | join(' ') }}"><input type="checkbox" name="{{ p.id }}" value="{{ i.key }}" {% if i.ticked %}checked{% endif %}><span><span data-phrase-text>{{ i.label }}</span>{% if i.note or i.changed %}<br><span class="dp-muted">{{ i.note }}{% if i.changed %} <span class="dp-flag">In the last plan, with different wording.</span>{% endif %}</span>{% endif %}</span></label>
+        {% endfor %}
+        <div class="dp-muted" id="dp-no-phrases">No sentence applies to the conditions ticked above.</div>
       </div>
 
       {% elif p.type == 'ticks' %}
       <{{ 'details' if p.collapsed else 'div' }} class="dp-part">
         {% if p.collapsed %}<summary>{{ p.label }} <span class="dp-muted">({{ p['items'] | length }} to look at)</span></summary>{% else %}<h3>{{ p.label }}</h3>{% endif %}
         {% if p.vaccines %}{% set v = p.vaccines %}
-        <div class="dp-group" style="border-top:none;"><h4>Vaccines: National Immunisation Program</h4>
+        <div class="dp-group" style="border-top:none;" data-vaccines><h4>Vaccines: National Immunisation Program{% if p['items'] | selectattr('kind', 'equalto', 'vaccine') | list | length > 1 %}
+            <button type="button" class="btn btn-sm" style="margin-left:0.4rem;" data-tick-all>Select all</button>{% endif %}</h4>
           <div class="dp-muted" title="{{ v.schedule }}">Eligible by recorded age, status or condition, with no dose recorded in the schedule's interval. Tick those to print.
             Doses given elsewhere may not be recorded: check the Immunisation Register. MedUI doesn't check allergies or medicines here.</div>
           {% for i in p['items'] if i.kind == 'vaccine' %}

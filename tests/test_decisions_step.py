@@ -306,6 +306,7 @@ def test_the_layout_prints_the_targets_exactly_as_affirmed(flow, monkeypatch):
     assert '| Total | 4.1 mmol/L | 03/10/2026 | 1-2 | H |' in text and '| LDL |' not in text
     assert '| < 127/77 mmHg |' in text and '(to discuss at this visit)' in text and 'Exampline' in text
     assert 'Something else' not in text
+    assert layouts.CLOSING in text and '____' not in text and 'yes / no' not in text      # nothing to sign on the plan
     assert not next(c for c in checks if c['key'] == 'conditions')['ok']
     assert 'The other targets are mutually agreed, and were affirmed by Dr A on' in text
     rec.statement = "I affirm these as this patient's targets."            # an earlier sentence

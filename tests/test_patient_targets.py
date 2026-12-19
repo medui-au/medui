@@ -38,6 +38,10 @@ def test_token_check_rules():
     assert ps.token_check(ldl, tok('mix', ['22748-8', '14647-2'], 'mmol/L')) == ps.LINK_MISMATCH   # one code is TC
     assert ps.token_check(ldl, tok('ldl_mg', ['22748-8'], 'mg/dL')) == ps.LINK_MISMATCH
     assert ps.token_check(ldl, tok('bp', [], 'mmHg')) == ps.LINK_MISMATCH
+    tc = SimpleNamespace(key='cholesterol_total', unit='mmol/L')                            # ADR-246
+    assert ps.token_check(tc, tok('cholesterol_total', ['14647-2'], 'mmol/L')) == ps.LINK_OK
+    assert ps.token_check(tc, tok('cholesterol_total', ['14647-2', '29765-5'], 'mmol/L')) == ps.LINK_MISMATCH  # body fluid
+    assert ps.token_check(tc, tok('ldl_c', ['22748-8'], 'mmol/L')) == ps.LINK_MISMATCH
     bp = SimpleNamespace(key='bp', unit='mmHg')
     assert ps.token_check(bp, tok('bp', [], 'mmHg')) == ps.LINK_OK
     assert ps.token_check(bp, tok('ldl_c', ['22748-8'], 'mmol/L')) == ps.LINK_MISMATCH
@@ -401,3 +405,35 @@ def test_label_tokens_must_be_known(ctx):
     ps.db.session.rollback()
     with pytest.raises(ps.ProtocolError):
         ps.update_measure(_measure('weight'), {'label': 'Weight', 'unit': 'kg', 'token_key': '', 'scope': 'sometimes'})
+
+
+def test_non_drinker_flag(monkeypatch):
+    """Only a recorded non-drinker: nothing recorded, or drinks entered, is not one (ADR-248)."""
+    from app.services import careplan_service
+    from app.services import protocol_service as ps
+    read = lambda vals: monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values(vals))
+    age = {'age': ('58', 'years', 'found')}
+    read({**age, 'alcohol': ('Non Drinker', None, 'found')})
+    assert svc.measured_flags(PID) == {'isAge70plus': 0, 'isNonDrinker': 1}
+    read({**age, 'alcohol': ('6 (over 3 days)', None, 'found')})
+    assert svc.measured_flags(PID)['isNonDrinker'] == 0
+    read(age)
+    assert 'isNonDrinker' not in svc.measured_flags(PID)
+    ps.validate_rule({'all': ['isNonDrinker']})
+    assert ps.flag_words(['isNonDrinker'], svc.FLAG_LABELS) == 'recorded as a non-drinker'
+
+
+@needs_db
+def test_non_drinker_target_comes_before_the_general_one(ctx):
+    from app.services import decision_page_service as pages
+    from app.services import protocol_service as ps
+    alcohol = _measure('alcohol')
+    draft = ps.start_draft(ctx.admin)
+    ps.add_option(draft, alcohol, {'code': 'alcohol_nil', 'label': 'Maintain non-drinking status', 'priority': 5,
+                                   'default_rule': {'all': ['isNonDrinker']}})
+    ps.approve(ctx.admin, date.today() + timedelta(days=365))
+    for flags, code in (({'isNonDrinker': 1}, 'alcohol_nil'), ({'isNonDrinker': 0}, 'alcohol_nhmrc'), ({}, 'alcohol_nhmrc')):
+        row = {r['measure'].key: r for r in svc.build_rows(PID, flags)['rows']}['alcohol']
+        assert row['default'].code == code
+        page = {r['id']: r for r in pages.target_rows(PID, ctx.doc, flags)}[alcohol.id]
+        assert page['default'] == f"o{row['default'].id}" and not page['flag']

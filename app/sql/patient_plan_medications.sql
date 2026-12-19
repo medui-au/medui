@@ -2,6 +2,7 @@
 -- patient_medications.sql shortens names to 30 characters and directions to 50.
 -- Params: INTERNALID.
 SELECT
+    CURRENTRX.PRODUCTID,
     RTRIM(CURRENTRX.DRUGNAME) AS DRUGNAME,
     RTRIM(LTRIM(
         (CASE WHEN CURRENTRX.DOSE IS NOT NULL THEN RTRIM(CURRENTRX.DOSE) + ' ' ELSE '' END) +

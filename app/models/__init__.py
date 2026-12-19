@@ -58,6 +58,6 @@ from .careplan import (CareplanResultToken, CareplanGuideline, CareplanRecipe, C
 from .protocol import (ProtocolMeasure, ProtocolVersion, ProtocolOption, ProtocolOptionCitation,
                        ProtocolModule, ProtocolPreventionRule, PatientTarget)
 from .gpccmp import GpccmpSession
-from .decisions import DecisionPage, DecisionRecord, DoctorTarget
+from .decisions import CarePlanWordingChange, DecisionPage, DecisionRecord, DoctorTarget
 from .practice_document import PracticeDocument, PracticeDocumentVersion
 from .doc_store import DocStoreDocument, DocStoreText, DocStoreResult, DocStoreQueueItem, DocStoreLabel

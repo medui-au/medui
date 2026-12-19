@@ -12,7 +12,7 @@ CSS = """
 body { margin: 0; font-family: sans-serif; font-size: 10.5pt; line-height: 1.4; color: #111; }
 h1 { font-size: 15pt; margin: 0 0 1pt; } h2 { font-size: 15pt; margin: 0 0 1pt; }
 h3 { font-size: 11.5pt; margin: 7pt 0 2pt; } h4 { font-size: 10.5pt; margin: 5pt 0 2pt; }
-p { margin: 3pt 0; } ul, ol { margin: 2pt 0; padding-left: 16pt; } li { margin: 1pt 0; } ul ul, ol ul { list-style-type: disc; }
+p { margin: 3pt 0; } small { font-size: 8pt; } ul, ol { margin: 2pt 0; padding-left: 16pt; } li { margin: 1pt 0; } ul ul, ol ul { list-style-type: disc; }
 pre { font-family: monospace; font-size: 9pt; white-space: pre-wrap; }
 table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 4pt 0; }
 th, td { border: 1px solid #bbb; padding: 3pt 5pt; text-align: left; vertical-align: top; }
@@ -22,7 +22,7 @@ hr { border: none; border-top: 1px solid #ccc; margin: 4pt 0; }
 
 _BLOCK = {'h1', 'h2', 'h3', 'h4', 'p', 'ul', 'ol', 'table', 'pre', 'hr'}
 _INSIDE = {'li', 'thead', 'tbody', 'tr', 'th', 'td'}
-_INLINE = {'strong', 'b', 'em', 'i', 'u', 'code', 'sub', 'sup'}
+_INLINE = {'strong', 'b', 'em', 'i', 'u', 'code', 'sub', 'sup', 'small'}
 _DROP = {'script', 'style', 'template', 'iframe', 'object', 'svg', 'math', 'head', 'title', 'noscript', 'textarea', 'select', 'button'}
 _RENAME = {'h5': 'h4', 'h6': 'h4', 'div': 'p', 'blockquote': 'p', 'section': 'p', 'article': 'p'}
 _PARENT = {'li': {'ul', 'ol'}, 'tr': {'table', 'thead', 'tbody'}, 'td': {'tr'}, 'th': {'tr'}, 'thead': {'table'}, 'tbody': {'table'}}
@@ -119,7 +119,7 @@ def clean_html(html: str) -> str:
         p.out.append(f'</{p.open.pop()}>')
     out = re.sub(r'<br/>\s+', '<br/>', ''.join(p.out))
     for _ in range(3):
-        out = re.sub(r'<(p|strong|b|em|i|u|code|li|ul|ol|h[1-4])>\s*</\1>', '', out)
+        out = re.sub(r'<(p|strong|b|em|i|u|code|small|li|ul|ol|h[1-4])>\s*</\1>', '', out)
     return out.strip()
 
 

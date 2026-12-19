@@ -1,0 +1,112 @@
+{# Care plan wording (ADR-244): one table per tab, one dialog to add or edit. care_plan_wording.js does the rest. #}
+{% set can = is_admin and w.ready %}
+<p style="font-size:0.85rem; margin:0.3rem 0;">
+{% if tab == 'names' %}<b>How a care plan names a condition to the patient.</b> Each must read well after "You have" and after "your". The goals, monitoring and advice for a condition are under Condition modules, not here.
+{% elif tab == 'phrases' %}<b>Finished sentences the doctor can tick when a condition is coded.</b> They are printed word for word. <span class="pp-mono">{conditions}</span> and <span class="pp-mono">{your conditions}</span> are filled with the patient's own.
+{% else %}<b>What a care plan says about a medicine,</b> in the same words for every patient on it, so it must hold whatever the medicine was prescribed for. A medicine with no approved row is printed without a description.{% if w.coverage is not none %} Approved rows describe {{ w.coverage }}% of your active patients' current medicine entries.{% endif %}
+{% endif %}{{ help('practice-protocols.wording') }}</p>
+
+{% if not w.ready %}
+<div class="pp-card">No wording yet.
+  {% if is_admin %}<form method="post" action="{{ url_for('protocols.wording_starter') }}" style="margin-top:0.4rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tab" value="{{ tab }}">
+    <button class="btn btn-primary btn-sm">Add the starter wording</button>
+    <span class="pp-muted">Condition names, phrases and medicines to read, edit and approve. AI drafted much of it, and none is used until you approve it.</span></form>{% endif %}</div>
+{% else %}
+
+<div class="cw-bar" id="cw" data-kind="{{ tab }}" data-one="{{ w.words.one }}" data-many="{{ w.words.many }}" data-base="{{ url_for('protocols.index') }}wording/{{ tab }}/">
+  <input class="form-control" type="search" id="cw-q" placeholder="Search {{ w.words.many }}" aria-label="Search {{ w.words.many }}">
+  <select class="form-control" id="cw-status" aria-label="Show"><option value="">All</option><option value="no">Waiting for approval</option><option value="yes">Approved</option></select>
+  <span class="pp-muted" id="cw-count" aria-live="polite"></span>
+  {% if can %}<span style="flex:1;"></span>
+  <button class="btn btn-secondary btn-sm" type="button" id="cw-all">Approve all shown</button>
+  <button class="btn btn-primary btn-sm" type="button" id="cw-add">Add a {{ w.words.one }}</button>{% endif %}
+</div>
+{% if tab != 'phrases' and not w.counted %}<p class="pp-muted cw-off">Best Practice couldn't be read, so how often each is used isn't shown.</p>{% endif %}
+<div class="cw-error" id="cw-error" role="alert"></div>
+
+<table class="pp-table cw-table">
+  <thead><tr>
+    {% if tab == 'names' %}<th>You have…</th><th>Best Practice codes</th><th class="cw-num" title="Active patients with each code, added up: someone with two of the codes counts twice">Patients</th>
+    {% elif tab == 'phrases' %}<th>Phrase</th><th>Offered for</th>
+    {% else %}<th>Medicine</th><th>What it does</th><th>Good to know</th><th class="cw-num" title="Entries on active patients' current medicine lists">Entries</th>{% endif %}
+    <th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in w.rows %}
+  <tr data-row="{{ r.id }}" data-stamp="{{ r.stamp }}" data-ok="{{ 'yes' if r.in_use else 'no' }}" data-values="{{ r.data | tojson | forceescape }}">
+    {% if tab == 'names' %}
+    <td><b>{{ r.data.handle }}</b>{% if r.data.note %}<div class="cw-sub">{{ r.data.note }}</div>{% endif %}</td>
+    <td class="cw-sub">{% for c, name, n in r.codes %}{{ c }}{% if name %} {{ name }}{% endif %}{{ ' · ' if not loop.last }}{% else %}No codes: the doctor can add it by hand{% endfor %}</td>
+    <td class="cw-num">{{ r.use if r.use is not none else '' }}<div class="cw-sub">{{ r.phrases }} phrase{{ '' if r.phrases == 1 else 's' }}</div></td>
+    {% elif tab == 'phrases' %}
+    <td>{{ r.example }}<div class="cw-sub">{{ r.data.source }}</div></td>
+    <td class="cw-sub">{% for h, ok in r.conditions %}<span {% if not ok %}class="cw-off" title="This name isn't approved"{% endif %}>{{ h }}{{ ' (not approved)' if not ok }}</span>{{ ', ' if not loop.last }}{% endfor %}</td>
+    {% else %}
+    <td><b>{{ r.data.generic }}</b><div class="cw-sub">{{ r.data.other_names }}</div></td>
+    <td>{{ r.data.what_it_does }}</td><td>{{ r.data.good_to_know }}<div class="cw-sub">{{ r.data.source }}</div></td>
+    <td class="cw-num">{{ r.use if r.use is not none else '' }}</td>
+    {% endif %}
+    <td><span class="pp-tag {{ 'approved' if r.in_use else 'draft' }}">{{ 'approved' if r.in_use else 'waiting' }}</span>
+      {% if r.note_to_admin %}<div class="cw-sub cw-off">{{ r.note_to_admin }}</div>{% endif %}
+      {% if r.last %}<div class="cw-sub">{{ r.last.action }} {{ r.last.at | localdt('%d/%m/%Y') }}{% if r.last.by %} · {{ r.last.by.display_name or r.last.by.username }}{% endif %}</div>{% endif %}</td>
+    <td class="cw-acts">{% if can %}<button class="btn btn-sm {{ 'btn-secondary' if r.in_use else 'btn-primary' }}" type="button" data-approve="{{ 'no' if r.in_use else 'yes' }}">{{ 'Unapprove' if r.in_use else 'Approve' }}</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-edit>Edit</button>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="pp-muted" id="cw-none" hidden>Nothing matches.</p>
+
+{% if w.gaps %}
+<details class="pp-card" style="margin-top:0.8rem;"><summary style="cursor:pointer;"><b>{% if tab == 'names' %}Common codes with no name yet{% else %}Common medicines with no row yet{% endif %}</b> ({{ w.gaps | length }})</summary>
+  <p class="pp-muted">{% if tab == 'names' %}Coded for the most active patients. Many are past or short illnesses a care plan needn't name. To put a code with a name you already have, edit that name.
+    {% else %}On the most active patients' current lists. Many are short courses a care plan needn't describe. A brand can go under the other names of a medicine you already have.{% endif %}</p>
+  <table class="pp-table">{% for g in w.gaps %}<tr><td>{{ g.name }}{% if tab == 'names' %} <span class="pp-muted">{{ g.code }}</span>{% elif not g.generic %} <span class="pp-muted">brand or name as prescribed</span>{% endif %}</td><td class="cw-num">{{ g.use }}</td>
+    <td class="cw-acts">{% if can %}<button class="btn btn-secondary btn-sm" type="button" data-gap="{{ ({'item_codes': g.code | string, 'handle': g.name | lower} if tab == 'names' else {'generic': g.name} if g.generic else {'other_names': g.name | lower}) | tojson | forceescape }}">Add</button>{% endif %}</td></tr>{% endfor %}</table>
+</details>
+{% endif %}
+
+<details class="pp-card" style="margin-top:0.8rem;"><summary style="cursor:pointer;"><b>Changes</b> (latest {{ w.changes | length }})</summary>
+  <table class="pp-table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Before</th><th>After</th></tr></thead>
+  {% for c in w.changes %}<tr><td>{{ c.at | localdt('%d/%m/%Y %H:%M') }}</td><td>{{ (c.by.display_name or c.by.username) if c.by else '' }}</td><td>{{ c.action }}<div class="pp-muted">{{ c.subject | truncate(80) }}</div></td>
+    {% for side, other in [(c.before, c.after), (c.after, c.before)] %}<td>{% if c.action in ('edited', 'added', 'removed') %}{% for f in w.words.fields if side and side.get(f) and (not other or other.get(f) != side.get(f)) %}<div>{{ side.get(f) }}</div>{% endfor %}{% endif %}</td>{% endfor %}</tr>
+  {% else %}<tr><td colspan="5" class="pp-muted">No changes recorded yet. Changes made in Mapping Tables aren't recorded here.</td></tr>{% endfor %}</table>
+</details>
+
+{% if can %}
+<form method="post" action="{{ url_for('protocols.wording_starter') }}" style="margin-top:0.6rem;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tab" value="{{ tab }}">
+  <button class="btn btn-secondary btn-sm">Add any new starter wording</button> <span class="pp-muted">Adds only what you don't have, unapproved. It never changes or brings back a row you have edited or removed here.</span></form>
+
+<dialog class="cw-dialog" id="cw-dialog" aria-labelledby="cw-title">
+  <h3 id="cw-title" style="margin:0 0 0.6rem; font-size:1rem;"></h3>
+  <form id="cw-form">
+  {% if tab == 'names' %}
+    <div class="cw-field"><label class="t" for="f-handle">How it reads to the patient</label><input class="form-control" id="f-handle" name="handle" maxlength="120" placeholder="a history of stroke">
+      <div class="cw-preview" id="cw-preview"></div></div>
+    <div class="cw-field"><label class="t" for="f-codes">Best Practice codes</label><input class="form-control" id="f-codes" name="item_codes" placeholder="677, 678"><span class="pp-muted">Numbers with commas between. Give two codes one name only if you would say the same things about both.</span></div>
+    <div class="cw-field"><label class="t" for="f-note">Note for the practice</label><input class="form-control" id="f-note" name="note"></div>
+  {% elif tab == 'phrases' %}
+    <div class="cw-field"><label class="t" for="f-phrase">Phrase</label><textarea class="form-control" id="f-phrase" name="phrase"></textarea>
+      <span class="pp-muted">Put in: <button class="btn btn-secondary btn-sm" type="button" data-slot="{conditions}">{conditions}</button> <button class="btn btn-secondary btn-sm" type="button" data-slot="{your conditions}">{your conditions}</button></span></div>
+    <div class="cw-field"><span class="pp-muted">How it reads, with the first two conditions ticked below:</span><div class="cw-preview" id="cw-preview"></div></div>
+    <div class="cw-field"><label class="t" for="cw-pickq">Offer it for</label><input class="form-control" type="search" id="cw-pickq" placeholder="Find a condition" style="margin-bottom:0.3rem;">
+      <div class="cw-picks">{% for n in w.names %}<label><input type="checkbox" data-key="{{ n.key }}" data-handle="{{ n.handle }}"> {{ n.handle }}{% if not n.in_use %} <span class="cw-off">(not approved)</span>{% endif %}</label>{% endfor %}</div></div>
+    <div class="cw-field"><label class="t" for="f-source">Where it comes from</label><input class="form-control" id="f-source" name="source"><span class="pp-muted">The doctor sees this beside the phrase. It isn't printed.</span></div>
+  {% else %}
+    <div class="cw-field"><label class="t" for="f-generic">Generic name</label><input class="form-control" id="f-generic" name="generic"><span class="pp-muted">As in your brand-to-generic mappings. For a combination: "budesonide + formoterol".</span></div>
+    <div class="cw-field"><label class="t" for="f-other">Other names and brands</label><input class="form-control" id="f-other" name="other_names"><span class="pp-muted">As Best Practice shows them before the strength, with commas between. Not a brand name that also covers a different medicine.</span></div>
+    <div class="cw-field"><label class="t" for="f-does">What it does</label><textarea class="form-control" id="f-does" name="what_it_does"></textarea></div>
+    <div class="cw-field"><label class="t" for="f-know">Good to know</label><textarea class="form-control" id="f-know" name="good_to_know"></textarea></div>
+    <div class="cw-field"><label class="t" for="f-source">Where it comes from</label><input class="form-control" id="f-source" name="source"><span class="pp-muted">For the practice only. It isn't printed.</span></div>
+  {% endif %}
+    <div class="cw-error" id="cw-form-error" role="alert"></div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" type="button" data-save="yes">Save and approve</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-save="no">Save without approving</button>
+      <button class="btn btn-secondary btn-sm" type="button" id="cw-cancel">Cancel</button>
+      <span style="flex:1;"></span><button class="btn btn-danger btn-sm" type="button" id="cw-remove">Remove</button></div>
+    <p class="pp-muted" id="cw-unapproved-note" style="margin:0.4rem 0 0;">Saved without approving, it isn't used in plans until it is approved.</p>
+  </form>
+</dialog>
+{% endif %}
+{% endif %}

@@ -4,12 +4,10 @@ existing prompt or workflow is read from or changed.
 """
 
 PAGE_KEY = 'gpccmp_targets'
-SYSTEM_PROMPT_NAME = 'GPCCMP One-Page Plan (wording only)'
-USER_PROMPT_NAME = 'GPCCMP One-Page Plan'
-PIPELINE_NAME = 'GP Chronic Condition Management Plan'
+SYSTEM_PROMPT_NAME = USER_PROMPT_NAME = PIPELINE_NAME = 'GPCCMP v1'      # renamed by ADR-249
 
 PAGE = {
-    'title': 'GP Chronic Condition Management Plan',
+    'title': 'GP Chronic Condition Management Plan (GPCCMP v1)',
     'prepared_label': 'GP Chronic Condition Management Plan (GPCCMP)',
     'intro': "You set the content of this plan. The AI only words what you type under the patient's concerns and goals, and it starts when you affirm this page.",
     'submit': 'Affirm and write the plan',

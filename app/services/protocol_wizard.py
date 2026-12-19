@@ -73,6 +73,11 @@ def _label(key: str) -> str:
     return next(m[1] for m in cat.MEASURES if m[0] == key)
 
 
+def codes_for(mkey: str, group: dict) -> list[str]:
+    """The options offered to one patient group: all of the measure's, unless the group names its own."""
+    return group.get('codes') or [o['code'] for o in cat.OPTIONS[mkey]]
+
+
 def questions() -> dict:
     """What the wizard page shows. Citations carry the guideline rows (None if not yet seeded)."""
     gl = _guidelines()
@@ -80,7 +85,8 @@ def questions() -> dict:
     def opts(mkey):
         return [dict(o, cites=[(gl.get(g), cat.GUIDELINES[g], sec, q) for g, sec, q in o['citations']])
                 for o in cat.OPTIONS.get(mkey, [])]
-    protocol = [dict(key=k, label=_label(k), groups=cat.GROUPS[k], options=opts(k)) for k in cat.GROUPS]
+    protocol = [dict(key=k, label=_label(k), groups=[dict(g, options=[o for o in opts(k) if o['code'] in codes_for(k, g)])
+                                                     for g in cat.GROUPS[k]]) for k in cat.GROUPS]
     individual = [dict(key=m[0], label=m[1], options=opts(m[0])) for m in cat.MEASURES if m[4] == 'individual']
     modules = [dict(key=k, label=l, rule=svc.rule_text(a), fields=f) for k, l, a, f in cat.MODULES]
     prevention = [dict(key=k, label=l, wording=w, source=s) for k, l, r, w, s in cat.PREVENTION]
@@ -93,7 +99,6 @@ def read_answers(form) -> tuple[dict, list[str]]:
     answers = {'measures': {}, 'individual': {}, 'modules': {}, 'prevention': {}}
     missing = []
     for mkey, groups in cat.GROUPS.items():
-        codes = {o['code'] for o in cat.OPTIONS[mkey]}
         if form.get(f'm_{mkey}') == LEAVE:
             answers['measures'][mkey] = LEAVE
             continue
@@ -103,7 +108,7 @@ def read_answers(form) -> tuple[dict, list[str]]:
         per = {}
         for g in groups:
             a = form.get(f'g_{mkey}_{g["key"]}')
-            if a in codes or (a == GP_SETS and g['rule'] is not None):
+            if a in codes_for(mkey, g) or (a == GP_SETS and g['rule'] is not None):
                 per[g['key']] = a
             else:
                 missing.append(f'{_label(mkey)}: {g["label"]}')

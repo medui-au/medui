@@ -105,11 +105,18 @@ and activate only the workflows the practice wants. Some standalone prompts are
 provided as library material without a corresponding workflow. Clinical wording
 is inherited and has not been clinically validated by the packaging tests.
 
-The **GP Chronic Condition Management Plan** workflow, its decisions page and its own system and user
-prompts are added by `install seeds` and `install resync-seeds` (new rows only, matched by name), as a
-draft with no model. Once an administrator gives it a model and activates it, it is listed in the top
-menu as well as in the AI assistant. It opens the decisions page first; the AI is then given only the
-names of the conditions and what the doctor typed, and MedUI prints everything else. The older
+Two care plan workflows, **GPCCMP v1** and **GPCCMP v2**, each with its decisions page and its own system and user
+prompts, are added by `install seeds` and `install resync-seeds` (new rows only, matched by name), as
+drafts with no model. Once an administrator gives one a model and activates it, it is in the AI assistant; v1 is also
+listed in the top menu. Each opens its decisions page first. The AI is then given only the names of the conditions and what
+the doctor typed, and for v2 the sentences the doctor ticked. MedUI prints everything else.
+
+For v2 the same commands add three tables of starter wording: condition names, phrases and medicine information
+(`app/services/plan_phrases.py`, `medicine_info.py`). **Every row arrives unapproved**, and only approved rows are offered or printed:
+the practice's clinical lead reads, edits and approves them in Admin → Practice Protocols. Much of this wording was drafted by AI from
+general knowledge and has not been validated for any practice. A table that is already there is never changed.
+
+The older
 multi-page draft's workflow is added only where `GRID_CARE_PLANS_ENABLED=true`.
 No practice protocol is seeded: each practice builds its own, by hand or with
 the protocol setup wizard. The same commands add the Australian guidelines the wizard cites to the

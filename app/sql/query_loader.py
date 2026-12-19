@@ -22,6 +22,8 @@ QUERY_REGISTRY: dict[str, str] = {
     'patient_immunizations':        'patient_immunizations.sql',
     'patient_progress_notes':       'patient_progress_notes.sql',
     'patient_history':              'patient_history.sql',
+    'patient_history_brief':        'patient_history_brief.sql',
+    'patient_family_brief':         'patient_family_brief.sql',
     'patient_pathsummary':          'patient_pathsummary.sql',
     'patient_pathall':              'patient_pathall.sql',
     'patient_investigations_full':  'patient_investigations_full.sql',
@@ -33,6 +35,8 @@ QUERY_REGISTRY: dict[str, str] = {
     'patient_pathology_trends':     'patient_pathology_trends.sql',
     'patient_history_codes':        'patient_history_codes.sql',
     'condition_term_names':         'condition_term_names.sql',
+    'care_plan_code_counts':        'care_plan_code_counts.sql',
+    'care_plan_medicine_counts':    'care_plan_medicine_counts.sql',
     'condition_item_texts':         'condition_item_texts.sql',
     'patient_marker_results':       'patient_marker_results.sql',
     # Criterion review (ADR-109): practice-wide, the active patients seen in 24 months

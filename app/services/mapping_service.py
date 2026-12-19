@@ -180,6 +180,16 @@ def cell_update(name: str, row_id: int, col: str, value: str) -> None:
     db.session.commit()
 
 
+def row_update(name: str, row_id: int, data: dict) -> None:
+    """Change several cells of one row, without committing: the caller commits them with its own record of the change."""
+    mt = _validate_table(name)
+    unknown = set(data) - {c['column_name'] for c in get_schema(name)}
+    if unknown or not data:
+        raise ValueError(f'Columns not in table: {sorted(unknown)}')
+    sets = ', '.join(f'{_q(_validate_col(c))} = :{c}' for c in data)
+    db.session.execute(text(f'UPDATE {_q(mt.physical_table)} SET {sets} WHERE id = :rid'), {**data, 'rid': row_id})
+
+
 def row_insert(name: str, data: dict) -> int:
     mt = _validate_table(name)
     schema_cols = {c['column_name'] for c in get_schema(name)}

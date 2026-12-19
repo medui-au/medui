@@ -2,7 +2,7 @@
 title: Practice protocols
 area: Administration
 roles: [admin]
-reviewed: 2026-12-15
+reviewed: 2026-12-19
 related: [care-plans, patient-record, patient-targets]
 ---
 
@@ -33,13 +33,19 @@ draft, approve it, or edit the guideline library.
 - **Guidelines**: the library, shared with care-plan recipes.
 - **Result tokens**: which record value or laboratory codes each result comes from (below).
 - **Versions**: the version in use, the draft, and earlier versions.
+- **Condition names**, **Phrases** and **Medicines**: [the care plan wording](#wording), approved row by row.
 
 Each measure also shows the **result token** its latest value comes from. An administrator can relink it with **Edit measure**. Only tokens
 that measure the same thing are offered:
 - blood pressure, alcohol and weight take their own record value;
-- LDL cholesterol, HbA1c, urate and urine ACR take only tokens whose LOINC codes are all known for
+- LDL cholesterol, total cholesterol, HbA1c, urate and urine ACR take only tokens whose LOINC codes are all known for
   that test, in the same unit;
 - a measure with no known codes takes no token.
+
+**Total cholesterol** comes with no target. To set one, start a draft, add an option to its card with a preselect rule,
+and approve the draft. Once a doctor confirms it for a patient, care plans show the result beside that target, without
+the laboratory's range. Its token must not hold codes for cholesterol in other body fluids (such as 29765-5), or the
+link is flagged and no result is shown.
 
 A link that no longer matches is flagged, and its latest value isn't shown to GPs. Measures aren't
 versioned, and changing one never changes a patient's target.
@@ -71,6 +77,29 @@ code that isn't in the token: its results are then missed, and an older result c
 Installing, upgrading or running the wizard adds only missing tokens. It never changes one you have set up, and skips any whose codes
 another of your tokens already uses. To stop using a token, untick **Active**.
 
+## Care plan wording {#wording}
+
+Three tabs hold the practice's own words for care plans written from sentences. They aren't part of a protocol version:
+each row is approved on its own, and a change applies to the next plan. Plans already made keep the wording they had.
+
+- **Condition names**: how a plan names a condition to the patient ("a history of stroke"), and the Best Practice codes that mean it.
+  A code belongs to one name. The goals and monitoring for a condition are under **Condition modules**.
+- **Phrases**: finished sentences offered to the doctor when one of their conditions is coded. The doctor ticks those that suit the
+  patient, and they are printed word for word. `{conditions}` and `{your conditions}` are filled with the patient's own.
+- **Medicines**: what a medicine does and what is good to know. Every patient on it gets the same words, so they must hold
+  whatever it was prescribed for. A product is matched by your approved brand-to-generic mapping, or by a name in the row.
+
+**Only approved rows are used.** Starter rows arrive waiting for approval, and much of their wording was drafted by AI: read each one, check it
+against your own references, and change what you want before you approve it. The practice is responsible for the wording it approves.
+
+An administrator can **Approve**, **Unapprove**, **Edit**, **Add** and **Remove** rows. **Approve all shown** approves the rows your search and
+filter leave on the page. An edit saved without approving isn't used until it is approved. If someone else has changed a row since you opened the
+page, nothing is saved and you are asked to reload. A condition name that a phrase uses can't be removed: unapprove it, or take it off the phrase first.
+
+Names show how many active patients have each code, added up, so someone with two of them counts twice. Medicines show how many entries they have on active
+patients' current lists. Both start with the most used. Below the table are the common codes or medicines with no row yet,
+and **Changes**: who changed what, when, and the old wording. Changes made in **Mapping Tables** aren't recorded there.
+
 ## Preselect rules {#rules}
 
 A rule says when an option is preselected for a patient, using the Disease Profile's coded
@@ -81,10 +110,15 @@ conditions (for example `isDiabetes`, `isIHD`, `isCVA`, `isVasculopathy`, `isRev
 - `{"all": [...]}`: all are coded; `{"none": [...]}`: none is coded (parts combine);
 - `{"always": true}`: the fallback for everyone else.
 
-Two flags come from the latest measurements, not coded conditions: `isBMI25plus` (BMI 25 or over,
+**When two rules fit.** The fallback is used only when no other option of that measure fits. If two others fit, MedUI
+doesn't pick: the decisions page says *More than one target applies: choose one*. To give one group the stricter target,
+leave its conditions out of the other rule with `none`, as in [the example](help:practice-protocols.example).
+
+Three flags come from elsewhere in the record, not coded conditions: `isBMI25plus` (BMI 25 or over,
 from the latest weight and adult height, for people 18 and over only; a weight older than the BMI
-token allows doesn't count)
-and `isAge70plus`. For example, `{"all": ["isBMI25plus"], "none": ["isAge70plus"]}` preselects an
+token allows doesn't count),
+`isAge70plus`, and `isNonDrinker` (alcohol status recorded as Nil in Best Practice, with no drinks entered; a patient
+with no alcohol status recorded isn't counted). For example, `{"all": ["isBMI25plus"], "none": ["isAge70plus"]}` preselects an
 option for people with a BMI of 25 or over who are under 70. With no weight or height recorded,
 the option isn't preselected.
 
@@ -101,6 +135,29 @@ codes count as each condition is **Admin → Mapping Tables → condition_codes*
 The rule only chooses what is shown first. The GP confirms or changes every target, and MedUI
 records which they did.
 
+## Example: three levels of target {#example}
+
+This shows how groups, rules and priorities fit together. It is an illustration, not a recommended protocol: your practice
+decides its own groups and targets. The wizard writes rules like these for you from your answers.
+
+**LDL cholesterol**, with three options:
+
+| Patient group | Example target | Priority | Preselect rule |
+|---|---|---|---|
+| Established vascular disease | < 1.4 mmol/L | 10 | `{"any": ["isIHD", "isCVA", "isVasculopathy", "isRevascularisation"]}` |
+| Diabetes, CKD or familial hypercholesterolaemia, without vascular disease | < 2.0 mmol/L | 20 | `{"any": ["isDiabetes", "isCKDRecorded", "isFH"], "none": ["isIHD", "isCVA", "isVasculopathy", "isRevascularisation"]}` |
+| Everyone else | GP sets individually | 90 | `{"always": true}` |
+
+What three invented patients would be offered:
+
+- **Coded ischaemic heart disease and diabetes**: < 1.4 mmol/L. The second rule leaves out anyone with vascular disease, so
+  only one target fits. Without its `none` part both would fit, and the doctor would have to choose each time.
+- **Coded diabetes only**: < 2.0 mmol/L.
+- **Neither coded**: the fallback, so the GP sets a target or none.
+
+The doctor can always choose a different target for the patient. After approving a protocol, open the decisions page for a few patients you
+know, one from each group, and check each is offered what you expect.
+
 ## Setting up with the wizard {#wizard}
 
 A practice with no protocol yet can build its first one with **Set up with the wizard** (on the
@@ -111,6 +168,8 @@ empty screen, or under Versions). The wizard asks one question at a time:
    disease, for people with diabetes, CKD or familial hypercholesterolaemia, and for everyone else).
    Each choice shows the Australian guidelines it rests on, with the section and a short quote.
    **GP sets individually** means the practice sets no target for that group.
+   Alcohol has its own question for people recorded as non-drinkers. Total cholesterol has no question, as
+   the national guideline sets no target: add an option yourself if the practice wants one.
 2. **Individual measures** (uACR, urate, waist, weight): offer them to GPs for one patient, or leave them out.
 3. **Condition wording**: example goals, monitoring and patient information for each condition,
    from a general practice's care-plan library, de-identified. Keep or drop each one.
@@ -122,6 +181,9 @@ changes nothing until it is approved: read it through on each tab, edit what the
 changed (every option, module and line can be edited), then approve it. The guidelines and
 wording are a starting point, current when MedUI was released; the practice checks them against
 the current editions and stays responsible for the protocol it approves.
+
+The wizard doesn't approve any wording for **GPCCMP v2**. Read and approve that on the **Condition names**, **Phrases** and
+**Medicines** tabs ([care plan wording](help:practice-protocols.wording)).
 
 **Guidelines → Add the Australian guidelines the wizard cites** adds the same guidelines without
 running the wizard. It only adds ones that aren't there (matched by title) and never changes a

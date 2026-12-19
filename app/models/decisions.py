@@ -86,3 +86,21 @@ class DoctorTarget(db.Model):
     # One current row per doctor and option, whatever two requests do at once.
     __table_args__ = (db.Index('uq_doctor_targets_current', 'user_id', 'measure_id', 'option_code', unique=True,
                                postgresql_where=db.text('superseded_at IS NULL')),)
+
+
+class CarePlanWordingChange(db.Model):
+    """One change to the care plan wording (ADR-244): a condition name, phrase or medicine added, edited,
+    approved, unapproved or removed. before and after hold the whole row, so old wording can be read."""
+    __tablename__ = 'care_plan_wording_changes'
+
+    id      = db.Column(db.Integer, primary_key=True)
+    kind    = db.Column(db.String(20), nullable=False, index=True)      # names | phrases | medicines
+    row_id  = db.Column(db.Integer, nullable=False, index=True)
+    subject = db.Column(db.Text, nullable=False)                        # the name's key, the phrase or the generic
+    action  = db.Column(db.String(20), nullable=False)                  # added | edited | approved | unapproved | removed
+    before  = db.Column(db.JSON)
+    after   = db.Column(db.JSON)
+    by_id   = db.Column(db.Integer, db.ForeignKey('users.id'))
+    at      = db.Column(db.DateTime, nullable=False, default=_now)
+
+    by = db.relationship('User')

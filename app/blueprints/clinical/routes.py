@@ -857,11 +857,13 @@ def ai_panel(patient_id: int):
                  .order_by(AIModel.display_name)
                  .all())
 
+    from app.services import plan_inserts
     from app.models.system_setting import SystemSetting
     practice_name = SystemSetting.get('general.practice_name', 'The Practice')
 
     return render_template(
         'clinical/partials/ai_assist_panel.html',
+        plan_inserts=plan_inserts.choices(),
         patient=patient,
         patient_id=patient_id,
         pipelines=pipelines,
@@ -959,6 +961,17 @@ def export_document(patient_id: int):
         return jsonify({'error': str(exc)}), 400
     usage_service.mark_run_output_used(data.get('run_id'))
     return jsonify({'ok': True})
+
+
+@bp.get('/patient/<int:patient_id>/ai/insert/<kind>')
+@login_required
+def ai_insert(patient_id: int, kind: str):
+    """A block to add to the care plan on the output page, made from the record (ADR-245)."""
+    from app.services import plan_inserts
+    try:
+        return jsonify({'html': plan_inserts.make(kind, patient_id)})
+    except plan_inserts.InsertError as exc:
+        return jsonify({'error': str(exc)}), 400
 
 
 @bp.post('/patient/<int:patient_id>/ai/export-pit')

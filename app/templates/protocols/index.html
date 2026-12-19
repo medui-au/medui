@@ -29,6 +29,27 @@ details.pp-edit > summary { cursor:pointer; font-size:0.78rem; color:var(--accen
 .pp-table { width:100%; border-collapse:collapse; font-size:0.82rem; }
 .pp-table th, .pp-table td { padding:0.35rem; border-bottom:1px solid var(--border-color); text-align:left; vertical-align:top; }
 .pp-inline { display:inline; }
+.pp-group { font-size:0.72rem; color:var(--text-muted); align-self:center; padding:0 0.3rem 0 0; }
+.pp-group.gap { margin-left:1rem; }
+{% if w %}
+.cw-bar { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin:0.5rem 0; }
+.cw-bar input[type=search] { max-width:18rem; }
+.cw-bar select { width:auto; }
+.cw-table td .cw-sub { color:var(--text-muted); font-size:0.76rem; }
+.cw-acts { white-space:nowrap; text-align:right; }
+.cw-off { color:var(--warning); }
+.cw-num { text-align:right; white-space:nowrap; }
+dialog.cw-dialog { margin:auto; border:1px solid var(--border-color); border-radius:0.5rem; padding:1rem; width:min(46rem, 94vw); max-height:90vh; overflow:auto; background:var(--bg-primary); color:var(--text-primary); }
+dialog.cw-dialog::backdrop { background:rgba(0,0,0,0.4); }
+.cw-field { margin-bottom:0.6rem; }
+.cw-field label.t { display:block; font-size:0.8rem; font-weight:600; }
+.cw-field textarea.form-control { min-height:3.6rem; }
+.cw-picks { max-height:13rem; overflow:auto; border:1px solid var(--border-color); border-radius:0.3rem; padding:0.35rem; columns:2 15rem; font-size:0.8rem; }
+.cw-picks label { display:block; break-inside:avoid; }
+.cw-preview { border-left:3px solid var(--accent); padding:0.3rem 0.6rem; font-size:0.88rem; background:var(--bg-secondary); }
+.cw-error { color:var(--danger); font-size:0.82rem; min-height:1.2rem; }
+[hidden] { display:none !important; }
+{% endif %}
 .pp-mono { font-family:var(--font-mono, monospace); font-size:0.76rem; }
 </style>
 {% endblock %}
@@ -36,19 +57,26 @@ details.pp-edit > summary { cursor:pointer; font-size:0.78rem; color:var(--accen
 {% block content %}
 <div class="pp-head">
   <h2>Practice Protocols{{ help('practice-protocols.overview') }}</h2>
-  {% if version %}
+  {% if w %}
+    {% if w.ready %}<span class="pp-tag {{ 'approved' if w.in_use == w.rows | length else 'draft' }}">{{ w.in_use }} of {{ w.rows | length }} {{ w.words.many }} approved</span>{% endif %}
+  {% elif version %}
     <span class="pp-tag {{ version.status.value }}">Version {{ version.version }} · {{ version.status.value }}</span>
     {% if version.status.value == 'approved' and version.review_due_on %}<span class="pp-muted">next review {{ version.review_due_on.strftime('%d/%m/%Y') }}</span>{% endif %}
   {% endif %}
-  {% if live and version and version.id != live.id %}<a class="pp-muted" href="{{ url_for('protocols.index', tab=tab, v=live.id) }}">view the version in use (v{{ live.version }})</a>{% endif %}
-  {% if draft and version and version.id != draft.id %}<a class="pp-muted" href="{{ url_for('protocols.index', tab=tab, v=draft.id) }}">view the draft (v{{ draft.version }})</a>{% endif %}
+  {% if not w and live and version and version.id != live.id %}<a class="pp-muted" href="{{ url_for('protocols.index', tab=tab, v=live.id) }}">view the version in use (v{{ live.version }})</a>{% endif %}
+  {% if not w and draft and version and version.id != draft.id %}<a class="pp-muted" href="{{ url_for('protocols.index', tab=tab, v=draft.id) }}">view the draft (v{{ draft.version }})</a>{% endif %}
 </div>
+{% if w %}
+<p class="pp-muted">The practice's own words for care plans made from sentences. Only approved rows are used, each row is approved on its own,
+and a change applies to the next plan. These tabs aren't part of a protocol version. {% if not is_admin %}Only an administrator can change them.{% endif %}</p>
+{% else %}
 <p class="pp-muted">The practice's own target options, wording and prevention lines for GP Chronic Condition
 Management Plans. A GP sees these options for each patient and makes the choice; MedUI preselects an option
 only where this protocol's rule matches a condition coded in the patient's record.
 {% if not can_edit %}{% if is_admin %} To change anything, start a new draft (Versions tab).{% else %} Only an administrator can change the protocol.{% endif %}{% endif %}</p>
+{% endif %}
 
-{% if not version %}
+{% if not version and not w %}
 <div class="pp-card">No protocol yet.{% if is_admin %}
   <a class="btn btn-primary btn-sm" href="{{ url_for('protocols.wizard') }}">Set up with the wizard</a>
   <span class="pp-muted">One question per measure, from Australian guidelines, with nothing chosen for you. It builds a draft
@@ -56,12 +84,18 @@ only where this protocol's rule matches a condition coded in the patient's recor
 {% endif %}
 
 <nav class="pp-tabs">
+  <span class="pp-group">Protocol</span>
   {% for t, label in [('measures','Measures and targets'), ('modules','Condition modules'), ('prevention','Prevention lines'), ('guidelines','Guidelines'), ('tokens','Result tokens'), ('versions','Versions')] %}
   <a href="{{ url_for('protocols.index', tab=t, v=version.id if version else None) }}" class="{{ 'on' if tab == t }}">{{ label }}</a>
+  {% endfor %}
+  <span class="pp-group gap">Care plan wording</span>
+  {% for t, label in [('names','Condition names'), ('phrases','Phrases'), ('medicines','Medicines')] %}
+  <a href="{{ url_for('protocols.index', tab=t) }}" class="{{ 'on' if tab == t }}">{{ label }}</a>
   {% endfor %}
 </nav>
 
 {% if tab == 'tokens' %}{% include 'protocols/_result_tokens.html' %}{% endif %}
+{% if w %}{% include 'protocols/_wording.html' %}{% endif %}
 
 {# ── Measures and targets ─────────────────────────────────────────────────── #}
 {% if tab == 'measures' and version %}
@@ -118,7 +152,7 @@ only where this protocol's rule matches a condition coded in the patient's recor
           <label>Preselect rule (JSON)</label><input class="form-control pp-mono" name="default_rule" value="{{ (o.default_rule | tojson | forceescape) if o.default_rule else '' }}" placeholder='{"any": ["isIHD", "isCVA"]}'>
           <label>Priority</label><input class="form-control" name="priority" value="{{ o.priority }}" style="max-width:6rem;">
           <label>GP sets</label><label style="padding-top:0;"><input type="checkbox" name="gp_sets" {{ 'checked' if o.gp_sets }}> the target is left for the GP to set</label>
-          <div class="full pp-muted">Flags you can use: {{ flags | join(', ') }}. isBMI25plus and isAge70plus come from the latest weight, height and age, not coded conditions. Rule parts: "any", "all", "none" (lists of flags), or {"always": true}. Lower priority numbers are tried first. A label can hold a result token in braces, such as {weight_bmi25}: the patient's value is filled in when the GP confirms it.</div>
+          <div class="full pp-muted">Flags you can use: {{ flags | join(', ') }}. isBMI25plus, isAge70plus and isNonDrinker come from the latest weight and height, age and alcohol status, not coded conditions. Rule parts: "any", "all", "none" (lists of flags), or {"always": true}. Lower priority numbers are tried first. A label can hold a result token in braces, such as {weight_bmi25}: the patient's value is filled in when the GP confirms it.</div>
           <div class="full"><button class="btn btn-primary btn-sm">Save option</button></div>
         </form>
         <form method="post" action="{{ url_for('protocols.citation_add', option_id=o.id) }}" class="pp-form">
@@ -322,4 +356,5 @@ edition arrives; the options that cite it are then due for review.</p>
 
 {% block scripts %}
 {% if tab == 'tokens' %}{% include 'protocols/_result_tokens_script.html' %}{% endif %}
+{% if w %}<script src="{{ url_for('static', filename='js/care_plan_wording.js') }}"></script>{% endif %}
 {% endblock %}

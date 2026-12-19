@@ -12,7 +12,7 @@ WIDTH = 9600            # twips (1/1440 inch) across the page for a table
 INDENT = 360
 TEXT_WIDTH = 80         # a plain-text table wider than this becomes one line a row
 
-_STYLE = {'strong': 'b', 'b': 'b', 'em': 'i', 'i': 'i', 'u': 'ul', 'code': 'f1', 'sub': 'sub', 'sup': 'super'}
+_STYLE = {'strong': 'b', 'b': 'b', 'em': 'i', 'i': 'i', 'u': 'ul', 'code': 'f1', 'sub': 'sub', 'sup': 'super', 'small': 'fs16'}
 _SIZE = {'h1': 30, 'h2': 30, 'h3': 24, 'h4': 21}          # half-points
 _BLOCKS = {'h1', 'h2', 'h3', 'h4', 'p', 'ul', 'ol', 'table', 'pre', 'hr'}
 

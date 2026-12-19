@@ -3,6 +3,42 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.76.0 — public pre-release (December 2026)
+
+**Upgrade from 0.75.3**: `./upgrade.sh`. The database changes are small and made for you. Say **yes** when the upgrade offers
+to update the seeds: that adds the second care plan. Nothing new is switched on.
+
+- **Check your LDL targets if you built your practice protocol with the setup wizard.** The wizard's group "Diabetes, CKD or
+  familial hypercholesterolaemia, without established disease" also matched patients who do have vascular disease. They fitted
+  two targets, so the decisions page asked the doctor to choose each time, and preselected neither. No wrong target was
+  chosen. The wizard is corrected, but **the upgrade doesn't change a protocol you have approved**. To correct yours: Admin →
+  Practice Protocols → **Versions**, start a draft; on the LDL card, **Edit option** for that group, and make its preselect rule
+  `{"any": ["isDiabetes", "isCKDRecorded", "isFH"], "none": ["isIHD", "isCVA", "isVasculopathy", "isRevascularisation"]}`;
+  then approve the draft.
+- **A second care plan workflow, GPCCMP v2.** The doctor ticks finished sentences for the patient's conditions, MedUI prints
+  them word for word, and the AI writes the text around them as a letter. It comes **switched off**, with no model.
+  - It uses the practice's own condition names (79 to start from), phrases (52) and medicine information (166). **All of them arrive
+    unapproved**, and only approved rows are offered or printed. Much of this wording was drafted by AI: your clinical
+    lead reads each row, checks it and changes it as they wish before approving it.
+  - Three new tabs in **Admin → Practice Protocols** are for that: search, edit, approve one row or all those shown, and see who
+    changed what. They also show how many of your patients have each code or medicine, and common ones with no row yet.
+- **The first care plan is renamed GPCCMP v1** (it was *GP Chronic Condition Management Plan*), with its prompts. Its wording, model and
+  settings are the same. If you had renamed it yourself, your name stays.
+- **Add to plan…** above a finished care plan puts in a block of text at the end or below the cursor. The first is a small-print
+  **medical history** made from Best Practice with no AI: contact, chart alerts, conditions with their notes, allergies, social and family
+  history. Chart alerts there always include the eGFR and HbA1c rules, even if you have hidden those badges. Read it before
+  you print it, as notes beside a condition were often written for clinicians.
+- **Care plans end with a short paragraph** that says what the plan rests on, not with lines to sign. MedUI doesn't record consent: write
+  it in your notes.
+- **The review line says "after" the date**, not "by" it.
+- **Practice protocols**
+  - **Total cholesterol** is a measure, with no target until the practice adds one.
+  - A rule can use `isNonDrinker`: alcohol status recorded as Nil in Best Practice. The wizard has a question for this group, with
+    *Maintain non-drinking status* among its options.
+  - The help has a **worked example** of a target in three levels, with its rules, priorities and three invented patients. MedUI
+    still ships no ready-made protocol: the targets are your practice's to choose.
+- **Select all** for the vaccines listed on a decisions page.
+
 ## 0.75.3 — public pre-release (December 2026)
 
 **Upgrade from 0.75.2**: `./upgrade.sh`. No database change. Nothing to set. **Recommended for every practice that uses AI.**

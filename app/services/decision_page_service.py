@@ -25,6 +25,7 @@ from app.models.decisions import DecisionPage, DecisionRecord
 from app.models.protocol import MeasureScope, TargetBasis
 from app.services import doctor_target_service
 from app.services import patient_target_service as targets
+from app.services import plan_phrases
 from app.services import protocol_service as protocols
 from app.services import vaccine_plan_lines
 
@@ -72,6 +73,9 @@ def check_definition(d) -> list[str]:
     n = sum(1 for p in d['parts'] if isinstance(p, dict) and p.get('type') == 'affirmation')
     if n != 1:
         out.append('A page has exactly one affirmation.')
+    order = [p.get('source') for p in d['parts'] if isinstance(p, dict)]
+    if 'plan_phrases' in order and 'plan_handles' not in order[:order.index('plan_phrases')]:
+        out.append('The phrases need the condition handles above them.')
     if sum(1 for p in d['parts'] if isinstance(p, dict) and p.get('type') == 'targets') > 1:
         out.append('A page has at most one list of targets.')
     return out
@@ -210,7 +214,50 @@ def _prevention(ctx) -> list[dict]:
              'note': source.get(p['key']) or ''} for p in lines]
 
 
-SOURCES = {'protocol_conditions': _conditions, 'protocol_actions': _actions, 'protocol_prevention': _prevention}
+def _handles(ctx) -> list[dict]:
+    """The practice's condition handles (ADR-240): those coded in the record start ticked, unless the last
+    plan left them out; the rest can be added."""
+    handles, ctx.phrases, problems = plan_phrases.load()
+    for p in problems:
+        from flask import current_app
+        current_app.logger.warning('care plan phrases: %s', p)
+    ctx.no_names = not handles
+    codes = plan_phrases.coded_items(ctx.patient_id)
+    ctx.history_failed = codes is None
+    codes = codes or {}
+    named = set().union(*(h['codes'] for h in handles))
+    ctx.unnamed = sorted({t for c, t in codes.items() if t and c not in named}, key=str.lower)
+    before = {i['key']: i for i in ctx.last.get('conditions') or []}
+    out = []
+    for n, h in enumerate(handles):
+        coded = bool(h['codes'] & set(codes))
+        left_out = bool(before) and coded and h['key'] not in before and h['key'] in ctx.last_offered
+        out.append({'key': h['key'], 'label': h['handle'], 'ticked': (coded and not left_out) or h['key'] in before,
+                    'note': 'left out of the last plan' if left_out else
+                            'new since the last plan' if before and coded and h['key'] not in before else
+                            '' if coded else 'not coded', 'offered': coded, 'order': n})
+    return out
+
+
+def _phrases(ctx) -> list[dict]:
+    """The practice's sentences for the conditions on the page (ADR-240). Never ticked by MedUI: a sentence starts
+    ticked only if the last plan had it and it still reads the same. Every sentence is sent to the page, which
+    shows those with a ticked condition."""
+    names = {c['key']: c['label'] for c in ctx.chosen}
+    before = {i['key']: i for i in ctx.last.get('phrases') or []}
+    out = []
+    for p in ctx.phrases:
+        text = plan_phrases.fill(p['phrase'], [n for k, n in names.items() if k in p['handles']])
+        was = before.get(p['key'])
+        same = bool(was) and was.get('label') == text
+        out.append({'key': p['key'], 'label': text or '', 'template': p['phrase'], 'handles': p['handles'], 'ticked': same,
+                    'note': p['source'], 'changed': bool(was) and not same})
+    return out
+
+
+SOURCES = {'protocol_conditions': _conditions, 'protocol_actions': _actions, 'protocol_prevention': _prevention,
+           'plan_handles': _handles, 'plan_phrases': _phrases}
+CONDITION_SOURCES = ('protocol_conditions', 'plan_handles')      # what the other parts depend on
 
 
 def _facts(patient_id: int) -> dict:
@@ -334,7 +381,8 @@ def _context(rec, user, flags):
             cache['f'] = _facts(rec.patient_id)
         return cache['f']
     return SimpleNamespace(patient_id=rec.patient_id, user=user, flags=flags, version=protocols.live_version(),
-                           prev=prev, last=last, last_offered=set(done.get('offered') or []), facts=facts, vaccines=None)
+                           prev=prev, last=last, last_offered=set(done.get('offered') or []), facts=facts, vaccines=None,
+                           chosen=[], phrases=[], history_failed=False, unnamed=[], no_names=False)
 
 
 def build(rec: DecisionRecord, user, flags: dict) -> dict:
@@ -358,6 +406,9 @@ def build(rec: DecisionRecord, user, flags: dict) -> dict:
                         it['purpose'] = on[it['key']]['purpose']
                 own = ans.get('own') or []
             part['items'] = items
+            if p.get('source') == 'plan_handles':
+                ctx.chosen = [i for i in items if i['ticked']]
+                part['failed'], part['unnamed'], part['no_names'] = ctx.history_failed, ctx.unnamed, ctx.no_names
             if p.get('source') == 'protocol_prevention':
                 part['vaccines'] = ctx.vaccines
             part['own_items'] = [o['label'] for o in own][:MAX_OWN]
@@ -385,7 +436,7 @@ def build(rec: DecisionRecord, user, flags: dict) -> dict:
         parts.append(part)
     return {'parts': parts, 'prev': ctx.prev, 'version': ctx.version,
             'by_group': {i['key']: i['label'] for pt in parts if pt['type'] == 'ticks'
-                         for i in pt['items'] if pt.get('source') == 'protocol_conditions'}}
+                         for i in pt['items'] if pt.get('source') in CONDITION_SOURCES}}
 
 
 def read_form(rec: DecisionRecord, user, flags: dict, form) -> tuple[dict, dict]:
@@ -478,7 +529,7 @@ def affirm(rec_id: int, user, flags: dict, form) -> DecisionRecord:
         rec.completed_json = json.dumps({
             'page': rec.page.key, 'version': rec.page.version, 'title': rec.page.title, 'parts': parts,
             # Which conditions were offered ticked, so the next plan can tell "left out" from "new".
-            'offered': [i['key'] for p in page['parts'] if p.get('source') == 'protocol_conditions'
+            'offered': [i['key'] for p in page['parts'] if p.get('source') in CONDITION_SOURCES
                         for i in p['items'] if i.get('offered')]})
         rec.protocol_version_id = page['version'].id if page['version'] else None
         rec.status, rec.affirmed_by_id, rec.affirmed_at = 'affirmed', user.id, _now()
@@ -501,7 +552,7 @@ def affirm(rec_id: int, user, flags: dict, form) -> DecisionRecord:
 def _complete(page: dict, answers: dict):
     """(parts as stored, choices for the patient's targets, measures to discuss, problems)."""
     parts, choices, discuss, problems = [], [], [], []
-    chosen: set = set()
+    chosen: dict = {}                                          # condition key → its name
     for p in page['parts']:
         a, value = answers[p['id']], None
         if p['type'] == 'ticks':
@@ -515,11 +566,17 @@ def _complete(page: dict, answers: dict):
                     break
                 if it.get('group') and it['group'] not in chosen:
                     continue                                  # belongs to a condition left out
+                if p.get('source') == 'plan_phrases':
+                    names = [n for k, n in chosen.items() if k in it['handles']]
+                    text = plan_phrases.fill(it['template'], names) if names else None
+                    if text:                                  # S1, S2…: what the AI is told to place it by
+                        value.append({'key': it['key'], 'ref': f'S{len(value) + 1}', 'label': text})
+                    continue
                 value.append({k: v for k, v in {'key': it['key'], 'label': it['label'], 'group': it.get('group'),
                                                 'kind': it.get('kind'), 'purpose': i.get('purpose')}.items() if v})
             value += a['own']
-            if p.get('source') == 'protocol_conditions':
-                chosen = {v['key'] for v in value}
+            if p.get('source') in CONDITION_SOURCES:
+                chosen = {v['key']: v['label'] for v in value}
             if p.get('required') and not value:
                 problems.append(f"{p['label']}: choose at least one.")
         elif p['type'] in ('text', 'choice'):
@@ -616,7 +673,7 @@ def ai_text(rec: DecisionRecord) -> str:
                     kind = {'goal': 'goal', 'you': 'patient', 'team': 'practice', 'service': 'referral'}.get(i.get('kind'), 'item')
                     lines.append(f"{i['group']} | {kind}: {i['label']}" + (f" (purpose: {i['purpose']})" if i.get('purpose') else ''))
                 else:
-                    lines.append(f"{i['key']}: {i['label']}")
+                    lines.append(f"{i.get('ref') or i['key']}: {i['label']}")
         elif v:
             lines.append(str(v))
         out.append(f'[{tag}]\n' + ('\n'.join(lines) or '(nothing entered)') + f'\n[/{tag}]')

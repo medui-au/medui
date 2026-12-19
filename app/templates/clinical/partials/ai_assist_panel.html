@@ -106,6 +106,10 @@
 .aip-out-display.print-mode th,
 .aip-out-display.print-mode td { border:1px solid var(--border-color); padding:0.3em 0.55em; text-align:left; vertical-align:top; }
 .aip-out-display.print-mode th { background:var(--bg-secondary); font-weight:700; }
+/* A block added to the plan (ADR-245): small print, marked on screen only */
+.aip-out-display.print-mode [data-insert] { border-left:3px solid var(--accent); padding-left:0.6rem; }
+.aip-out-display.print-mode [data-insert] p { font-size:0.75rem; line-height:1.35; margin:0.15em 0; }
+.aip-out-display.print-mode [data-insert] small { font-size:inherit; }
 .aip-action-bar  { display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center; }
 .aip-btn         { font-size:0.72rem; padding:0.2rem 0.55rem; background:var(--bg-secondary);
                    border:1px solid var(--border-color); border-radius:var(--radius-sm);
@@ -360,6 +364,18 @@
                 <button type="button" class="aip-btn" onclick="copyOutput()" title="Copy to clipboard">Copy</button>
                 <span id="aip-copy-tick" style="display:none; color:var(--success); font-size:0.82rem; font-weight:700;">✓</span>
                 <button type="button" id="aip-tidy-btn" class="aip-btn" onclick="tidyOutput()" title="Tidy spacing and line breaks (no AI)">Tidy Up</button>
+                <span id="aip-inserts" style="display:none;">
+                    <select id="aip-insert" class="aip-btn" aria-label="Add to the plan" title="Add a block to this plan, at the end or where your cursor is">
+                        <option value="">Add to plan…</option>
+                        {% for where, label in [('end', 'At the end'), ('cursor', 'Below the cursor')] %}
+                        <optgroup label="{{ label }}" data-where="{{ where }}">
+                            {% for kind, name in plan_inserts %}<option value="{{ where }}:{{ kind }}">{{ name }}</option>{% endfor %}
+                        </optgroup>
+                        {% endfor %}
+                    </select>
+                    <span id="aip-insert-remove"></span>
+                    <span id="aip-insert-note" role="status" style="font-size:0.7rem; color:var(--text-muted);"></span>
+                </span>
                 <span style="width:1px; background:var(--border-color); align-self:stretch; margin:0 0.1rem;"></span>
                 <span class="aip-btn-group" role="group" aria-label="Send to Best Practice">
                     <button type="button" class="aip-btn" onclick="sendToBp(this)" title="Send to Best Practice in the format beside this button">BP →</button>
@@ -805,6 +821,7 @@ function showDecisionChecks(checks) {
     box.style.display = checks ? '' : 'none';
     // A laid-out document prints in two columns if wanted, and stays laid out: no Text View or Tidy Up.
     document.getElementById('aip-print-cols').style.display = checks ? '' : 'none';
+    document.getElementById('aip-inserts').style.display = checks ? '' : 'none';
     document.getElementById('aip-bp-format').value = checks ? 'pdf' : 'rtf';      // ADR-226: what suits it; the user can change it
     ['aip-view-toggle', 'aip-tidy-btn'].forEach(id => { document.getElementById(id).style.display = checks ? 'none' : ''; });
     if (!checks) return;
@@ -1035,6 +1052,7 @@ function subscribeSSE(runId) {
             mdEl.style.whiteSpace = 'pre-wrap';
             mdEl.textContent = d.output;
             outEl.appendChild(mdEl);
+            _insertNote('');
             showDecisionChecks(d.decision_checks);
             if (d.decision_checks) { isPrintView = false; togglePrintView(); }   // a laid-out document
             const meta = [];
@@ -1510,6 +1528,92 @@ function togglePrintView() {
     }
 }
 
+// ── Blocks added to a laid-out plan (ADR-245) ────────────────────────────────
+// MedUI makes the block from the record; it goes in whole, after the paragraph, list or table the cursor is
+// in, or at the end above the plan's last line. Each can be taken out again with its own button.
+const PLAN_INSERTS = {{ dict(plan_inserts) | tojson }};
+let _insertAt = null;      // the last place the cursor was in the plan
+const _insertMade = {};    // each block as it was added, to notice edits
+
+function _insertBlocks() { return [...document.querySelectorAll('#aip-output-md [data-insert]')]; }
+
+function _insertTop(node) {      // the plan's own child that holds this node
+    const md = document.getElementById('aip-output-md');
+    while (node && node.parentNode !== md) node = node.parentNode;
+    return node;
+}
+
+function _insertState() {
+    const here = _insertBlocks().map(b => b.dataset.insert);
+    const cursor = !!(_insertAt && _insertAt.isConnected);
+    document.querySelectorAll('#aip-insert optgroup').forEach(g => {
+        g.querySelectorAll('option').forEach(o => {
+            o.disabled = here.includes(o.value.split(':')[1]) || (g.dataset.where === 'cursor' && !cursor);
+        });
+    });
+    const box = document.getElementById('aip-insert-remove');
+    if (box.dataset.shown === here.join()) return;
+    box.dataset.shown = here.join();
+    box.replaceChildren(...here.map(kind => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'aip-btn';
+        b.textContent = `Remove ${PLAN_INSERTS[kind].replace(/ \(.*/, '').toLowerCase()}`;
+        b.onclick = () => removeInsert(kind);
+        return b;
+    }));
+}
+
+function _insertNote(text) { document.getElementById('aip-insert-note').textContent = text; }
+
+function addInsert(choice) {
+    const [where, kind] = choice.split(':');
+    const md = document.getElementById('aip-output-md');
+    const sel = document.getElementById('aip-insert');
+    sel.value = '';
+    if (!md || !kind) return;
+    sel.disabled = true;
+    _insertNote('Adding…');
+    fetch(`/clinical/patient/${PATIENT_ID}/ai/insert/${kind}`)
+    .then(r => r.json())
+    .then(d => {
+        if (!d.html) { _insertNote(d.error || 'Not added.'); return; }
+        if (!md.isConnected) { _insertNote(''); return; }      // another plan has been made meanwhile
+        const block = document.createElement('div');
+        block.dataset.insert = kind;
+        block.innerHTML = d.html;
+        const top = where === 'cursor' && _insertAt && _insertAt.isConnected ? _insertAt : null;
+        const rules = [...md.children].filter(c => c.nodeName === 'HR');
+        const last = rules[rules.length - 1];
+        const after = [...md.children].slice([...md.children].indexOf(last) + 1);
+        if (top) top.after(block);
+        else if (last && after.filter(c => c.textContent.trim()).length <= 1) last.before(block);
+        else md.append(block);
+        _insertMade[kind] = block.innerHTML;
+        _insertState();
+        block.scrollIntoView({ block: 'center' });
+        _insertNote('Added. Check it, and edit it if you need to.');
+    })
+    .catch(() => _insertNote('MedUI could not be reached, so nothing was added.'))
+    .finally(() => { sel.disabled = false; });
+}
+
+function removeInsert(kind) {
+    const blocks = _insertBlocks().filter(b => b.dataset.insert === kind);
+    if (blocks.some(b => b.innerHTML !== _insertMade[kind]) && !confirm('Remove this block and the edits you made in it?')) return;
+    blocks.forEach(b => b.remove());
+    _insertState();
+    _insertNote('Removed.');
+}
+
+document.getElementById('aip-insert').addEventListener('change', e => addInsert(e.target.value));
+document.addEventListener('selectionchange', () => {
+    const at = window.getSelection().anchorNode;
+    const top = at && document.getElementById('aip-output-md')?.contains(at) ? _insertTop(at) : null;
+    if (top) { _insertAt = top.nodeType === Node.ELEMENT_NODE ? top : null; _insertState(); }
+});
+new MutationObserver(() => _insertState()).observe(document.getElementById('aip-output'), { childList: true, subtree: true });
+
 // twoColumns: landscape A4 in two columns. CSS can't ask the printer for two pages a sheet.
 function printOutput(twoColumns = false) {
     const title   = document.getElementById('aip-out-title').value.trim() || 'AI Output';
@@ -1568,6 +1672,9 @@ code { font-family:Consolas,monospace; font-size:9.5pt; }
 table { border-collapse:collapse; margin:0.5em 0; width:100%; font-size:9.5pt; }
 th, td { border:1px solid #ccc; padding:0.25em 0.5em; text-align:left; vertical-align:top; }
 th { background:#f2f2f2; font-weight:700; }
+[data-insert] h3 { break-after:avoid; }
+[data-insert] p { font-size:8pt; line-height:1.35; margin:0.15em 0; }
+small { font-size:8pt; }
 ${twoColumns ? `
 @page { size:A4 landscape; margin:10mm; }
 body { margin:0; font-size:9.5pt; line-height:1.4; column-count:2; column-gap:12mm; column-rule:1px solid #ccc; }
@@ -1711,6 +1818,7 @@ function clearAll() {
     document.getElementById('aip-status').textContent = '';
     document.getElementById('aip-output').innerHTML = '';
     document.getElementById('aip-out-meta-badge').textContent = '';
+    _insertNote('');
     showDecisionChecks(null);
     _lastAiOutput = '';
     isPrintView = false;

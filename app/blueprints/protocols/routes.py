@@ -3,12 +3,13 @@
 Anyone who sees the Admin menu (level 7+) can read every version. Everyone who signs in can read the
 protocol in use and the guidelines, from the targets pages (ADR-230). Only an administrator changes a
 draft, approves it or edits the guideline library. Approved and retired versions are read-only.
+The care plan wording tabs (ADR-244) aren't versioned: an administrator approves them row by row.
 """
 import json
 from datetime import date, timedelta
 from functools import wraps
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from . import bp
@@ -16,9 +17,10 @@ from app.extensions import db
 from app.models.careplan import CareplanGuideline
 from app.models.protocol import (ProtocolMeasure, ProtocolModule, ProtocolOption, ProtocolOptionCitation,
                                  ProtocolPreventionRule, ProtocolVersion)
+from app.services import care_plan_wording as wording
 from app.services import protocol_service as svc
 
-TABS = ('measures', 'modules', 'prevention', 'guidelines', 'tokens', 'versions')
+TABS = ('measures', 'modules', 'prevention', 'guidelines', 'tokens', 'versions', *wording.KINDS)
 
 
 def viewer_required(f):
@@ -75,7 +77,7 @@ def index():
     token_choices = {m.id: svc.allowed_tokens(m, tokens) for m in svc.measures()}
     link = {m.id: svc.link_status(m, by_key) for m in svc.measures()}
     return render_template(
-        'protocols/index.html', tab=tab, version=version, live=live, draft=draft,
+        'protocols/index.html', tab=tab, w=wording.view(tab) if tab in wording.KINDS else None, version=version, live=live, draft=draft,
         versions=svc.all_versions(), measures=svc.measures(),
         options=svc.options_by_measure(version), guidelines=guidelines,
         flags=svc.flag_labels(), token_choices=token_choices, link=link, can_edit=current_user.is_admin and version is not None
@@ -209,7 +211,8 @@ def wizard_build():
         flash(str(e), 'error')
         return redirect(url_for('protocols.wizard'))
     flash(f'Draft version {v.version} built from your answers. Read it through, edit what the practice wants '
-          f'changed, then approve it on the Versions tab.', 'success')
+          f'changed, then approve it on the Versions tab. The Condition names, Phrases and Medicines tabs hold the wording for '
+          f'GPCCMP v2: it is approved there row by row, and only approved rows are used.', 'success')
     return _back('measures', v.id)
 
 
@@ -368,3 +371,55 @@ def guideline_save(guideline_id: int | None = None):
         db.session.rollback()
         flash(str(e), 'error')
         return _back('guidelines', request.form.get('v', type=int))
+
+
+# ── Care plan wording (ADR-244) ───────────────────────────────────────────────
+
+def _wording(kind: str, act):
+    """Run one change and answer the page's script: {ok, ...} or {error} in words."""
+    if kind not in wording.KINDS:
+        abort(404)
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        abort(400)
+    try:
+        return jsonify(ok=True, **act(body))
+    except wording.WordingError as e:
+        db.session.rollback()
+        return jsonify(error=str(e)), 409
+    except (KeyError, TypeError, ValueError) as e:
+        db.session.rollback()
+        current_app.logger.warning('care plan wording: bad request: %s', type(e).__name__)
+        return jsonify(error='That request could not be read. Reload the page and try again.'), 400
+
+
+@bp.post('/wording/<kind>/save')
+@login_required
+@admin_required
+def wording_save(kind):
+    return _wording(kind, lambda b: {'id': wording.save(
+        kind, int(b['id']) if b.get('id') else None, dict(b['values']), b.get('approve') is True, current_user, str(b.get('stamp') or ''))})
+
+
+@bp.post('/wording/<kind>/approve')
+@login_required
+@admin_required
+def wording_approve(kind):
+    return _wording(kind, lambda b: {'changed': wording.set_approved(
+        kind, [(int(r['id']), str(r['stamp'])) for r in b['rows']], b['approve'] is True, current_user)})
+
+
+@bp.post('/wording/<kind>/remove')
+@login_required
+@admin_required
+def wording_remove(kind):
+    return _wording(kind, lambda b: wording.remove(kind, int(b['id']), str(b['stamp']), current_user) or {})
+
+
+@bp.post('/wording/starter')
+@login_required
+@admin_required
+def wording_starter():
+    added = wording.add_starter(current_user)
+    flash(f'{added} starter rows added. None is used until you approve it.' if added else 'You already have all the starter wording.', 'success')
+    return _back(request.form.get('tab') if request.form.get('tab') in wording.KINDS else 'names')

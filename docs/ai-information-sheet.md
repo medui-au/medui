@@ -4,7 +4,7 @@
 anyone reviewing them. **You'll know:** every AI function MedUI ships, what each is for, what it
 reads, where it can run, its limits, and where it sits against MedUI's intended purpose.
 
-**Version:** MedUI 0.75 (pre-release, December 2026). This sheet changes with any release that adds,
+**Version:** MedUI 0.76 (pre-release, December 2026). This sheet changes with any release that adds,
 removes or rewords a shipped AI function; see the [changelog](../CHANGELOG.md).
 **Support:** [getting help](support.md), or an issue at
 [github.com/medui-au/medui/issues](https://github.com/medui-au/medui/issues), without patient details.
@@ -125,7 +125,8 @@ before recording.
 | Workflow | What it is for | Reads |
 |---|---|---|
 | *[LIB] Library Pipeline* | Drafting or changing a practice document in the Library (an information sheet, a letter template) | The request and the document; no patient context |
-| *GP Chronic Condition Management Plan* | Putting the patient's concerns, goals and what was agreed, as the doctor typed them, into plain words for a one-page care plan | The names of the conditions and what the doctor typed. Nothing else from the record |
+| *GPCCMP v1* | Putting the patient's concerns, goals and what was agreed, as the doctor typed them, into plain words for a one-page care plan (GP Chronic Condition Management Plan) | The names of the conditions and what the doctor typed. Nothing else from the record |
+| *GPCCMP v2* | Writing the opening and linking text of the same kind of plan as a letter, around finished sentences the doctor ticked | The names of the conditions, the sentences the doctor ticked and what the doctor typed. Nothing else from the record |
 
 **Who does what in the care plan:**
 
@@ -133,7 +134,10 @@ before recording.
   and goals, which of the practice's standard lines and referrals apply, and the next review. Nothing
   is sent to the AI until the doctor affirms the page.
 - **The AI** only words what the doctor typed under the patient's concerns and goals. It isn't shown
-  the targets, results, medicines, vaccines or the practice's standard lines.
+  the targets, results, medicines, vaccines or, in v1, the practice's standard lines.
+- **In v2 the doctor ticks finished sentences** for the conditions in the record. The practice wrote or approved each one; none is
+  ticked in advance, except those in the patient's last plan. The AI is shown them, and marks where each goes; MedUI prints the sentence itself, so the AI can't reword it.
+- **What a medicine does**, in v2's medicines list, is the practice's approved wording, the same for every patient. No AI writes it.
 - **MedUI, without AI,** prints the targets as affirmed, the latest results, the medicines, the review
   date, the vaccines the doctor ticked (eligible under the National Immunisation Program by MedUI's fixed
   rules) and the practice's own lines word for word. It doesn't compare a result with its target.

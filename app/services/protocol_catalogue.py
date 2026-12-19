@@ -16,6 +16,8 @@ ASCVD = ['isIHD', 'isCVA', 'isVasculopathy', 'isRevascularisation']
 MEASURES = [
     ('bp', 'Blood pressure', 'mmHg', 'bp', 'protocol', 10),
     ('ldl', 'LDL cholesterol', 'mmol/L', 'ldl_c', 'protocol', 20),
+    # No question in the wizard: the national guideline sets no target. A practice that wants one adds it (ADR-246).
+    ('cholesterol_total', 'Total cholesterol', 'mmol/L', 'cholesterol_total', 'protocol', 25),
     ('hba1c', 'HbA1c', '%', 'hba1c_ngsp', 'protocol', 30),
     ('home_bgl', 'Home blood glucose (if monitoring)', 'mmol/L', None, 'protocol', 40),
     ('alcohol', 'Alcohol', 'standard drinks', 'alcohol', 'protocol', 50),
@@ -27,7 +29,7 @@ MEASURES = [
 ]
 
 # Laboratory result tokens a new installation starts with: key, label, LOINC codes, unit. The measures above link
-# to ldl_c, hba1c_ngsp, uacr and urate by key. Codes are those seen in Australian laboratories' results in Best
+# to ldl_c, cholesterol_total, hba1c_ngsp, uacr and urate by key. Codes are those seen in Australian laboratories' results in Best
 # Practice, with these units; another laboratory may send others, which an administrator adds with Pick….
 RESULT_TOKENS = [
     ('ldl_c', 'LDL cholesterol', ['22748-8', '39469-2'], 'mmol/L'),
@@ -374,7 +376,8 @@ PREVENTION = [('bowel',
   'Red Book diabetes topic.')]
 
 # measure → the questions the wizard asks: patient groups in order, each with the rule that
-# preselects the practice's chosen option for it. The first group whose rule matches decides.
+# preselects the practice's chosen option for it. No two specific groups of a measure may match the same patient:
+# the decisions page would ask the doctor to choose (ADR-250). codes: the only options offered to that group.
 GROUPS = {
     'bp': [
         dict(key='high_risk', label='Diabetes, CKD, or established cardiovascular disease (coronary disease, stroke/TIA, PVD, revascularisation)',
@@ -385,12 +388,15 @@ GROUPS = {
         dict(key='ascvd', label='Established atherosclerotic disease (coronary disease or MI, stroke/TIA, PVD, revascularisation)',
              rule={'any': ASCVD}),
         dict(key='high_risk', label='Diabetes, CKD or familial hypercholesterolaemia, without established disease',
-             rule={'any': ['isDiabetes', 'isCKDRecorded', 'isFH']}),
+             rule={'any': ['isDiabetes', 'isCKDRecorded', 'isFH'], 'none': ASCVD}),
         dict(key='general', label='Everyone else (primary prevention)', rule={'always': True}),
     ],
     'hba1c': [dict(key='diabetes', label='Type 2 diabetes', rule={'any': ['isDiabetes']})],
     'home_bgl': [dict(key='monitoring', label='Patients the GP asks to check their glucose at home (never preselected)', rule=None)],
-    'alcohol': [dict(key='adults', label='Adults', rule={'always': True})],
+    'alcohol': [
+        dict(key='non_drinker', label='Recorded as a non-drinker', rule={'all': ['isNonDrinker']}),
+        dict(key='adults', label='Other adults', rule={'always': True}, codes=['alcohol_nhmrc']),
+    ],
     'activity': [dict(key='adults', label='Adults', rule={'always': True})],
 }
 
@@ -440,6 +446,8 @@ OPTIONS = {
              plan_wording='No more than 10 standard drinks a week and no more than 4 on any one day. The less you drink, the lower your risk.',
              citations=[('nhmrc_alcohol', 'Guideline 1', 'no more than 10 standard drinks a week and no more than 4 standard drinks on any one day'),
                         ('redbook', 'Alcohol', 'there is no level of drinking with no risk')]),
+        dict(code='alcohol_nil', label='Maintain non-drinking status', plan_wording='Your goal is to maintain your non-drinking status.',
+             citations=[('redbook', 'Alcohol', 'there is no level of drinking with no risk')]),
     ],
     'activity': [
         dict(code='activity_guidelines', label='150–300 min moderate (or 75–150 vigorous) a week, plus strength on 2+ days',

@@ -3,7 +3,7 @@ title: Decisions pages
 area: Patients
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-13
+reviewed: 2026-12-19
 related: [patient-targets, ai-assistant, practice-protocols]
 ---
 
@@ -13,8 +13,11 @@ doesn't choose conditions, targets or referrals, and it isn't shown your targets
 
 ## Completing the page {#overview}
 
-For **GP Chronic Condition Management Plan**, choose the workflow in the AI Assistant
-and press **Run**. The page opens and nothing has been sent.
+There are two care plan workflows, **GPCCMP v1** and **GPCCMP v2**. They lead to a similar plan, so use the one you prefer.
+In v1 the AI words what you and the patient agreed, and the practice's standard lines are printed under it. In v2 you tick the
+practice's own sentences and the AI writes the text around them ([GPCCMP v2](help:decisions.sentences)).
+
+For **GPCCMP v1**, choose the workflow in the AI Assistant and press **Run**. The page opens and nothing has been sent.
 
 - **Conditions**: those coded in the record are ticked. Untick, tick or add your own.
 - **Targets**: a target the patient already has stands until you change it. A **NEW** line shows your
@@ -29,6 +32,7 @@ and press **Run**. The page opens and nothing has been sent.
   - **Vaccines** are those the patient is eligible for under the National Immunisation Program with no dose recorded within the
     schedule's interval, by the same rules as [the patient page](help:patient-record.nip). The line under each gives the reason.
     *May be government-funded* means the condition may or may not qualify: you decide. Check the Australian Immunisation Register, allergies and medicines yourself.
+    **Select all** ticks every vaccine listed, and **Clear all** unticks them; it doesn't touch the screening list. Check each one still suits the patient before you affirm.
   - **Screening and checks** come from the practice protocol.
 
 Read the sentence at the bottom, choose whom you discussed the targets with, tick it, and press
@@ -37,6 +41,21 @@ patient's targets, and starts the AI. If you change anything after ticking, tick
 
 **Save for later** keeps what you entered without affirming it. **Cancel** discards it. Either way
 nothing is run and no target changes.
+
+## GPCCMP v2: sentences for the patient's conditions {#sentences}
+
+The **GPCCMP v2** workflow has its own page. Under **Conditions to name in this plan**, those coded in the record are ticked;
+untick any you would rather not name. Only names and sentences the practice has approved appear ([how they are approved](help:practice-protocols.wording)). Other coded conditions, which have no care plan name or sentences yet, are listed under them. **Sentences for this plan** then lists the practice's own sentences for those conditions, and they change as you tick
+and untick. None is ticked for you unless it was in the last plan. Tick only those that suit this patient: you are responsible for what is printed.
+
+Each ticked sentence is printed exactly as it reads on the page. The AI is shown the ticked sentences, the conditions and what you type under
+**The patient's concerns and goals**, and writes only the text around them. Notes about the patient, such as a worry about weight or something they
+refused, are meant to be left out of the letter and listed above the plan for you to decide. Read the plan before you give it to the patient.
+
+The medicines list can also say what each medicine does and what is good to know about it. These are the practice's own words, the same for every patient,
+and print only for medicines an administrator has approved; the rest are left blank. Check they suit this patient.
+
+An administrator edits the sentences, condition names and medicine information under **Admin → Practice Protocols** ([care plan wording](help:practice-protocols.wording)).
 
 ## The finished plan {#plan}
 
@@ -51,8 +70,26 @@ says which heading it is listed under.
 **Print** gives portrait pages. **Print, 2 columns** uses landscape A4 and takes fewer pages, with smaller
 text, so portrait is easier for anyone who needs larger print. Choose double-sided in the print window.
 
-Agreement, sharing and the copy offered are left as lines to complete with the patient. MedUI doesn't
-record consent here.
+The plan ends by saying it rests on the practice's protocols and on your belief that the patient understands and agrees with
+its goals, and asks them to tell you if something doesn't match. It has no lines to sign. MedUI doesn't record consent:
+write the patient's agreement, what may be shared and the copy offered in your consultation notes.
+
+### Adding a block to the plan {#add-to-plan}
+
+Where the last page has room to spare, **Add to plan…** above the finished plan can fill it. Choose **At the end**, or click in the
+plan first and choose **Below the cursor**: the block goes under the paragraph, list or table you clicked in, never into the middle of it.
+
+**Medical history (small print)** is put together from Best Practice, with no AI. It has the emergency contact (or the next of kin if there
+isn't one), chart alerts, current and past conditions with their years and notes, allergies and reactions, social history and family history.
+
+**Chart alerts** are the conditions in the [Disease Profile](help:patient-record.disease-profile), a BMI over 30, and results that meet its
+rules where the condition isn't recorded: a latest eGFR below 59, or an HbA1c of 6.5% or more in an adult's last 3. Those are printed as results, with
+*not recorded* beside them. They aren't a diagnosis: talk to the patient about them before they read it here.
+
+The notes beside a condition were often written for clinicians, and the block can hold things the patient may not want others to see.
+**Read it, and delete anything that shouldn't be there.** A line down the side marks the block on screen and isn't printed.
+
+The **Remove** button takes the whole block out again. A block isn't kept if you run the plan again.
 
 ## What the scribe is told {#scribe}
 

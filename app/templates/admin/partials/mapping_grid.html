@@ -120,6 +120,9 @@
     </span>
   </div>
 
+  {% set wording_tab = {'condition_handles': 'names', 'plan_phrases': 'phrases', 'medicine_info': 'medicines'}.get(mt.name) %}
+  {% if wording_tab %}<p style="font-size:0.8rem; margin:0.3rem 0;">Edit and approve these in <a href="{{ url_for('protocols.index', tab=wording_tab) }}">Practice Protocols</a>, where each change is checked and recorded. A change made here isn't.</p>{% endif %}
+
   {# ── Settings panel ── #}
   <div class="mg-settings" id="mg-settings-{{ mt.name }}" style="display:none;">
     <div id="mg-settings-status-{{ mt.name }}" style="margin-bottom:0.3rem;"></div>

@@ -14,6 +14,29 @@
         });
     }
 
+    // A practice phrase names the ticked conditions it applies to, and shows only if there is one.
+    // The server fills it in the same way when the page is affirmed (plan_phrases.fill).
+    const join = w => w.length < 2 ? (w[0] || '') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1];
+    function phrases() {
+        const rows = form.querySelectorAll('[data-phrase]');
+        let shown = 0;
+        rows.forEach(r => {
+            const keys = r.dataset.handles.split(' ');
+            const names = [...form.querySelectorAll('[data-condition]:checked')]
+                .filter(c => keys.includes(c.value)).sort((a, b) => a.dataset.order - b.dataset.order)
+                .map(c => c.nextSibling.textContent.trim());
+            hide(r, !names.length);
+            if (!names.length) return;
+            shown += 1;
+            r.querySelector('[data-phrase-text]').textContent = r.dataset.phrase.replace(/\{(your )?conditions\}/gi, (m, your) => {
+                if (your) return your + join(names.map(n => n.replace(/^an? /, '')));
+                const t = join(names);
+                return m[1] === 'C' ? t[0].toUpperCase() + t.slice(1) : t;
+            });
+        });
+        hide(document.getElementById('dp-no-phrases'), shown > 0);
+    }
+
     function target(row) {
         const choice = row.querySelector('[data-choice]');
         const opt = choice.options[choice.selectedIndex];
@@ -37,7 +60,7 @@
         hide(el, !names.length);
     }
 
-    function refresh() { groups(); form.querySelectorAll('[data-target]').forEach(target); sentence(); }
+    function refresh() { groups(); phrases(); form.querySelectorAll('[data-target]').forEach(target); sentence(); tickAllLabel(); }
 
     form.addEventListener('change', e => {
         // What was affirmed is what is on the page: any later change needs the tick again.
@@ -61,6 +84,18 @@
     if (all) all.addEventListener('change', () => form.querySelectorAll('[data-status]').forEach(s => {
         s.value = all.checked ? 'discussed' : 'discuss';
     }), true);
+
+    // The doctor's own click ticks every vaccine offered; a second click clears them. Never screening.
+    const tickAll = form.querySelector('[data-tick-all]');
+    const vaccines = tickAll ? [...tickAll.closest('[data-vaccines]').querySelectorAll('input[type=checkbox]')] : [];
+    function tickAllLabel() {
+        if (tickAll) tickAll.textContent = vaccines.every(v => v.checked) ? 'Clear all' : 'Select all';
+    }
+    if (tickAll) tickAll.addEventListener('click', () => {
+        const on = !vaccines.every(v => v.checked);
+        vaccines.forEach(v => { v.checked = on; });
+        vaccines[0].dispatchEvent(new Event('change', { bubbles: true }));
+    });
 
     const add = document.getElementById('dp-add-target');
     if (add) add.addEventListener('change', e => {

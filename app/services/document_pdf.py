@@ -36,7 +36,7 @@ def _style(name, size, before=0.0, after=0.0, **kw):
 STYLES = {
     'p': _style('p', 10.5, 1.5, 3), 'h1': _style('h1', 15, 1, 2, keepWithNext=1), 'h2': _style('h2', 15, 1, 2, keepWithNext=1),
     'h3': _style('h3', 11.5, 7, 2, keepWithNext=1), 'h4': _style('h4', 10.5, 5, 2, keepWithNext=1),
-    'lead': _style('lead', 10.5, 1.5, 3, keepWithNext=1), 'pre': _style('pre', 9, 2, 4), 'cell': _style('cell', 9.5),
+    'lead': _style('lead', 10.5, 1.5, 3, keepWithNext=1), 'pre': _style('pre', 9, 2, 4), 'cell': _style('cell', 9.5), 'small': _style('small', 8, 1, 2),
 }
 
 
@@ -82,6 +82,8 @@ def _inline(el: ET.Element, font: str = 'MedUI') -> str:
             out.append('<br/>')
         elif c.tag == 'code':
             out.append(f'<font name="MedUI-Mono">{_inline(c, "MedUI-Mono")}</font>')
+        elif c.tag == 'small':
+            out.append(f'<font size="{STYLES["small"].fontSize}">{_inline(c, font)}</font>')
         elif c.tag not in _BLOCKS:
             m = _MARKUP.get(c.tag)
             out.append(f'<{m}>{_inline(c, font)}</{m}>' if m else _inline(c, font))
@@ -151,6 +153,8 @@ def _block(el: ET.Element, base: ParagraphStyle | None = None) -> list:
         return [Paragraph(f'<b>{text}</b>', STYLES[el.tag])]
     if base is not None:
         return [Paragraph(text, base)]
+    if len(el) == 1 and el[0].tag == 'small' and not ((el.text or '') + (el[0].tail or '')).strip():
+        return [Paragraph(text, STYLES['small'])]      # small print closes up its lines too
     plain = ' '.join(''.join(el.itertext()).split())
     return [Paragraph(text, STYLES['lead' if plain.endswith(':') and len(plain) <= 80 else 'p'])]      # "What we will do:"
 

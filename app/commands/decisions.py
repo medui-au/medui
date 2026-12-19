@@ -8,12 +8,27 @@ decisions_cli = AppGroup('decisions', help='The Decisions step (ADR-224).')
 
 
 def seed_gpccmp(model_id: int | None = None) -> dict:
+    from app.services import decision_page_seed as seed
+    return _seed(seed, model_id, 'gpccmp_plan', 'ADR-224',
+                 'You affirm the targets and what was agreed on one page; the AI words the plan (ADR-224).')
+
+
+def seed_test_gpccmp(model_id: int | None = None) -> dict:
+    """The trial plan written round the practice's own sentences (ADR-240), and its two tables."""
+    from app.services import plan_phrases, plan_letter_seed as seed
+    tables = plan_phrases.ensure_tables()
+    out = _seed(seed, model_id, seed.LAYOUT, 'ADR-240',
+                'You tick the practice\'s sentences; the AI writes the text around them (ADR-240).', topnav=False)
+    return {**out, 'made': [f'table {t}' for t in tables] + out['made']}
+
+
+def _seed(seed, model_id, layout: str, adr: str, about: str, topnav: bool = True) -> dict:
+    """The page, prompts and workflow a seed module describes: new rows only, matched by name."""
     from app.extensions import db
     from app.models.ai_provider import AIModel
     from app.models.decisions import DecisionPage
     from app.models.pipeline import Pipeline, PipelineStatus, PipelineStep, RedactionPolicy
     from app.models.prompt import SystemPrompt, UserPrompt
-    from app.services import decision_page_seed as seed
     from app.services.decision_page_service import _now, check_definition
 
     if model_id is not None and not db.session.get(AIModel, model_id):
@@ -24,16 +39,16 @@ def seed_gpccmp(model_id: int | None = None) -> dict:
         if problems:
             raise click.ClickException(' '.join(problems))
         db.session.add(DecisionPage(key=seed.PAGE_KEY, version=1, title=seed.PAGE['title'], status='approved',
-                                    definition=seed.PAGE, approved_at=_now(), change_note='First version (ADR-224)'))
+                                    definition=seed.PAGE, approved_at=_now(), change_note=f'First version ({adr})'))
         made.append('decisions page')
     if SystemPrompt.query.filter_by(name=seed.SYSTEM_PROMPT_NAME).first() is None:
         db.session.add(SystemPrompt(name=seed.SYSTEM_PROMPT_NAME, prompt_text=seed.SYSTEM_PROMPT, is_active=True,
-                                    is_default=False, description='Words a GPCCMP from the decisions page only (ADR-224).'))
+                                    is_default=False, description=f'Words a GPCCMP from the decisions page only ({adr}).'))
         made.append('system prompt')
     up = UserPrompt.query.filter_by(name=seed.USER_PROMPT_NAME).first()
     if up is None:
         up = UserPrompt(name=seed.USER_PROMPT_NAME, prompt_text=seed.USER_PROMPT, system_prompt_name=seed.SYSTEM_PROMPT_NAME,
-                        description='Carries the decisions page only; nothing else from the record (ADR-224).',
+                        description=f'Carries the decisions page only; nothing else from the record ({adr}).',
                         show_in_assistant=False, temperature=0.2, is_active=True)
         db.session.add(up)
         db.session.flush()
@@ -41,9 +56,9 @@ def seed_gpccmp(model_id: int | None = None) -> dict:
     pl = Pipeline.query.filter_by(name=seed.PIPELINE_NAME).first()
     if pl is None:
         pl = Pipeline(name=seed.PIPELINE_NAME, redaction_policy=RedactionPolicy.redact_all, classifier='[AI_PANEL]',
-                      show_in_topnav=True,      # listed there once it is active
+                      show_in_topnav=topnav,      # listed there once it is active
                       status=PipelineStatus.active if model_id else PipelineStatus.draft,
-                      description='You affirm the targets and what was agreed on one page; the AI words the plan (ADR-224).')
+                      description=about)
         db.session.add(pl)
         db.session.flush()
         steps = [('decisions', {'page_key': seed.PAGE_KEY}, 'Doctor\'s decisions'),
@@ -51,7 +66,7 @@ def seed_gpccmp(model_id: int | None = None) -> dict:
                  ('prompt_assembly', {'user_prompt_id': up.id}, 'Plan prompt'),
                  ('inference', {'model_id': model_id} if model_id else {}, 'Word the plan'),
                  ('deredaction', {}, 'Restore'),
-                 ('compose', {'layout': 'gpccmp_plan'}, 'Lay out the plan')]
+                 ('compose', {'layout': layout}, 'Lay out the plan')]
         for i, (node, cfg, label) in enumerate(steps):
             db.session.add(PipelineStep(pipeline_id=pl.id, step_order=i, node_type=node, config_json=json.dumps(cfg), label=label))
         made.append('workflow')
@@ -67,6 +82,45 @@ def seed_gpccmp_command(model_id):
     click.echo(f"Added: {', '.join(out['made']) or 'nothing (already there)'}. Workflow id {out['pipeline_id']}.")
     if not model_id:
         click.echo('Choose its model in Admin → Pipeline Designer and set it active.')
+
+
+@decisions_cli.command('seed-test-gpccmp')
+@click.option('--model-id', type=int, default=None, help='The AI model (otherwise set it in the Pipeline Designer).')
+def seed_test_gpccmp_command(model_id):
+    """Add the GPCCMP v2 page, prompts and workflow, and the handle and phrase tables (new rows only)."""
+    out = seed_test_gpccmp(model_id)
+    click.echo(f"Added: {', '.join(out['made']) or 'nothing (already there)'}. Workflow id {out['pipeline_id']}.")
+    if not model_id:
+        click.echo('Choose its model in Admin → Pipeline Designer and set it active.')
+
+
+@decisions_cli.command('add-plan-phrases')
+def add_plan_phrases_command():
+    """Add the starter care plan handles and phrases that the two tables don't have yet (new rows only)."""
+    from app.services import plan_phrases
+    plan_phrases.ensure_tables()
+    added = plan_phrases.add_missing_rows()
+    click.echo(f"Added {added[plan_phrases.HANDLES]} handles and {added[plan_phrases.PHRASES]} phrases.")
+    for p in plan_phrases.load()[2]:
+        click.echo(p)
+
+
+@decisions_cli.command('seed-medicine-info')
+def seed_medicine_info_command():
+    """Add the medicine information table for care plans, with draft rows that print only once approved."""
+    from app.services import medicine_info
+    made = medicine_info.ensure_table()
+    click.echo(f'Added {len(medicine_info.DEFAULTS)} draft rows. Approve them in Admin → Practice Protocols → Medicines.' if made
+               else 'Already there: nothing changed.')
+
+
+@decisions_cli.command('add-medicine-info')
+def add_medicine_info_command():
+    """Add the starter medicines the table doesn't have yet (unapproved), and more brand names for those it has."""
+    from app.services import medicine_info
+    medicine_info.ensure_table()
+    rows, names = medicine_info.add_missing()
+    click.echo(f'Added {rows} draft rows and {names} brand names. Approve them in Admin → Practice Protocols → Medicines.')
 
 
 def scribe_copies() -> list[str]:

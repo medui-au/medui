@@ -130,7 +130,23 @@ def coded_flags(patient_id: int) -> dict:
 
 def measured_flags(patient_id: int) -> dict:
     """isBMI25plus from the bmi token, adults only (a weight past the token's age limit doesn't count), isAge70plus
-    from the age token. Arithmetic on recorded values only: neither says anything is good or bad."""
+    from the age token, isNonDrinker from the alcohol token (ADR-248). Recorded values only: none says
+    anything is good or bad."""
+    return {**_body_flags(patient_id), **_alcohol_flag(patient_id)}
+
+
+def _alcohol_flag(patient_id: int) -> dict:
+    """Read on its own, so that a failed read loses only this flag. Nothing recorded gives no flag."""
+    from app.services import careplan_service
+    try:
+        v = careplan_service.fetch_values(patient_id, ['alcohol'])[0]
+    except Exception as e:  # BPSDB boundary
+        current_app.logger.warning('patient targets: alcohol status unavailable: %s', type(e).__name__)
+        return {}
+    return {'isNonDrinker': int(v['value'] == 'Non Drinker')} if v.get('status') == 'found' else {}
+
+
+def _body_flags(patient_id: int) -> dict:
     from app.services import careplan_service
     try:
         vals = {v['key']: v for v in careplan_service.fetch_values(patient_id, ['bmi', 'age'])}

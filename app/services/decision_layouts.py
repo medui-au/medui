@@ -11,7 +11,7 @@ from datetime import date
 
 from flask import current_app
 
-from app.services import decision_page_service as pages
+from app.services import decision_page_service as pages, medicine_info
 from app.services.vaccine_eligibility_service import SCHEDULE
 from app.services.gpccmp_draft_service import (_CONSENT_RE, _DOSE_RE, _JUDGE_RE, _TARGET_RE, review_due)
 
@@ -92,7 +92,17 @@ def plan_checks(plan: dict, conditions: list[dict], services: list[str], given: 
     """Fixed-rule checks of the AI's sentences against what it was given. [{key, label, ok, details}].
     services: the practice's referral names, to find one the doctor didn't mention."""
     labels = {c['key']: c['label'] for c in conditions}
-    lines = ai_lines(plan, labels)
+    got = [c['key'] for c in plan['conditions']]
+    det = [f'Added, and not printed: {k}' for k in dict.fromkeys(got) if k not in labels]
+    det += ['A condition appears twice.'] if len(got) != len(set(got)) else []
+    return [{'key': 'conditions', 'label': 'Only conditions you chose', 'ok': not det, 'details': det}] + \
+        sentence_checks(ai_lines(plan, labels), plan['gp_to_check'], services, given, medicines)
+
+
+def sentence_checks(lines: list[tuple[str, str]], to_check: list[str], services: list[str], given: str,
+                    medicines: list[str]) -> list[dict]:
+    """The checks that apply to any layout: each (where, sentence) the AI wrote against what it was given."""
+    given = given.replace('(nothing entered)', '')
     typed = re.search(r'\[AGREED\](.*?)\[/AGREED\]', given, re.S)
     given = re.sub(r'\[/?[A-Z ]+\]', '', given)      # the labels round the text aren't the doctor's words
     low = given.lower()
@@ -104,11 +114,7 @@ def plan_checks(plan: dict, conditions: list[dict], services: list[str], given: 
     def found(regex):
         return [f'{w}: "{m.group(0).strip()}"' for w, s in lines for m in regex.finditer(s) if m.group(0).strip().lower() not in low]
 
-    got = [c['key'] for c in plan['conditions']]
-    det = [f'Added, and not printed: {k}' for k in dict.fromkeys(got) if k not in labels]
-    det += ['A condition appears twice.'] if len(got) != len(set(got)) else []
-    add('conditions', 'Only conditions you chose', det)
-    add('used', 'Everything you typed is in the plan', _left_out(typed.group(1) if typed else '', [s for _, s in lines] + plan['gp_to_check']))
+    add('used', 'Everything you typed is in the plan', _left_out(typed.group(1) if typed else '', [s for _, s in lines] + to_check))
     words = {w for s in services for w in re.findall(r'[a-z]{8,}', s.lower()) if w not in ('recorded', 'practice', 'medicine', 'medicines')}
     words |= {'referral', 'specialist'}
     add('referrals', 'No referral you did not mention',
@@ -138,7 +144,7 @@ def _medicines(patient_id: int) -> list[dict] | None:
     except Exception as e:  # BPSDB boundary
         current_app.logger.warning('plan layout: medicines unavailable: %s', type(e).__name__)
         return None
-    return [{'name': str(r.get('DRUGNAME') or '').strip(), 'dose': str(r.get('DOSESTRING') or '').strip()}
+    return [{'name': str(r.get('DRUGNAME') or '').strip(), 'dose': str(r.get('DOSESTRING') or '').strip(), 'product_id': r.get('PRODUCTID')}
             for r in rows or [] if str(r.get('DRUGNAME') or '').strip()]
 
 
@@ -249,6 +255,19 @@ def gpccmp_plan(rec, raw: str) -> tuple[str, list[dict]]:
     services = list(dict.fromkeys((a['label'], (a.get('purpose') or '').strip()) for a in actions if a.get('kind') == 'service'))
     if services:
         doc.append('### Referrals\n\n' + _join(n + (f': {why}' if why else '') for n, why in services))
+    _facts_and_review(rec, doc, checks, plan['gp_to_check'], meds, results, bool(typed))
+    return '\n\n'.join(doc), checks
+
+
+# Consent, sharing and the copy offered go in the consultation's notes, not on the plan (clinical lead, 2026-12-19).
+CLOSING = ('This plan was prepared based on our protocols and on our belief that you understand and agree with the stated goals. '
+           'If you notice something which conflicts with your understanding, please bring it to our attention at your next visit.')
+
+
+def _facts_and_review(rec, doc: list[str], checks: list[dict], to_check: list[str], meds, results, ai_used: bool,
+                      left_out: str = 'Unclear to the AI, so left out of the plan') -> None:
+    """The end of every care plan, all of it MedUI's: targets, results, medicines, prevention, review, agreement."""
+    target_lines, pv = pages.part_value(rec, 'targets') or [], rec.protocol_version
     when = pages._local(rec.affirmed_at, '%-d %B %Y')
     who = (rec.affirmed_by.display_name or rec.affirmed_by.username) if rec.affirmed_by else 'your doctor'
     latest = _latest_for_targets(rec.patient_id, target_lines) if results is not None else {}
@@ -280,7 +299,9 @@ def gpccmp_plan(rec, raw: str) -> tuple[str, list[dict]]:
     if meds is None:
         doc.append('### Your medicines\n\nCould not be read from the record when this plan was written.')
     elif meds:
-        doc.append('### Your medicines\n\n' + _table(['Medicine', 'Directions'], [[m['name'], m['dose']] for m in meds])
+        told = any(m.get('does') or m.get('know') for m in meds)      # the practice's medicine information (ADR-241)
+        doc.append('### Your medicines\n\n' + _table(['Medicine', 'Directions'] + (['What it does', 'Good to know'] if told else []),
+                   [[m['name'], m['dose']] + ([m['does'], m['know']] if told else []) for m in meds])
                    + '\n\nAsk your doctor or pharmacist about food, timing and missed doses.')
     prevention = pages.part_value(rec, 'prevention') or []
     vaccines = any(p.get('kind') == 'vaccine' for p in prevention)
@@ -288,20 +309,115 @@ def gpccmp_plan(rec, raw: str) -> tuple[str, list[dict]]:
         doc.append('### Vaccines and screening to talk about\n\n' + _join(p['label'] for p in prevention))
     interval = pages.part_value(rec, 'review') or '3 months'
     due = review_due(interval, rec.affirmed_at.date())
-    doc.append(f'### Next review\n\nIn {interval}' + (f", by {due.strftime('%d/%m/%Y')}" if due else '') + '. Sooner if things change.')
-    doc.append('### To complete with your doctor\n\n' + _join([
-        'I agree to this plan being prepared, and to the goals in it: ____________________',
-        'Relevant parts may be shared with my care team: yes / no',
-        'I was offered a copy: yes / no        Date: ____________']))
+    doc.append(f'### Next review\n\nIn {interval}' + (f", after {due.strftime('%d/%m/%Y')}" if due else '') + '. Sooner if things change.')
+    doc.append(CLOSING)
     doc.append('---\n\n*Clinical content: ' + who + (f' and practice protocol v{pv.version}' if pv else '')
                + ('. Vaccines: ' + SCHEDULE if vaccines else '')
-               + ('. AI was used to word what we agreed.*' if typed else '.*'))
-    for s in plan['gp_to_check']:
-        checks.append({'key': 'gp_to_check', 'label': 'Unclear to the AI, so left out of the plan', 'ok': False, 'details': [s]})
+               + ('. AI was used to word what we agreed.*' if ai_used else '.*'))
+    for s in to_check:
+        checks.append({'key': 'gp_to_check', 'label': left_out, 'ok': False, 'details': [s]})
     if results is None or meds is None:
         checks.append({'key': 'record', 'label': 'Results and medicines read from the record', 'ok': False,
                        'details': ['Best Practice could not be read. Run again before using this plan.']})
+
+
+# ── The letter with the practice's own sentences in it (ADR-240) ──────────────
+
+LETTER = (('opening', 'What this plan is for'), ('health', 'Looking after your health'),
+          ('you', 'What you will do'), ('team', 'What we will do'))
+_MARK = re.compile(r'\[\s*(S\d+)\s*\]')
+
+
+def parse_letter(raw: str) -> dict | None:
+    """The AI's letter: a list of sentences for each heading in LETTER. None if unreadable."""
+    t = (raw or '').strip()
+    start, end = t.find('{'), t.rfind('}')
+    try:
+        o = json.loads(t[start:end + 1]) if 0 <= start < end else None
+    except ValueError:
+        return None
+    if not isinstance(o, dict) or not any(k in o for k, _ in LETTER):
+        return None
+    def as_list(v):      # a reference on its own without its brackets is still a reference
+        return [re.sub(r'^\W*(S\d+)\W*$', r'[\1]', i) for i in _list([v] if isinstance(v, str) else v)]
+    return {k: as_list(o.get(k)) for k in [k for k, _ in LETTER] + ['gp_to_check']}
+
+
+def place(letter: dict, sentences: list[dict]) -> tuple[dict, list[str]]:
+    """The letter with each [S1] marker replaced by the doctor's chosen sentence, word for word, and what had
+    to be put right: a sentence the AI left out is added under "Looking after your health"."""
+    text = {s['ref']: s['label'] for s in sentences}
+    used, notes = set(), []
+
+    def one(m):
+        ref = m.group(1)
+        if ref not in text:
+            notes.append(f'The AI placed a sentence that does not exist ({ref}): taken out.')
+            return ''
+        if ref in used:
+            notes.append(f'The AI placed this twice, printed once: "{text[ref]}"')
+            return ''
+        used.add(ref)
+        return f'\x00{ref}\x00'
+
+    out = {}
+    for k, _title in LETTER:
+        lines = []
+        for line in letter[k]:
+            line = _MARK.sub(one, line)
+            # Stray punctuation beside a marker goes: the sentence has its own.
+            line = re.sub(r'\x00(S\d+)\x00\s*[.;,]', '\x00\\1\x00', line)
+            line = re.sub(r'\x00(S\d+)\x00', lambda m: f' {text[m.group(1)]} ', line)
+            line = re.sub(r'\s+([.,;])', r'\1', ' '.join(line.split()))
+            if line.strip(' .,;'):
+                lines.append(line)
+        out[k] = lines
+    for s in sentences:
+        if s['ref'] not in used:
+            out['health'].append(s['label'])
+            notes.append(f'The AI left this out, so MedUI added it: "{s["label"]}"')
+    return out, notes
+
+
+def _restated(lines: list[tuple[str, str]], sentences: list[dict]) -> list[str]:
+    """AI sentences that seem to say a chosen sentence again: most of their longer words are in it."""
+    stems = lambda t: {w[:5] for w in re.findall(r'[a-z]{4,}', t.lower())}      # noqa: E731
+    out = []
+    for where, line in lines:
+        for part in re.split(r'(?<=[.!?])\s+', line):
+            mine = stems(part)
+            if len(mine) >= 4 and any(len(mine & stems(s['label'])) >= 0.7 * len(mine) for s in sentences):
+                out.append(f'{where}: "{part.strip()}"')
+    return out
+
+
+def gpccmp_letter(rec, raw: str) -> tuple[str, list[dict]]:
+    """A warm letter by the AI round the practice's finished sentences, then MedUI's tables."""
+    letter = parse_letter(raw)
+    if letter is None:
+        raise ValueError('The AI reply could not be read as a plan. Your decisions are saved: press Run again.')
+    sentences = pages.part_value(rec, 'phrases') or []
+    meds, results, pv = _medicines(rec.patient_id), _results(rec.patient_id), rec.protocol_version
+    meds = medicine_info.describe(meds) if meds else meds
+    written = [(title, _MARK.sub('', s).strip(' .')) for k, title in LETTER for s in letter[k]]
+    written = [(w, s) for w, s in written if s]
+    placed, notes = place(letter, sentences)
+    checks = [{'key': 'sentences', 'label': 'Your chosen sentences, each once and word for word', 'ok': not notes, 'details': notes}]
+    again = _restated(written, sentences)
+    checks.append({'key': 'restated', 'label': 'No chosen sentence said again in other words', 'ok': not again, 'details': again})
+    begins = {'you': r'(you (will|might|may|can|agreed)\b)', 'team': r'(we (will|might|may|can)\b)'}
+    odd = [f'{title}: "{s}"' for k, title in LETTER if k in begins for s in letter[k]
+           if _MARK.sub('', s).strip(' .') and not re.match(begins[k], _MARK.sub('', s).strip(), re.I)]
+    checks.append({'key': 'lists', 'label': 'Only things to do in the lists of what you and we will do', 'ok': not odd, 'details': odd})
+    checks += sentence_checks(written, letter['gp_to_check'], [s for m in (pv.modules if pv else []) for s in m.services or []],
+                              pages.ai_text(rec), [m['name'] for m in meds or []])
+    doc = []
+    for k, title in LETTER:
+        if placed[k]:
+            doc.append(('## ' if not doc else '### ') + title + '\n\n' + (_join(placed[k]) if k in ('you', 'team') else '\n\n'.join(placed[k])))
+    _facts_and_review(rec, doc, checks, letter['gp_to_check'], meds, results, True,
+                      left_out='Left out of the plan for you to decide: a note about the patient, or unclear')
     return '\n\n'.join(doc), checks
 
 
-LAYOUTS = {'gpccmp_plan': gpccmp_plan}
+LAYOUTS = {'gpccmp_plan': gpccmp_plan, 'gpccmp_letter': gpccmp_letter}

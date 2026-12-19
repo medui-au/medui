@@ -9,6 +9,7 @@ import pytest
 from app.services import patient_target_service as pts
 from app.services import protocol_catalogue as cat
 from app.services import protocol_service as svc
+from app.services import protocol_wizard as wiz
 from tests.test_practice_protocols import _client, ctx, needs_db  # noqa: F401  (ctx is a fixture)
 
 
@@ -58,13 +59,21 @@ def test_one_per_label_keeps_the_preselected_or_current_row():
 
 # ── Database ──────────────────────────────────────────────────────────────────
 
+@pytest.fixture
+def no_wording(ctx):  # noqa: F811
+    """No care plan wording tables yet, as on a new installation: the shared fixture doesn't clear mapping tables."""
+    for t in ('condition_handles', 'plan_phrases', 'medicine_info'):
+        ctx.db.session.execute(ctx.db.text(f'DROP TABLE IF EXISTS mapdata_{t}'))
+    ctx.db.session.commit()
+
+
 def _all_answers(choice: dict | None = None) -> dict:
     """A complete form: every measure used, each group given the first option (or the override)."""
     form = {}
     for mkey, groups in cat.GROUPS.items():
         form[f'm_{mkey}'] = 'use'
         for g in groups:
-            form[f'g_{mkey}_{g["key"]}'] = cat.OPTIONS[mkey][0]['code']
+            form[f'g_{mkey}_{g["key"]}'] = wiz.codes_for(mkey, g)[0]
     for k, *_ in cat.MEASURES:
         if (k, 'individual') in [(m[0], m[4]) for m in cat.MEASURES]:
             form[f'i_{k}'] = 'keep'
@@ -154,7 +163,7 @@ def test_guidelines_seed_button(ctx):
 
 
 @needs_db
-def test_install_seeds_add_the_guidelines_once(ctx):
+def test_install_seeds_add_the_guidelines_once(ctx, no_wording):
     from app.commands.install import _seed_gpccmp_pipeline
     from app.models.careplan import CareplanGuideline
     _seed_gpccmp_pipeline()
@@ -170,7 +179,7 @@ def test_seeded_result_tokens_fit_the_measures_that_link_to_them():
     from app.services.careplan_service import FACT_TOKENS, _KEY_RE
     seeded = {k: NS(key=k, loinc_codes=codes, expected_unit=unit) for k, _, codes, unit in cat.RESULT_TOKENS}
     linked = [(m[0], m[3]) for m in cat.MEASURES if m[3] and m[3] not in FACT_TOKENS]
-    assert {t for _, t in linked} == {'ldl_c', 'hba1c_ngsp', 'uacr', 'urate'}
+    assert {t for _, t in linked} == {'ldl_c', 'cholesterol_total', 'hba1c_ngsp', 'uacr', 'urate'}
     for measure, token in linked:
         assert svc.token_check(NS(key=measure), seeded[token]) == svc.LINK_OK, measure
     codes = [c for t in seeded.values() for c in t.loinc_codes]
@@ -194,7 +203,7 @@ def test_seed_result_tokens_leaves_the_practices_own_alone(ctx):
 
 
 @needs_db
-def test_wizard_measures_have_their_tokens_on_a_new_installation(ctx):
+def test_wizard_measures_have_their_tokens_on_a_new_installation(ctx, no_wording):
     from app.commands.install import _seed_gpccmp_pipeline
     from app.models.careplan import CareplanResultToken as T
     from app.services.careplan_service import ensure_fact_tokens
@@ -209,24 +218,35 @@ def test_wizard_measures_have_their_tokens_on_a_new_installation(ctx):
 
 
 @needs_db
-def test_install_seeds_add_the_one_page_care_plan_once(ctx, monkeypatch):
-    """A draft with no model, listed in the top menu once an administrator activates it; the older draft's
-    workflow only where its pages are switched on."""
+def test_install_seeds_add_the_one_page_care_plan_once(ctx, no_wording, monkeypatch):
+    """Both care plans as drafts with no model; GPCCMP v1 is in the top menu once an administrator activates it; the
+    older draft's workflow only where its pages are switched on. All of v2's wording waits for the practice's approval."""
     import json
     from app.commands.install import _seed_gpccmp_pipeline
     from app.models.decisions import DecisionPage
     from app.models.pipeline import Pipeline
+    from app.services import mapping_service, medicine_info, plan_phrases
+    from app.commands.install import _care_plan_items_to_add
     monkeypatch.delenv('GRID_CARE_PLANS_ENABLED', raising=False)
+    new = _care_plan_items_to_add()                 # what an upgrade's dry run lists before asking
+    assert new[:2] == ['workflow: GPCCMP v1', 'workflow: GPCCMP v2'] and len(new) == 5
     _seed_gpccmp_pipeline()
+    assert _care_plan_items_to_add() == []
     _seed_gpccmp_pipeline()
-    pl = Pipeline.query.one()
-    assert pl.name == 'GP Chronic Condition Management Plan' and pl.status.value == 'draft' and pl.show_in_topnav
-    assert pl.redaction_policy.value == 'redact_all'
-    assert [s.node_type for s in pl.steps] == ['decisions', 'data_assembly', 'prompt_assembly', 'inference', 'deredaction', 'compose']
-    assert 'model_id' not in json.loads(pl.steps[3].config_json) and DecisionPage.query.count() == 1
+    plans = {p.name: p for p in Pipeline.query}
+    assert set(plans) == {'GPCCMP v1', 'GPCCMP v2'} and DecisionPage.query.count() == 2
+    for pl in plans.values():
+        assert pl.status.value == 'draft' and pl.redaction_policy.value == 'redact_all' and pl.show_in_topnav == (pl.name == 'GPCCMP v1')
+        assert [s.node_type for s in pl.steps] == ['decisions', 'data_assembly', 'prompt_assembly', 'inference', 'deredaction', 'compose']
+        assert 'model_id' not in json.loads(pl.steps[3].config_json)
+    for t, n in ((plan_phrases.HANDLES, len(plan_phrases.DEFAULT_HANDLES)), (plan_phrases.PHRASES, len(plan_phrases.DEFAULT_PHRASES)),
+                 (medicine_info.TABLE, len(medicine_info.DEFAULTS))):
+        rows, total = mapping_service.get_rows(t, page=1, per_page=5000)
+        assert total == n and not any(plan_phrases.approved(r) for r in rows), t
+    assert plan_phrases.load() == ([], [], []) and medicine_info.load() == {}
     monkeypatch.setenv('GRID_CARE_PLANS_ENABLED', 'true')
     _seed_gpccmp_pipeline()
-    assert {p.name for p in Pipeline.query} == {'GP Chronic Condition Management Plan', 'GP Chronic Condition Management Plan (draft)'}
+    assert {p.name for p in Pipeline.query} == {'GPCCMP v1', 'GPCCMP v2', 'GP Chronic Condition Management Plan (draft)'}
 
 
 @pytest.mark.parametrize('env, shown', [({}, True), ({'AI_ENABLED': 'true'}, False),
@@ -240,3 +260,35 @@ def test_the_grid_care_plan_stays_where_ai_is_off(env, shown):
     out = subprocess.run([sys.executable, '-c', 'from app.config import Config; print(Config.GRID_CARE_PLANS_ENABLED)'],
                          env={**base, 'SECRET_KEY': 'x' * 40, 'PRACTICE_TIMEZONE': 'Australia/Brisbane', **env}, capture_output=True, text=True)
     assert out.stdout.strip() == str(shown), out.stderr[-400:]
+
+
+def test_no_patient_fits_two_groups():
+    """Two specific groups that fit the same patient would leave the doctor to choose every time (ADR-250)."""
+    from itertools import combinations
+    for mkey, groups in cat.GROUPS.items():
+        specific = [g for g in groups if g['rule'] and not g['rule'].get('always')]
+        flags = {f for g in specific for part in g['rule'].values() for f in part}
+        for n in range(len(flags) + 1):
+            for on in combinations(sorted(flags), n):
+                fits = [g['key'] for g in specific if svc.rule_matches(g['rule'], dict.fromkeys(on, 1))]
+                assert len(fits) < 2, (mkey, on, fits)
+
+
+def test_each_group_is_offered_only_its_own_options():
+    adults, non_drinker = cat.GROUPS['alcohol'][1], cat.GROUPS['alcohol'][0]
+    assert wiz.codes_for('alcohol', adults) == ['alcohol_nhmrc'] and 'alcohol_nil' in wiz.codes_for('alcohol', non_drinker)
+    assert wiz.codes_for('ldl', cat.GROUPS['ldl'][0]) == [o['code'] for o in cat.OPTIONS['ldl']]
+    answers, missing = wiz.read_answers(_all_answers({'g_alcohol_adults': 'alcohol_nil'}))
+    assert missing == ['Alcohol: Other adults']
+
+
+def test_help_example_gives_each_patient_one_target():
+    """The rules printed in the help's worked example do what the text under it says."""
+    import json
+    from pathlib import Path
+    text = (Path(__file__).parent.parent / 'app' / 'help' / 'practice-protocols.md').read_text()
+    rows = re.findall(r'^\| .* \| (.+?) \| \d+ \| `(\{.*\})` \|$', text[text.index('{#example}'):text.index('{#wizard}')], re.M)
+    rules = [(t, svc.validate_rule(json.loads(r))) for t, r in rows]
+    assert len(rules) == 3
+    def fits(*on): return [t for t, r in rules if not r.get('always') and svc.rule_matches(r, dict.fromkeys(on, 1))]
+    assert fits('isIHD', 'isDiabetes') == ['< 1.4 mmol/L'] and fits('isDiabetes') == ['< 2.0 mmol/L'] and fits() == []

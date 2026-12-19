@@ -65,7 +65,7 @@ group. MedUI preselects the first group's choice whose conditions are coded in t
     {% set name = 'g_' ~ m.key ~ '_' ~ g.key %}
     <div class="wz-q">
       <h4>{{ g.label }}</h4>
-      {% for o in m.options %}
+      {% for o in g.options %}
         <div class="wz-opt"><label><input type="radio" name="{{ name }}" value="{{ o.code }}" {{ chk(name, o.code) }}> {{ o.label }}</label></div>
         {{ cites(o) }}
       {% endfor %}

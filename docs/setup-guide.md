@@ -244,10 +244,18 @@ guideline library (new ones only). The clinical content is the practice's own an
 
 The example condition wording is written for patients, because the plan prints it word for word.
 
-Then, with AI on, give the seeded workflow *GP Chronic Condition Management Plan* a model and activate it as
-above. It appears in the top menu and the AI assistant. The doctor completes one page (conditions,
-targets, what was agreed) and affirms it; the AI words only what the doctor typed, and MedUI prints the
-rest. Doctors can read the protocol and the guidelines from their targets pages, and each can keep their
+Then, with AI on, choose a care plan workflow, give it a model and activate it as above. There are two, and a practice can
+use either or both:
+
+- ***GPCCMP v1*** appears in the top menu and the AI assistant. The doctor completes one page (conditions, targets, what was
+  agreed) and affirms it; the AI words only what the doctor typed, and MedUI prints the rest.
+- ***GPCCMP v2*** appears in the AI assistant. The doctor ticks finished sentences for the patient's conditions, which MedUI
+  prints word for word, and the AI writes the text around them. **Approve its wording first**: the starter condition names,
+  phrases and medicine information are in **Admin → Practice Protocols**, on three tabs, all waiting for approval. Much of it
+  was drafted by AI. The practice's clinical lead reads each row, checks it against the practice's own references, changes what
+  they want and approves it. Only approved rows are offered or printed.
+
+On both, **Add to plan…** above the finished plan can add a small-print medical history from Best Practice, with no AI. Doctors can read the protocol and the guidelines from their targets pages, and each can keep their
 own usual targets under **User Data → My Default Targets**.
 
 The grid care plan is a second way to write a plan, and doesn't need AI: **Patient Data → Care Plan (Grid)**,

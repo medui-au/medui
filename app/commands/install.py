@@ -102,15 +102,22 @@ def seeds(dry_run, include_reference_data):
 
 
 def _seed_gpccmp_pipeline():
-    """The one-page care plan: its decisions page, prompts and workflow (new rows only, matched by name), as a
-    draft with no model. An administrator chooses its model in the Pipeline Designer and makes it active; it is
-    then in the top menu. Also the Australian guidelines the protocol setup wizard cites (new rows only, matched
-    by title) and the laboratory result tokens its measures use (new rows only). The older multi-page draft's workflow is added only where those pages are switched on."""
+    """The two one-page care plans, GPCCMP v1 and v2: their decisions pages, prompts and workflows (new rows only,
+    matched by name), as drafts with no model. An administrator chooses a model in the Pipeline Designer and makes
+    one active; v1 is then in the top menu. For v2, the starter condition names, phrases and medicine information,
+    all unapproved: nothing is offered or printed until the practice approves it (Admin → Practice Protocols).
+    Also the Australian guidelines the protocol setup wizard cites (new rows only, matched by title) and the
+    laboratory result tokens its measures use (new rows only). The older multi-page draft's workflow is added only
+    where those pages are switched on."""
     from app.config import _bool
-    from app.commands.decisions import seed_gpccmp
+    from app.commands.decisions import seed_gpccmp, seed_test_gpccmp
+    from app.services import medicine_info
     from app.services.protocol_wizard import seed_guidelines, seed_result_tokens
-    made = seed_gpccmp()['made']
-    click.echo('GP Chronic Condition Management Plan: ' + (', '.join(made) + ' added (draft, no model)' if made else 'already there'))
+    for name, seed in (('GPCCMP v1', seed_gpccmp), ('GPCCMP v2', seed_test_gpccmp)):
+        made = seed()['made']
+        click.echo(f'{name} (care plan): ' + (', '.join(made) + ' added (draft, no model)' if made else 'already there'))
+    click.echo('Care plan medicine information: ' + (f'{len(medicine_info.DEFAULTS)} rows added, waiting for approval' if medicine_info.ensure_table()
+                                                     else 'already there'))
     if _bool('GRID_CARE_PLANS_ENABLED'):      # asked for, not only on because AI is off
         from app.commands.gpccmp import seed_pipeline
         older = seed_pipeline()['made']
@@ -119,6 +126,20 @@ def _seed_gpccmp_pipeline():
     click.echo(f'Guideline library (for Practice Protocols): {added} added, {existing} already there')
     added, left = seed_result_tokens()
     click.echo(f'Laboratory result tokens (for care plans): {added} added, {left} already set up here')
+
+
+def _care_plan_items_to_add() -> list[str]:
+    """What _seed_gpccmp_pipeline would add that the practice would notice, for the dry run an upgrade shows first."""
+    from app.models.pipeline import Pipeline
+    from app.services import decision_page_seed, mapping_service, medicine_info, plan_letter_seed, plan_phrases
+    out = [f'workflow: {s.PIPELINE_NAME}' for s in (decision_page_seed, plan_letter_seed)
+           if Pipeline.query.filter_by(name=s.PIPELINE_NAME).first() is None]
+    for table, label, rows in ((plan_phrases.HANDLES, 'condition names', plan_phrases.DEFAULT_HANDLES),
+                               (plan_phrases.PHRASES, 'phrases', plan_phrases.DEFAULT_PHRASES),
+                               (medicine_info.TABLE, 'medicine information', medicine_info.DEFAULTS)):
+        if not mapping_service.get_table(table):
+            out.append(f'care plan wording: {label}, {len(rows)} rows')
+    return out
 
 
 _RESYNC_HEADINGS = (
@@ -167,7 +188,13 @@ def resync_seeds(dry_run, archive_dropped, replace):
         for r in rows:
             detail = f" — {r['note']}" if r['note'] else ''
             click.echo(f"  {labels.get(r['category'], r['category'])}: {r['name']}{detail}")
-    if not dry_run:
+    if dry_run:
+        new = _care_plan_items_to_add()
+        if new:
+            click.echo('\nCare plans: would be added (workflows switched off, wording unapproved):')
+            for n in new:
+                click.echo(f'  {n}')
+    else:
         _seed_gpccmp_pipeline()
     click.echo('\nDry run: all changes rolled back.' if dry_run else
                '\nResync complete. Workflow models, data bundles and status were kept.')
