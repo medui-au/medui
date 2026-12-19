@@ -3,6 +3,22 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.75.3 — public pre-release (December 2026)
+
+**Upgrade from 0.75.2**: `./upgrade.sh`. No database change. Nothing to set. **Recommended for every practice that uses AI.**
+
+- **Fixed: the AI was told "No family history recorded" for every patient**, whatever Best Practice held (upstream ADR-247).
+  This was so in every earlier version, for every AI workflow or chat that uses the **Family History** data block. The
+  patient page always showed the entries.
+  - The AI now gets each relative's condition with its comment. With no entries, it is told "No relatives' conditions
+    recorded". If Best Practice can't be read, the block is left out.
+  - **Check earlier AI text where family history matters**, such as cancer screening or heart risk: it may say or assume there
+    was none. The upgrade doesn't change text already made.
+  - **This information now goes to the AI services you use**, redacted like the rest of the record. A relative's name typed in a
+    comment may not be found, so keep names out of those comments. The parents' causes of death and the general family
+    history comment are not sent in this block.
+- **Fixed: family history entries deleted in Best Practice** still showed on the patient page. They are now left out.
+
 ## 0.75.2 — public pre-release (December 2026)
 
 **Upgrade from 0.75.1**: `./upgrade.sh`. No database change. Nothing to set.

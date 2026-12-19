@@ -626,20 +626,14 @@ class PatientJsonService:
         return processed
 
     def _get_family_history(self, patient_id: int) -> list:
-        """Build a structured family history list from the clinical panel queries."""
+        """One line per relative's condition (upstream ADR-247). A read that fails is raised, so the block is
+        reported as failed: it must never reach the AI as "no family history"."""
         from app.services.clinical_service import ClinicalService
-        try:
-            fh_raw = ClinicalService.get_patient_section(patient_id, 'family_history')
-        except Exception:
-            fh_raw = []
-
-        if not fh_raw:
-            return ['No family history recorded']
-
-        return [
-            f"{r.get('RELATIONNAME', '')} - {r.get('CONDITION', '')} {r.get('DISEASECOMMENT') or ''}".strip()
-            for r in fh_raw
-        ]
+        rows = ClinicalService.get_family_history(patient_id)['detail']
+        if not rows:
+            return ["No relatives' conditions recorded"]
+        return [' '.join(f"{r.get('RELATIONNAME') or ''} - {r.get('CONDITION') or ''} {r.get('DISEASECOMMENT') or ''}".split())
+                for r in rows]
 
     # ── External summarisation blocks ────────────────────────────────────────
 
