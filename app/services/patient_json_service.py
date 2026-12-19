@@ -626,14 +626,22 @@ class PatientJsonService:
         return processed
 
     def _get_family_history(self, patient_id: int) -> list:
-        """One line per relative's condition (upstream ADR-247). A read that fails is raised, so the block is
+        """Everything the patient page shows, one line each (upstream ADR-247): adoption and parents' deaths, each
+        relative's condition, and the general comment. A read that fails is raised, so the block is
         reported as failed: it must never reach the AI as "no family history"."""
         from app.services.clinical_service import ClinicalService
-        rows = ClinicalService.get_family_history(patient_id)['detail']
-        if not rows:
-            return ["No relatives' conditions recorded"]
-        return [' '.join(f"{r.get('RELATIONNAME') or ''} - {r.get('CONDITION') or ''} {r.get('DISEASECOMMENT') or ''}".split())
-                for r in rows]
+        data = ClinicalService.get_family_history(patient_id)
+        o = {str(k).upper(): v for k, v in (data['overview'] or {}).items()}
+        text = lambda v: ' '.join(str(v or '').split())
+        out = ['Adopted'] if o.get('ADOPTED') == 1 else []
+        for who, key in (('Mother', 'MAT'), ('Father', 'PAT')):
+            if o.get(f'{key}ALIVE') == 2:
+                age, cause = o.get(f'{key}AGEATDEATH'), text(o.get(f'{key}CAUSEOFDEATH'))
+                out.append(f'{who} died' + (f' aged {age}' if age else '') + (f' of {cause}' if cause else ''))
+        out += [text(f"{r.get('RELATIONNAME') or ''} - {r.get('CONDITION') or ''} {r.get('DISEASECOMMENT') or ''}")
+                for r in data['detail']]
+        comment = '; '.join(filter(None, map(text, str(o.get('FHCOMMENT') or '').splitlines())))
+        return out + ([f'Comment: {comment}'] if comment else []) or ['No family history recorded']
 
     # ── External summarisation blocks ────────────────────────────────────────
 

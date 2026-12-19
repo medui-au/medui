@@ -190,8 +190,8 @@ HbA1c is unreliable in haemoglobinopathy, haemolysis, iron deficiency, advanced 
         {% endfor %}
         <div style="margin-bottom:0.25rem;">
             {% if ns.adopted == 1 %}<strong>Adopted.</strong> {% endif %}
-            {% if ns.matalive == 2 %}Mother deceased (age {{ ns.matage }}) of {{ ns.matcause }}. {% endif %}
-            {% if ns.patalive == 2 %}Father deceased (age {{ ns.patage }}) of {{ ns.patcause }}. {% endif %}
+            {% if ns.matalive == 2 %}Mother deceased{% if ns.matage %} (age {{ ns.matage }}){% endif %}{% if ns.matcause and ns.matcause|trim %} of {{ ns.matcause|trim }}{% endif %}. {% endif %}
+            {% if ns.patalive == 2 %}Father deceased{% if ns.patage %} (age {{ ns.patage }}){% endif %}{% if ns.patcause and ns.patcause|trim %} of {{ ns.patcause|trim }}{% endif %}. {% endif %}
         </div>
     {% endif %}
 </div>
@@ -210,7 +210,7 @@ HbA1c is unreliable in haemoglobinopathy, haemolysis, iron deficiency, advanced 
     {% if ns_comment.comment %}
     <div style="font-size:var(--text-sm); margin-top:0.5rem; padding-top:0.25rem;
                 border-top:1px dashed var(--border-color); color:var(--accent-primary);">
-        <strong>Legacy FH:</strong> {{ ns_comment.comment }}
+        <strong>Comment:</strong> {{ ns_comment.comment }}
     </div>
     {% endif %}
 {% endif %}
