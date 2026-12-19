@@ -52,12 +52,13 @@ Each ticked sentence is printed exactly as it reads on the page. The AI is shown
 **The patient's concerns and goals**, and writes only the text around them. Notes about the patient, such as a worry about weight or something they
 refused, are meant to be left out of the letter and listed above the plan for you to decide. Read the plan before you give it to the patient.
 
-The medicines list can also say what each medicine does and what is good to know about it. These are the practice's own words, the same for every patient,
-and print only for medicines an administrator has approved; the rest are left blank. Check they suit this patient.
-
-An administrator edits the sentences, condition names and medicine information under **Admin → Practice Protocols** ([care plan wording](help:practice-protocols.wording)).
+An administrator edits the sentences and condition names under **Admin → Practice Protocols** ([care plan wording](help:practice-protocols.wording)).
 
 ## The finished plan {#plan}
+
+In both workflows, the medicines list can say what each medicine does and what is good to know about it. These are the practice's own words, the
+same for every patient, edited under **Admin → Practice Protocols → Medicines**. They print only for medicines an administrator has approved, and the
+rest are left blank; if none of the patient's medicines is approved, the two columns are left out. Check they suit this patient.
 
 MedUI prints the targets exactly as you affirmed them, with the latest result beside each one where there is one, and the medicines from the
 record. MedUI doesn't compare a result with its target. Results without a target are listed separately with the laboratory's range and flag. The AI's sentences are checked against what you typed. Anything that looks added, left out or unclear is listed

@@ -111,7 +111,7 @@ drafts with no model. Once an administrator gives one a model and activates it, 
 listed in the top menu. Each opens its decisions page first. The AI is then given only the names of the conditions and what
 the doctor typed, and for v2 the sentences the doctor ticked. MedUI prints everything else.
 
-For v2 the same commands add three tables of starter wording: condition names, phrases and medicine information
+For v2 the same commands add three tables of starter wording: condition names, phrases and medicine information (which v1 prints too)
 (`app/services/plan_phrases.py`, `medicine_info.py`). **Every row arrives unapproved**, and only approved rows are offered or printed:
 the practice's clinical lead reads, edits and approves them in Admin → Practice Protocols. Much of this wording was drafted by AI from
 general knowledge and has not been validated for any practice. A table that is already there is never changed.

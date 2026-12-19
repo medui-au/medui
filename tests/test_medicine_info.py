@@ -91,3 +91,24 @@ def test_the_plan_has_the_extra_columns_only_when_there_is_something_to_say(monk
     plain = {'name': 'Exampline 5 mg', 'dose': '1 daily'}
     assert '| Medicine | Directions |\n' in plan([plain]) and '| Medicine | Directions |\n' in plan([{**plain, 'does': '', 'know': ''}])
     assert '| Exampline 5 mg | 1 daily | Helps | Note. |' in plan([{**plain, 'does': 'Helps', 'know': 'Note.'}])
+
+
+def test_both_care_plans_print_the_approved_information(monkeypatch):
+    """GPCCMP v1 as well as v2 (ADR-253)."""
+    import json
+    from datetime import datetime
+    from types import SimpleNamespace as NS
+    from app.services import decision_layouts as dl
+    rec = NS(patient_id=1, protocol_version=None, affirmed_at=datetime(2026, 12, 18), affirmed_by=None, statement='', basis='patient')
+    monkeypatch.setattr(dl.pages, 'part_value', lambda r, k: None)
+    monkeypatch.setattr(dl.pages, 'ai_text', lambda r: '')
+    monkeypatch.setattr(dl.pages, '_local', lambda *a: '18 December 2026')
+    monkeypatch.setattr(dl, '_latest_for_targets', lambda *a: {})
+    monkeypatch.setattr(dl, '_results', lambda pid: [])
+    monkeypatch.setattr(dl, '_medicines', lambda pid: [{'name': 'Exampline 10 mg', 'dose': '1 daily', 'product_id': None}])
+    letter = json.dumps({'opening': ['This plan is for you.'], 'health': [], 'you': [], 'team': [], 'gp_to_check': []})
+    for layout, raw in ((dl.gpccmp_plan, '{}'), (dl.gpccmp_letter, letter)):
+        monkeypatch.setattr(dl.medicine_info, 'describe', lambda meds: [{**m, 'does': 'Helps', 'know': 'Take with food'} for m in meds])
+        assert '| Exampline 10 mg | 1 daily | Helps | Take with food |' in layout(rec, raw)[0]
+        monkeypatch.setattr(dl.medicine_info, 'describe', lambda meds: [{**m, 'does': '', 'know': ''} for m in meds])
+        assert 'Good to know' not in layout(rec, raw)[0]

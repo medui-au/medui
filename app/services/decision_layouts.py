@@ -224,6 +224,7 @@ def gpccmp_plan(rec, raw: str) -> tuple[str, list[dict]]:
     actions = pages.part_value(rec, 'actions') or []
     target_lines = pages.part_value(rec, 'targets') or []
     meds, results = _medicines(rec.patient_id), _results(rec.patient_id)
+    meds = medicine_info.describe(meds) if meds else meds
     pv = rec.protocol_version
     checks = plan_checks(plan, conditions, [s for m in (pv.modules if pv else []) for s in m.services or []],
                          pages.ai_text(rec), [m['name'] for m in meds or []]) if typed else []

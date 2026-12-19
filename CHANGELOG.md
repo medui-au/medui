@@ -24,6 +24,8 @@ to update the seeds: that adds the second care plan. Nothing new is switched on.
     changed what. They also show how many of your patients have each code or medicine, and common ones with no row yet.
 - **The first care plan is renamed GPCCMP v1** (it was *GP Chronic Condition Management Plan*), with its prompts. Its wording, model and
   settings are the same. If you had renamed it yourself, your name stays.
+  - Its medicines list now also prints *What it does* and *Good to know*, for the medicines your clinical lead has approved. A plan with
+    several medicines gets longer. With none approved, the list is as before.
 - **Add to plan…** above a finished care plan puts in a block of text at the top or below the cursor. The first is a small-print
   **medical history** made from Best Practice with no AI: contact, chart alerts, vitals, conditions with their notes, allergies, social and
   family history. Chart alerts there always include the eGFR and HbA1c rules, even if you have hidden those badges. Read it before

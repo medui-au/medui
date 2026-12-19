@@ -86,7 +86,7 @@ each row is approved on its own, and a change applies to the next plan. Plans al
   A code belongs to one name. The goals and monitoring for a condition are under **Condition modules**.
 - **Phrases**: finished sentences offered to the doctor when one of their conditions is coded. The doctor ticks those that suit the
   patient, and they are printed word for word. `{conditions}` and `{your conditions}` are filled with the patient's own.
-- **Medicines**: what a medicine does and what is good to know. Every patient on it gets the same words, so they must hold
+- **Medicines**: what a medicine does and what is good to know, printed in both GPCCMP v1 and v2. Every patient on it gets the same words, so they must hold
   whatever it was prescribed for. A product is matched by your approved brand-to-generic mapping, or by a name in the row.
 
 **Only approved rows are used.** Starter rows arrive waiting for approval, and much of their wording was drafted by AI: read each one, check it
