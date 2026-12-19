@@ -2,7 +2,7 @@
 title: Practice protocols
 area: Administration
 roles: [admin]
-reviewed: 2026-12-19
+reviewed: 2026-12-20
 related: [care-plans, patient-record, patient-targets]
 ---
 
@@ -114,11 +114,13 @@ conditions (for example `isDiabetes`, `isIHD`, `isCVA`, `isVasculopathy`, `isRev
 doesn't pick: the decisions page says *More than one target applies: choose one*. To give one group the stricter target,
 leave its conditions out of the other rule with `none`, as in [the example](help:practice-protocols.example).
 
-Three flags come from elsewhere in the record, not coded conditions: `isBMI25plus` (BMI 25 or over,
+Four flags come from elsewhere in the record, not coded conditions: `isBMI25plus` (BMI 25 or over,
 from the latest weight and adult height, for people 18 and over only; a weight older than the BMI
 token allows doesn't count),
-`isAge70plus`, and `isNonDrinker` (alcohol status recorded as Nil in Best Practice, with no drinks entered; a patient
-with no alcohol status recorded isn't counted). For example, `{"all": ["isBMI25plus"], "none": ["isAge70plus"]}` preselects an
+`isAge70plus`, `isNonDrinker` (alcohol status recorded as Nil in Best Practice, with no drinks entered; a patient
+with no alcohol status recorded isn't counted), and `isATSI` (recorded in Best Practice as Aboriginal, Torres Strait
+Islander, or both). Many patients may have nothing recorded for this, and `isATSI` is then off, so check that it is
+recorded. MedUI doesn't give the AI this flag. For example, `{"all": ["isBMI25plus"], "none": ["isAge70plus"]}` preselects an
 option for people with a BMI of 25 or over who are under 70. With no weight or height recorded,
 the option isn't preselected.
 

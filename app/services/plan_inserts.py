@@ -4,6 +4,7 @@ Each is made from the record by MedUI when asked for; no AI is called. A block i
 paragraphs (<p><small>), which every way out of the page (print, PDF, rich text, text) knows.
 To add one: a function (patient_id) -> html, and its line in INSERTS.
 """
+from datetime import date
 from html import escape
 
 _SIDE = {1: 'left', 2: 'right', 3: 'both sides'}
@@ -110,6 +111,33 @@ def alert_items(profile: dict) -> tuple[list[str], list[str]]:
     return recorded, results
 
 
+def vitals_items(demo: dict | None) -> list[str]:
+    """The side column's Wt and Vitals lines as one: weight, height and BMI, then blood pressure and eGFR."""
+    d = {k: _esc(v) for k, v in (demo or {}).items()}
+
+    def seen(key):
+        try:
+            return f" ({date.fromisoformat(d.get(key, '')[:10]):%b %Y})"
+        except ValueError:
+            return ''
+    out = []
+    if d.get('WEIGHTVALUE'):
+        try:
+            out.append(f"weight {round(float(d['WEIGHTVALUE']), 1):g} kg{seen('WEIGHT_DATE')}")
+        except ValueError:
+            out.append(f"weight {d['WEIGHTVALUE']} kg{seen('WEIGHT_DATE')}")
+    if d.get('HEIGHTVALUE'):
+        out.append(f"height {d['HEIGHTVALUE']} m" + ('' if out else seen('HEIGHT_DATE')))
+    if d.get('BMI'):
+        out.append(f"BMI {d['BMI']}" + (f" {d['WEIGHT_EXCESS']}" if d.get('WEIGHT_EXCESS') else ''))
+    if d.get('SYSTOLICBP'):
+        out.append(f"blood pressure {d['SYSTOLICBP']}/{d.get('DIASTOLICBP', '')}{seen('SYSTOLICBP_DATE')}")
+    if d.get('LAST_eGFR'):
+        value = d['LAST_eGFR'].replace('^', '')      # some laboratories send '>^90'
+        out.append(f"eGFR {value}{seen('LAST_eGFR_DATE')}")
+    return out
+
+
 def medical_history(patient_id: int) -> str:
     """The patient's medical history as recorded in Best Practice, one flowing paragraph for each category."""
     from app.services.careplan_service import _bp_section, contact_line
@@ -130,9 +158,11 @@ def medical_history(patient_id: int) -> str:
     if 'BMI' not in profile or not (profile.get('isCKDRecorded') or 'egfr_badge' in profile):
         raise RuntimeError('disease profile incomplete')      # it hides a failed query, which would read as "no alert"
     recorded, results = alert_items(profile)
+    vitals = vitals_items(ClinicalService.get_patient_demographics(patient_id))
     none = ['none recorded']
     return ('<h3>Your medical history in brief</h3>' + _line(label or 'Emergency contact', [_esc(who)] if who else none)
             + (_line('Chart alerts', recorded + results) if recorded or results else '')
+            + (_line('Vitals', vitals) if vitals else '')
             + _line('Current conditions', current or none) + (_line('Past conditions', past) if past else '')
             + _line('Allergies and reactions', list(dict.fromkeys(reactions)) or none)
             + _line('Social history', social or none) + _line('Family history', family or none))

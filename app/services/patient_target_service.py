@@ -130,9 +130,9 @@ def coded_flags(patient_id: int) -> dict:
 
 def measured_flags(patient_id: int) -> dict:
     """isBMI25plus from the bmi token, adults only (a weight past the token's age limit doesn't count), isAge70plus
-    from the age token, isNonDrinker from the alcohol token (ADR-248). Recorded values only: none says
+    from the age token, isNonDrinker from the alcohol token (ADR-248), isATSI as recorded (ADR-252). Recorded values only: none says
     anything is good or bad."""
-    return {**_body_flags(patient_id), **_alcohol_flag(patient_id)}
+    return {**_body_flags(patient_id), **_alcohol_flag(patient_id), **_atsi_flag(patient_id)}
 
 
 def _alcohol_flag(patient_id: int) -> dict:
@@ -144,6 +144,18 @@ def _alcohol_flag(patient_id: int) -> dict:
         current_app.logger.warning('patient targets: alcohol status unavailable: %s', type(e).__name__)
         return {}
     return {'isNonDrinker': int(v['value'] == 'Non Drinker')} if v.get('status') == 'found' else {}
+
+
+def _atsi_flag(patient_id: int) -> dict:
+    """Nothing recorded gives no flag: it isn't the same as "neither"."""
+    from app.services import careplan_service
+    try:
+        rows = careplan_service._bp_section(patient_id, 'patient_atsi')
+    except Exception as e:  # BPSDB boundary
+        current_app.logger.warning('patient targets: Aboriginal and Torres Strait Islander status unavailable: %s', type(e).__name__)
+        return {}
+    value = rows[0].get('IsATSI') if rows else None
+    return {} if value is None else {'isATSI': int(value)}
 
 
 def _body_flags(patient_id: int) -> dict:
@@ -237,7 +249,7 @@ def ai_block(patient_id: int) -> dict:
         'Note': AI_NOTE,
         'Practice protocol': f'version {version.version}' if version else 'none in force',
         'Coded conditions': coded_labels(flags),
-        'Measured': measured_labels(flags),
+        'Measured': measured_labels({k: v for k, v in flags.items() if k != 'isATSI'}),    # the AI isn't told (ADR-252)
         'Targets': rows,
     }
 

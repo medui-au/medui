@@ -69,23 +69,34 @@ def test_alerts_hold_coded_conditions_and_results_that_are_not_coded():
     assert results == ['HbA1c 6.8% (Oct 2026), diabetes not recorded']
 
 
-def _record(monkeypatch, history, allergies, profile=None, **sections):
+def test_vitals_are_one_line_of_what_is_recorded():
+    assert pi.vitals_items({'WEIGHTVALUE': '92.50', 'WEIGHT_DATE': '2026-11-03', 'HEIGHTVALUE': '1.75', 'HEIGHT_DATE': '2019-01-01', 'BMI': '30.2',
+                            'WEIGHT_EXCESS': '(+16kg)', 'SYSTOLICBP': '132', 'DIASTOLICBP': '78', 'SYSTOLICBP_DATE': '2026-10-14',
+                            'LAST_eGFR': '>^90', 'LAST_eGFR_DATE': '2026-09-02'}) == [
+        'weight 92.5 kg (Nov 2026)', 'height 1.75 m', 'BMI 30.2 (+16kg)', 'blood pressure 132/78 (Oct 2026)', 'eGFR &gt;90 (Sep 2026)']
+    assert pi.vitals_items({'WEIGHTVALUE': '', 'HEIGHTVALUE': '1.6', 'HEIGHT_DATE': '2020-05-01', 'SYSTOLICBP': ''}) == ['height 1.6 m (May 2020)']
+    assert pi.vitals_items({}) == pi.vitals_items(None) == []
+
+
+def _record(monkeypatch, history, allergies, profile=None, demographics=None, **sections):
     from app.services import careplan_service as cps
     from app.services.clinical_service import ClinicalService
     sections |= {'patient_history_brief': history, 'patient_allergies': allergies}
     monkeypatch.setattr(cps, '_bp_section', lambda pid, name, params=1: sections.get(name, []))
     monkeypatch.setattr(ClinicalService, 'get_disease_profile', staticmethod(
         lambda pid, **k: {'BMI': None, 'egfr_badge': {'state': 'no_results'}} if profile is None else profile))
+    monkeypatch.setattr(ClinicalService, 'get_patient_demographics', staticmethod(lambda pid: demographics))
 
 
 def test_the_block_says_none_recorded_and_escapes_the_record(monkeypatch):
     _record(monkeypatch, [], [])
     html = pi.medical_history(1)
-    assert html.count('none recorded') == 5 and 'Past' not in html and 'Chart alerts' not in html
+    assert html.count('none recorded') == 5 and 'Past' not in html and 'Chart alerts' not in html and 'Vitals' not in html
     contact = [{'TYPE': 1, 'FIRSTNAME': 'Ann', 'SURNAME': 'Example', 'RELATIONSHIP': 'Sister', 'PHONE1': '07 5550 0000'}]
     _record(monkeypatch, [_row('Ulcer <2 cm & healing', 2020)], [{'ItemName': 'Penicillin', 'Reaction': 'Rash'}, {'ItemName': 'Latex', 'Reaction': ' '}],
-            patient_careplan_contact=contact)
+            demographics={'WEIGHTVALUE': '70', 'SYSTOLICBP': '120', 'DIASTOLICBP': '70'}, patient_careplan_contact=contact)
     html = pi.medical_history(1)
+    assert '<p><small><strong>Vitals:</strong> weight 70 kg; blood pressure 120/70</small></p>' in html
     assert 'Ulcer &lt;2 cm &amp; healing (2020)' in html and 'Penicillin (Rash); Latex' in html
     assert '<strong>Next of kin:</strong> Ann Example (Sister), 07 5550 0000<' in html
 

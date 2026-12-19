@@ -365,9 +365,9 @@
                 <span id="aip-copy-tick" style="display:none; color:var(--success); font-size:0.82rem; font-weight:700;">✓</span>
                 <button type="button" id="aip-tidy-btn" class="aip-btn" onclick="tidyOutput()" title="Tidy spacing and line breaks (no AI)">Tidy Up</button>
                 <span id="aip-inserts" style="display:none;">
-                    <select id="aip-insert" class="aip-btn" aria-label="Add to the plan" title="Add a block to this plan, at the end or where your cursor is">
+                    <select id="aip-insert" class="aip-btn" aria-label="Add to the plan" title="Add a block to this plan, at the top or where your cursor is">
                         <option value="">Add to plan…</option>
-                        {% for where, label in [('end', 'At the end'), ('cursor', 'Below the cursor')] %}
+                        {% for where, label in [('top', 'At the top'), ('cursor', 'Below the cursor')] %}
                         <optgroup label="{{ label }}" data-where="{{ where }}">
                             {% for kind, name in plan_inserts %}<option value="{{ where }}:{{ kind }}">{{ name }}</option>{% endfor %}
                         </optgroup>
@@ -1530,7 +1530,7 @@ function togglePrintView() {
 
 // ── Blocks added to a laid-out plan (ADR-245) ────────────────────────────────
 // MedUI makes the block from the record; it goes in whole, after the paragraph, list or table the cursor is
-// in, or at the end above the plan's last line. Each can be taken out again with its own button.
+// in, or at the top of the plan. Each can be taken out again with its own button.
 const PLAN_INSERTS = {{ dict(plan_inserts) | tojson }};
 let _insertAt = null;      // the last place the cursor was in the plan
 const _insertMade = {};    // each block as it was added, to notice edits
@@ -1582,13 +1582,9 @@ function addInsert(choice) {
         const block = document.createElement('div');
         block.dataset.insert = kind;
         block.innerHTML = d.html;
-        const top = where === 'cursor' && _insertAt && _insertAt.isConnected ? _insertAt : null;
-        const rules = [...md.children].filter(c => c.nodeName === 'HR');
-        const last = rules[rules.length - 1];
-        const after = [...md.children].slice([...md.children].indexOf(last) + 1);
-        if (top) top.after(block);
-        else if (last && after.filter(c => c.textContent.trim()).length <= 1) last.before(block);
-        else md.append(block);
+        const at = where === 'cursor' && _insertAt && _insertAt.isConnected ? _insertAt : null;
+        if (at) at.after(block);
+        else md.prepend(block);
         _insertMade[kind] = block.innerHTML;
         _insertState();
         block.scrollIntoView({ block: 'center' });

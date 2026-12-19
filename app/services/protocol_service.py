@@ -25,13 +25,14 @@ from app.services.condition_codes import FLAGS
 
 RULE_KEYS = ('any', 'all', 'none', 'always')
 
-# Flags MedUI works out from measurements and social history rather than coded conditions (ADR-236, ADR-248). Rules use them
+# Flags MedUI works out from measurements, social history and demographics, not coded conditions (ADR-236, 248, 252). Rules use them
 # like the coded flags. A measurement that isn't recorded, or a weight past its token's age limit,
 # leaves the flag off: nothing is then preselected on its account.
 MEASURED_FLAGS = {
     'isBMI25plus': 'BMI 25 or over',          # latest weight and adult height, as the bmi token; 18 and over
     'isAge70plus': 'aged 70 or over',
     'isNonDrinker': 'recorded as a non-drinker',    # alcohol status Nil with no drinks entered; not "nothing recorded"
+    'isATSI': 'recorded as Aboriginal and/or Torres Strait Islander',    # nothing recorded leaves it off (ADR-252)
 }
 
 # A target label may hold a result token in braces, e.g. "{weight_bmi25} kg or less" (ADR-236):

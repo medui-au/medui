@@ -3,7 +3,7 @@ title: Decisions pages
 area: Patients
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-19
+reviewed: 2026-12-20
 related: [patient-targets, ai-assistant, practice-protocols]
 ---
 
@@ -76,15 +76,18 @@ write the patient's agreement, what may be shared and the copy offered in your c
 
 ### Adding a block to the plan {#add-to-plan}
 
-Where the last page has room to spare, **Add to plan…** above the finished plan can fill it. Choose **At the end**, or click in the
+**Add to plan…** above the finished plan adds a block to it. Choose **At the top**, or click in the
 plan first and choose **Below the cursor**: the block goes under the paragraph, list or table you clicked in, never into the middle of it.
 
 **Medical history (small print)** is put together from Best Practice, with no AI. It has the emergency contact (or the next of kin if there
-isn't one), chart alerts, current and past conditions with their years and notes, allergies and reactions, social history and family history.
+isn't one), chart alerts, vitals, current and past conditions with their years and notes, allergies and reactions, social history and family history.
 
 **Chart alerts** are the conditions in the [Disease Profile](help:patient-record.disease-profile), a BMI over 30, and results that meet its
 rules where the condition isn't recorded: a latest eGFR below 59, or an HbA1c of 6.5% or more in an adult's last 3. Those are printed as results, with
 *not recorded* beside them. They aren't a diagnosis: talk to the patient about them before they read it here.
+
+**Vitals** are the latest weight, height, BMI, blood pressure and eGFR on one line, as beside the patient's record. The figure in brackets
+after the BMI is how far the weight is above a BMI of 25, or below a BMI of 20. Delete it if it won't help the patient.
 
 The notes beside a condition were often written for clinicians, and the block can hold things the patient may not want others to see.
 **Read it, and delete anything that shouldn't be there.** A line down the side marks the block on screen and isn't printed.

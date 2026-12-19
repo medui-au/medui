@@ -50,6 +50,7 @@ QUERY_REGISTRY: dict[str, str] = {
     'patient_fhoverview':           'patient_fhoverview.sql',
     'patient_social_history':       'patient_social_history.sql',
     # PatientJSON atomic blocks (AI pipeline context assembly)
+    'patient_atsi':                      'patient_atsi.sql',
     'patient_json_demographics':         'patient_json_demographics.sql',
     'patient_json_demographics_noid':    'patient_json_demographics_noid.sql',
     'patient_json_history':              'patient_json_history.sql',

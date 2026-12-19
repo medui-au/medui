@@ -24,9 +24,9 @@ to update the seeds: that adds the second care plan. Nothing new is switched on.
     changed what. They also show how many of your patients have each code or medicine, and common ones with no row yet.
 - **The first care plan is renamed GPCCMP v1** (it was *GP Chronic Condition Management Plan*), with its prompts. Its wording, model and
   settings are the same. If you had renamed it yourself, your name stays.
-- **Add to plan…** above a finished care plan puts in a block of text at the end or below the cursor. The first is a small-print
-  **medical history** made from Best Practice with no AI: contact, chart alerts, conditions with their notes, allergies, social and family
-  history. Chart alerts there always include the eGFR and HbA1c rules, even if you have hidden those badges. Read it before
+- **Add to plan…** above a finished care plan puts in a block of text at the top or below the cursor. The first is a small-print
+  **medical history** made from Best Practice with no AI: contact, chart alerts, vitals, conditions with their notes, allergies, social and
+  family history. Chart alerts there always include the eGFR and HbA1c rules, even if you have hidden those badges. Read it before
   you print it, as notes beside a condition were often written for clinicians.
 - **Care plans end with a short paragraph** that says what the plan rests on, not with lines to sign. MedUI doesn't record consent: write
   it in your notes.
@@ -35,6 +35,8 @@ to update the seeds: that adds the second care plan. Nothing new is switched on.
   - **Total cholesterol** is a measure, with no target until the practice adds one.
   - A rule can use `isNonDrinker`: alcohol status recorded as Nil in Best Practice. The wizard has a question for this group, with
     *Maintain non-drinking status* among its options.
+  - A rule can use `isATSI`: recorded in Best Practice as Aboriginal, Torres Strait Islander, or both. It is off when nothing is
+    recorded, so check that your records hold it before you rely on it. MedUI ships no rule that uses it.
   - The help has a **worked example** of a target in three levels, with its rules, priorities and three invented patients. MedUI
     still ships no ready-made protocol: the targets are your practice's to choose.
 - **Select all** for the vaccines listed on a decisions page.

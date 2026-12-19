@@ -412,6 +412,7 @@ def test_non_drinker_flag(monkeypatch):
     from app.services import careplan_service
     from app.services import protocol_service as ps
     read = lambda vals: monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values(vals))
+    monkeypatch.setattr(careplan_service, '_bp_section', lambda *a: [])
     age = {'age': ('58', 'years', 'found')}
     read({**age, 'alcohol': ('Non Drinker', None, 'found')})
     assert svc.measured_flags(PID) == {'isAge70plus': 0, 'isNonDrinker': 1}
@@ -421,6 +422,22 @@ def test_non_drinker_flag(monkeypatch):
     assert 'isNonDrinker' not in svc.measured_flags(PID)
     ps.validate_rule({'all': ['isNonDrinker']})
     assert ps.flag_words(['isNonDrinker'], svc.FLAG_LABELS) == 'recorded as a non-drinker'
+
+
+def test_atsi_flag_is_only_what_is_recorded(monkeypatch):
+    """Nothing recorded, or Best Practice unreadable, gives no flag; the AI isn't told it (ADR-252)."""
+    from app.services import careplan_service
+    from app.services import protocol_service as ps
+    for rows, want in (([{'IsATSI': 1}], {'isATSI': 1}), ([{'IsATSI': 0}], {'isATSI': 0}), ([{'IsATSI': None}], {}), ([], {})):
+        monkeypatch.setattr(careplan_service, '_bp_section', lambda pid, name, params=1, rows=rows: rows)
+        assert svc._atsi_flag(PID) == want
+    ps.validate_rule({'any': ['isATSI']})
+    assert 'coded' not in ps.rule_text({'any': ['isATSI']})
+    monkeypatch.setattr(svc, 'coded_flags', lambda pid: {'isATSI': 1, 'isAge70plus': 1})
+    monkeypatch.setattr(svc, 'latest_values', lambda pid, m: {})
+    monkeypatch.setattr(svc, 'build_rows', lambda *a: {'rows': [], 'version': None})
+    monkeypatch.setattr(ps, 'measures', lambda: [])
+    assert svc.ai_block(PID)['Measured'] == ['aged 70 or over']
 
 
 @needs_db
