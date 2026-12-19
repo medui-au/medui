@@ -40,6 +40,7 @@ to update the seeds: that adds the second care plan. Nothing new is switched on.
   - The help has a **worked example** of a target in three levels, with its rules, priorities and three invented patients. MedUI
     still ships no ready-made protocol: the targets are your practice's to choose.
 - **Select all** for the vaccines listed on a decisions page.
+- **Fixed: ticked conditions on a decisions page** were hard to read in dark mode.
 
 ## 0.75.3 — public pre-release (December 2026)
 
