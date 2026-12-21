@@ -40,6 +40,23 @@ def query_cmd(name: str, patient_id: int | None) -> None:
     click.echo(f'\n{len(rows)} row(s)')
 
 
+@data_cli.command('two-step-off')
+@click.argument('username')
+def two_step_off_cmd(username: str) -> None:
+    """Turn off two-step sign-in for a local administrator who has lost their phone and codes (ADR-256)."""
+    from app.models.user import User
+    from app.services import two_step_service
+    user = User.query.filter_by(username=username, is_local_admin=True).first()
+    if not user:
+        raise click.ClickException(f'No local administrator {username!r}')
+    if not user.two_step_on and not user.two_step_secret:
+        click.echo(f'Two-step sign-in is already off for {username}.')
+        return
+    two_step_service.turn_off(user, by='the server command')
+    click.echo(f'Two-step sign-in is off for {username}. Their password alone now signs them in; '
+               'they can set it up again in My settings.')
+
+
 @data_cli.command('set-password')
 @click.argument('username')
 @click.argument('password')

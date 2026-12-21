@@ -173,6 +173,9 @@
                 <li><a class="dropdown-item" href="{{ url_for('protocols.index') }}">Practice Protocols</a></li>
                 <li><a class="dropdown-item" href="{{ url_for('admin.observation_anomalies') }}">Observation Anomalies</a></li>
                 <li><a class="dropdown-item" href="{{ url_for('admin.flagged_ai') }}">Flagged AI Requests</a></li>
+                {% if current_user.is_admin %}
+                <li><a class="dropdown-item" href="{{ url_for('admin.sign_in_log') }}">Sign-in Log</a></li>
+                {% endif %}
                 {% if current_user.is_admin and privacy_review_enabled() %}
                 <li><a class="dropdown-item" href="{{ url_for('admin.privacy_review') }}">Privacy Review</a></li>
                 {% endif %}

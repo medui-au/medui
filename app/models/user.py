@@ -40,6 +40,15 @@ class User(UserMixin, db.Model):
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     last_login_at = db.Column(db.DateTime)
 
+    # ADR-256: two-step sign-in for the local administrator. The secret is encrypted with the app's
+    # key; it counts only once two_step_on_at is set (a secret without it is a set-up not finished).
+    # two_step_last_step stops a code being used twice; the fail count and lock slow down guessing.
+    two_step_secret     = db.Column(db.String(400))
+    two_step_on_at      = db.Column(db.DateTime)
+    two_step_last_step  = db.Column(db.BigInteger)
+    two_step_fails      = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+    two_step_locked_to  = db.Column(db.DateTime)
+
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
 
@@ -59,5 +68,20 @@ class User(UserMixin, db.Model):
         """True for local admin accounts and BPSDB users at security level 9."""
         return bool(self.is_local_admin or self.security_level >= 9)
 
+    @property
+    def two_step_on(self) -> bool:
+        return bool(self.is_local_admin and self.two_step_on_at and self.two_step_secret)
+
     def __repr__(self) -> str:
         return f'<User {self.username} L{self.security_level}>'
+
+
+class RecoveryCode(db.Model):
+    """A one-time code for two-step sign-in when the phone is lost (ADR-256). Only a keyed hash is kept."""
+    __tablename__ = 'user_recovery_codes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    code_hash = db.Column(db.String(64), nullable=False)
+    used_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))

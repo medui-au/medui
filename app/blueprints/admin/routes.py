@@ -792,3 +792,20 @@ def flagged_ai_detail(run_id: int):
     if not d:
         abort(404)
     return render_template('admin/partials/flagged_ai_detail.html', d=d)
+
+
+# ── Sign-in log (ADR-258) ─────────────────────────────────────────────────────
+
+@bp.get('/sign-ins')
+@login_required
+@_require_admin
+def sign_in_log():
+    """Sign-ins and wrong tries, from the login guard's record (ADR-257). Full administrators only."""
+    from flask import abort
+    from flask_login import current_user
+    from app.services import sign_in_log_service as svc
+    if not current_user.is_admin:
+        abort(403)
+    filters = svc.Filters.from_args(request.args)
+    return render_template('admin/sign_in_log.html', log=svc.load(filters), filters=filters,
+                           periods=svc.PERIODS, results=svc.RESULTS)

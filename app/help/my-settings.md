@@ -2,7 +2,7 @@
 title: My settings
 area: Settings
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-12-06
+reviewed: 2026-12-21
 related: [logging-in, ai-drafts]
 ---
 
@@ -24,6 +24,11 @@ lets you use, see [logging in and access](help:logging-in.access).
 - For doctors: whether the AI's instructions start **expanded**, **Review every request before
   sending to cloud AI** (see [the Sending tab](help:ai-drafts.sending)), and the models and
   workflow you last chose for the chatbots and scribe, which MedUI remembers for next time.
+
+- For the local administrator: **Two-step sign-in**, a code from your phone as well as the
+  password (see [two-step sign-in](help:logging-in.two-step)).
+
+- **Your recent sign-ins**, at the bottom (see [your recent sign-ins](help:logging-in.your-sign-ins)).
 
 A setting marked **Set by your practice** has been fixed by the practice manager and can't be
 changed here. The practice also sets the starting values for new users (Application Setup →

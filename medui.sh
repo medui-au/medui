@@ -23,6 +23,7 @@
 #   logs [-f] [worker]   the app's last 200 log lines (worker: the document store's reader); -f follows them
 #   admin                add a local administrator
 #   password             set a new password for a local administrator
+#   two-step-off         turn off two-step sign-in for a local administrator who lost their phone
 #   seeds                show seeded prompt and workflow updates, then apply them after a yes
 #   ocr start|stop       LiteParse OCR
 #   pit [test|status|off]   connect Best Practice's PIT folder (its incoming share) as /pit
@@ -924,6 +925,32 @@ with app.app_context():
 " tty
 }
 
+cmd_two_step_off() {
+  say "Turn off two-step sign-in for a local administrator"
+  echo "  For a lost phone and lost recovery codes. Their password alone will then sign them in;"
+  echo "  they can set it up again in My settings."
+  [ -t 0 ] || die "This asks questions: run it in a terminal."
+  app_python cmd_two_step_off "
+from wsgi import app
+from app.models.user import User
+from app.services import two_step_service
+with app.app_context():
+    admins = [u for u in User.query.filter_by(is_local_admin=True, is_active=True).order_by(User.username)
+              if u.two_step_on]
+    if not admins:
+        raise SystemExit('  No local administrator has two-step sign-in on. Nothing to do.')
+    print('  Two-step sign-in is on for: ' + ', '.join(u.username for u in admins))
+    name = input('  Username: ').strip()
+    user = next((u for u in admins if u.username == name), None)
+    if not user:
+        raise SystemExit('  Not one of those. Nothing was changed.')
+    if input('  Turn it off for ' + name + '? Type yes: ').strip().lower() != 'yes':
+        raise SystemExit('  Nothing was changed.')
+    two_step_service.turn_off(user, by='./medui.sh two-step-off')
+    print('  Two-step sign-in is off for ' + name + '.')
+" tty
+}
+
 cmd_seeds() {
   say "Seeded prompts and workflows"
   compose --profile app run --rm -T app flask --app wsgi install resync-seeds --dry-run || return 1
@@ -1284,6 +1311,7 @@ MENU=(
   logs-f   "App log: follow (Ctrl+C to stop)"
   admin    "Add a local administrator"
   password "New password for a local administrator"
+  two-step-off "Turn off two-step sign-in (lost phone)"
   seeds    "Seeded prompt and workflow updates"
   ocr      "OCR: start or stop"
   pit      "PIT folder: connect Best Practice's incoming share"
@@ -1344,6 +1372,7 @@ dispatch() {
     features) cmd_features "$@" ;; https) cmd_https "$@" ;; backup) cmd_backup "$@" ;; backups) cmd_backups ;;
     backup-setup) cmd_backup_setup "$@" ;; restore) cmd_restore "$@" ;;
     upgrade) cmd_upgrade "$@" ;; logs) cmd_logs "$@" ;; admin) cmd_admin ;; password) cmd_password ;;
+    two-step-off) cmd_two_step_off ;;
     seeds) cmd_seeds ;; ocr) cmd_ocr "$@" ;; pit) cmd_pit "$@" ;; installs) cmd_installs ;; use) cmd_use ;;
     windows) cmd_windows ;; support) cmd_support ;; demo) cmd_demo "$@" ;; remove) cmd_remove ;;
     *) echo "Unknown command: $c (see ./medui.sh help)" >&2; return 2 ;;
@@ -1351,7 +1380,7 @@ dispatch() {
 }
 
 case "${1:-}" in
-  -h|--help|help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help|help) sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   "") setup; menu ;;
   *) setup; dispatch "$@" ;;
 esac

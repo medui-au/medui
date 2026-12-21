@@ -3,6 +3,32 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.77.0 — public pre-release (December 2026)
+
+**Upgrade from 0.76.0**: `./upgrade.sh`. The database changes are small and made for you. There are no seed changes.
+Nothing changes for anyone until the local administrator turns two-step sign-in on.
+
+- **Wrong passwords are slowed down.** Doctors sign in with their Best Practice password, so the sign-in page could have been used
+  to guess it. Now:
+  - for one name, five wrong tries in 15 minutes are fine; after that each try waits a little longer (15 seconds, doubling up to
+    5 minutes). It never locks anyone out for long;
+  - 20 wrong sign-ins in an hour from one computer, whatever the names, and that computer is refused until the oldest is an hour old;
+  - while someone is asked to wait, the password isn't checked at all, so it never reaches Best Practice.
+  **If your staff reach MedUI through one shared address** (a terminal server, remote desktop or Citrix), they all count as one
+  computer: 20 wrong passwords between them in an hour would refuse everyone for up to an hour. Tell the maintainers if that is
+  your set-up.
+- **Sign-in log**, in Admin → Sign-in Log, for administrators: every sign-in, right or wrong, for a year, with the computer it came
+  from, filters, and a mark on a sign-in from a computer that person hadn't used before. A name that matches no user is never kept as
+  typed, in case it was a password typed in the wrong box. An administrator who signs in after several wrong sign-ins sees a notice.
+  Everyone sees their own last ten sign-ins at the foot of My settings.
+- **Two-step sign-in for the local administrator**: a 6-digit code from an authenticator app on a phone (Google Authenticator,
+  Microsoft Authenticator, 1Password, Bitwarden or another), after the password. Turn it on in My settings. Ten one-time recovery
+  codes are shown once: print them and keep them away from the computer. If the phone and the codes are both lost,
+  `./medui.sh two-step-off` turns it off from the server. It is for the local administrator only: other users sign in with their
+  Best Practice password.
+- **Pages print in light colours** when MedUI is in dark mode (the AI-use policy printed in muted grey).
+- One new Python library, `segno` (BSD licence), draws the QR code for setting up two-step sign-in.
+
 ## 0.76.0 — public pre-release (December 2026)
 
 **Upgrade from 0.75.3**: `./upgrade.sh`. The database changes are small and made for you. Say **yes** when the upgrade offers

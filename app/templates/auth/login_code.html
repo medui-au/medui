@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Sign in — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+  <div class="login-card">
+    <div class="login-logo">Med<span>UI</span></div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('auth.login_code_post') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="code">Code from your authenticator app</label>
+        <input class="form-control" type="text" id="code" name="code" inputmode="numeric"
+               autocomplete="one-time-code" maxlength="20" autofocus required placeholder="123456">
+        <p class="text-sm text-muted mt-xs">Lost your phone? Type one of your recovery codes instead.</p>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full mt-2">Sign in</button>
+      <p class="text-sm mt-2"><a href="{{ url_for('auth.login') }}">Start again</a></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

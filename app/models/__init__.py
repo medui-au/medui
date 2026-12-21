@@ -1,4 +1,4 @@
-from .user import User
+from .user import User, RecoveryCode
 from .system_setting import SystemSetting
 from .user_preference import UserPreference
 from .ai_provider import AIProviderPreset, AIProviderConfig, AIModel
@@ -61,3 +61,4 @@ from .gpccmp import GpccmpSession
 from .decisions import CarePlanWordingChange, DecisionPage, DecisionRecord, DoctorTarget
 from .practice_document import PracticeDocument, PracticeDocumentVersion
 from .doc_store import DocStoreDocument, DocStoreText, DocStoreResult, DocStoreQueueItem, DocStoreLabel
+from .login_attempt import LoginAttempt

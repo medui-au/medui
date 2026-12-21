@@ -81,6 +81,9 @@
 }
 
 /* ── Variables — Dark Theme ─────────────────────────────────── */
+/* Screen only: a page printed from dark mode uses the light colours above, so
+   its text is dark on white paper. */
+@media screen {
 [data-theme="dark"] {
   --bg-primary:      #0f172a;
   --bg-secondary:    #1e293b;
@@ -115,6 +118,7 @@
 
   /* Alias used by Gen4-ported templates */
   --accent-primary: var(--accent);
+}
 }
 
 /* ── Reset & Base ───────────────────────────────────────────── */
@@ -978,9 +982,11 @@ tr:hover td { background: var(--bg-secondary); }
 .workspace-main {
   --text-muted: #4b5563;
 }
+@media screen {
 [data-theme="dark"] .workspace-sidebar,
 [data-theme="dark"] .workspace-main {
   --text-muted: #94a3b8;
+}
 }
 
 /* Sidebar data-label: no fixed width — let short labels stay tight */

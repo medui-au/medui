@@ -94,6 +94,7 @@ the command it runs, so it can be repeated by hand, and nothing in it prints `.e
 | `upgrade` | `./upgrade.sh --dry-run`, then the upgrade after a yes |
 | `logs` (`-f`) (`worker`) | The app's last 200 log lines, or follow them; `worker`: the document store's reader |
 | `admin` / `password` | Add a local administrator, or set a new password for one |
+| `two-step-off` | Turn off two-step sign-in for a local administrator who lost their phone and recovery codes |
 | `seeds` | Seeded prompt and workflow updates: listed, then applied after a yes |
 | `ocr start` / `ocr stop` | LiteParse OCR |
 | `installs` / `use` | MedUI installations on this computer; make this one the running one |

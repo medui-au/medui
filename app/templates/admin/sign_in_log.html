@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Sign-in log — {{ app_name }}{% endblock %}
+
+{% block head %}
+<style>
+.sl-wrap   { max-width:1100px; margin:0 auto; padding:1rem 1.25rem; }
+.sl-wrap h1 { font-size:1.1rem; margin:0 0 0.25rem 0; }
+.sl-intro  { font-size:var(--text-sm); color:var(--text-muted); margin:0 0 0.75rem 0; max-width:860px; }
+.sl-filters { display:flex; flex-wrap:wrap; gap:0.6rem; align-items:flex-end; margin:0 0 1rem 0; font-size:var(--text-sm); }
+.sl-filters label { display:flex; flex-direction:column; gap:0.2rem; color:var(--text-muted); font-size:0.75rem; }
+.sl-filters select, .sl-filters input { padding:0.3rem 0.45rem; border:1px solid var(--border-color); border-radius:var(--radius-sm);
+             background:var(--bg-primary); color:var(--text-primary); font-size:var(--text-sm); }
+.sl-sum    { display:flex; flex-wrap:wrap; gap:1.5rem; font-size:var(--text-sm); margin:0 0 1rem 0; }
+.sl-sum b  { font-size:1.1rem; display:block; }
+.sl-table  { width:100%; border-collapse:collapse; font-size:var(--text-sm); }
+.sl-table th, .sl-table td { text-align:left; vertical-align:top; padding:0.35rem 0.5rem; border-bottom:1px solid var(--border-color); }
+.sl-table th { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted); }
+.sl-wrong  { color:var(--danger); font-weight:600; }
+.sl-refused { color:var(--warning, #b45309); font-weight:600; }
+.sl-tag    { display:inline-block; font-size:0.72rem; padding:0.05rem 0.4rem; margin:0 0.25rem 0.15rem 0;
+             border:1px solid var(--border-color); border-radius:999px; }
+.sl-note   { font-size:0.75rem; color:var(--text-muted); }
+.sl-addr a { color:inherit; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sl-wrap">
+  <h1>Sign-in log{{ help('logging-in.sign-in-log') }}</h1>
+  <p class="sl-intro">Every sign-in to MedUI, right or wrong, with the computer it came from. Kept for a year.
+    Names that match no user are shown as "an unknown name": what was typed is never kept, in case it was a
+    password typed in the wrong box.</p>
+
+  <form method="get" class="sl-filters">
+    <label>Period
+      <select name="period">{% for k, v in periods.items() %}<option value="{{ k }}" {% if filters.period == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Result
+      <select name="result">{% for k, v in results.items() %}<option value="{{ k }}" {% if filters.result == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>User
+      <select name="user"><option value="">All</option>
+        {% for uid, name in log.users %}<option value="{{ uid }}" {% if filters.user_id == uid %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></label>
+    <label>Computer (address)
+      <input name="address" value="{{ filters.address }}" size="16" placeholder="All"></label>
+    <button type="submit" class="btn btn-secondary btn-sm">Show</button>
+    {% if filters.user_id or filters.address or filters.result %}<a class="btn btn-sm" href="{{ url_for('admin.sign_in_log', period=filters.period) }}">Clear</a>{% endif %}
+  </form>
+
+  <div class="sl-sum">
+    <div><b>{{ log.right }}</b>right</div>
+    <div><b class="{{ 'sl-wrong' if log.wrong }}">{{ log.wrong }}</b>wrong</div>
+    <div><b class="{{ 'sl-refused' if log.refused }}">{{ log.refused }}</b>refused by the login guard</div>
+    <div><b>{{ log.unknown }}</b>with an unknown name</div>
+    {% if log.top_addresses %}
+    <div>Most wrong tries from:
+      {% for addr, n in log.top_addresses %}<a class="sl-tag" href="{{ url_for('admin.sign_in_log', period=filters.period, address=addr) }}">{{ addr or '—' }}: {{ n }}</a>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if not log.rows %}
+  <p class="sl-note">Nothing in this period.</p>
+  {% else %}
+  <table class="sl-table">
+    <thead><tr><th>When</th><th>Name</th><th>Computer</th><th>Step</th><th>Result</th><th></th></tr></thead>
+    <tbody>
+    {% for r in log.rows %}
+      <tr>
+        <td>{{ r.at.strftime('%a %d/%m/%Y %H:%M:%S') }}</td>
+        <td>{{ r.name }}</td>
+        <td class="sl-addr"><a href="{{ url_for('admin.sign_in_log', period=filters.period, address=r.address) }}">{{ r.address }}</a></td>
+        <td>{{ r.step }}</td>
+        <td>{% if r.refused %}<span class="sl-refused">Refused</span>{% elif r.ok %}Right{% else %}<span class="sl-wrong">Wrong</span>{% endif %}</td>
+        <td>{% for f in r.flags %}<span class="sl-tag">{{ f }}</span>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if log.more %}<p class="sl-note">Showing the newest 500. Narrow the period or filter to see older ones.</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

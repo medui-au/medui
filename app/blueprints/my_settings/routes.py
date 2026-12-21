@@ -9,8 +9,10 @@ from . import bp
 @bp.get('/settings')
 @login_required
 def index():
+    from app.services import sign_in_log_service
     return render_template('my_settings/index.html',
-                           sections=user_settings.page_sections(current_user))
+                           sections=user_settings.page_sections(current_user),
+                           sign_ins=sign_in_log_service.mine(current_user))
 
 
 @bp.post('/settings')
@@ -84,3 +86,84 @@ def usage():
         drills=drills, usage_url=usage_url, tabs=reports.TABS, measures=reports.MEASURES,
         chart_json=json.dumps({'type': report['chart_type'], 'data': report['chart']}),
     )
+
+
+# ── Two-step sign-in, for the local administrator (ADR-256) ──────────────────
+
+def _two_step_page(**extra):
+    from app.services import two_step_service as two_step
+    from flask import abort, make_response
+    if not two_step.can_use(current_user):
+        abort(404)
+    ctx = {'on': current_user.two_step_on, 'left': 0, 'secret': None, 'qr': None, 'codes': None}
+    if current_user.two_step_on:
+        ctx['left'] = two_step.recovery_left(current_user)
+    ctx.update(extra)
+    if ctx['secret']:
+        ctx['qr'] = two_step.qr_svg(two_step.otpauth_uri(ctx['secret'], current_user.username))
+        ctx['secret'] = two_step.grouped(ctx['secret'])
+    resp = make_response(render_template('my_settings/two_step.html', **ctx))
+    resp.headers['Cache-Control'] = 'no-store'   # the secret and recovery codes are shown once
+    return resp
+
+
+@bp.get('/settings/two-step')
+@login_required
+def two_step():
+    from app.services import two_step_service as svc
+    secret = svc.pending_secret(current_user) if svc.can_use(current_user) else None
+    return _two_step_page(secret=secret)
+
+
+@bp.post('/settings/two-step/start')
+@login_required
+def two_step_start():
+    from app.services import two_step_service as svc
+    if not svc.can_use(current_user) or current_user.two_step_on:
+        return redirect(url_for('my_settings.two_step'))
+    return _two_step_page(secret=svc.start(current_user))
+
+
+@bp.post('/settings/two-step/confirm')
+@login_required
+def two_step_confirm():
+    from app.services import two_step_service as svc
+    if not svc.can_use(current_user):
+        return redirect(url_for('my_settings.index'))
+    codes = svc.confirm(current_user, request.form.get('code', ''))
+    if not codes:
+        flash('That code didn\'t match. Check the app shows MedUI, and that your phone\'s clock is right.',
+              'danger')
+        return redirect(url_for('my_settings.two_step'))
+    flash('Two-step sign-in is on. You\'ll need a code from your phone each time you sign in.', 'success')
+    return _two_step_page(codes=codes)
+
+
+def _code_ok() -> bool:
+    """A fresh code from the app, to change two-step sign-in while signed in."""
+    from app.services import two_step_service as svc
+    ok, how = svc.check(current_user, request.form.get('code', ''))
+    if not ok:
+        flash('Too many wrong codes: wait a few minutes.' if how == 'locked'
+              else 'That code didn\'t match.', 'danger')
+    return ok
+
+
+@bp.post('/settings/two-step/off')
+@login_required
+def two_step_off():
+    from app.services import two_step_service as svc
+    if svc.can_use(current_user) and current_user.two_step_on and _code_ok():
+        svc.turn_off(current_user)
+        flash('Two-step sign-in is off. Your password alone now signs you in.', 'warning')
+    return redirect(url_for('my_settings.two_step'))
+
+
+@bp.post('/settings/two-step/new-codes')
+@login_required
+def two_step_new_codes():
+    from app.services import two_step_service as svc
+    if not (svc.can_use(current_user) and current_user.two_step_on and _code_ok()):
+        return redirect(url_for('my_settings.two_step'))
+    flash('New recovery codes made. The old ones no longer work.', 'success')
+    return _two_step_page(codes=svc.new_recovery_codes(current_user))

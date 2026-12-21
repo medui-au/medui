@@ -21,6 +21,18 @@
   <h1>My settings{{ help('my-settings.overview') }}</h1>
   <p class="mys-intro">These apply to you only. Settings your practice has fixed are shown greyed out.</p>
 
+  {% if current_user.is_local_admin %}
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="card-header">Two-step sign-in</div>
+    <div style="padding:0.6rem 0.9rem;" class="mys-toggle">
+      <span class="mys-label" style="margin:0;">{{ 'On' if current_user.two_step_on else 'Off' }}</span>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('my_settings.two_step') }}">
+        {{ 'Manage' if current_user.two_step_on else 'Set it up' }}</a>
+      <span class="mys-help" style="margin:0;">A code from your phone as well as your password.</span>
+    </div>
+  </div>
+  {% endif %}
+
   {% if not sections %}
   <p class="mys-intro">There are no personal settings for your login yet.</p>
   {% else %}
@@ -73,6 +85,25 @@
       <button type="submit" class="btn btn-primary">Save</button>
     </div>
   </form>
+  {% endif %}
+
+  {% if sign_ins %}
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="card-header">Your recent sign-ins{{ help('logging-in.your-sign-ins') }}</div>
+    <div style="padding:0.4rem 0.9rem;">
+      <table style="width:100%;border-collapse:collapse;font-size:var(--text-sm);">
+        {% for r in sign_ins %}
+        <tr style="border-top:1px solid var(--border-color);">
+          <td style="padding:0.25rem 0;">{{ r.at.strftime('%a %d/%m/%Y %H:%M') }}</td>
+          <td>{{ r.address }}</td>
+          <td>{{ r.step }}</td>
+          <td>{% if r.refused %}<strong>Refused</strong>{% elif r.ok %}Right{% else %}<strong style="color:var(--danger);">Wrong</strong>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <p class="mys-help">Something you don't recognise? Tell the practice manager.</p>
+    </div>
+  </div>
   {% endif %}
 </div>
 {% endblock %}

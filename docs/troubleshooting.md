@@ -113,6 +113,9 @@ password of at least 12 characters, and doesn't change an existing account.
 docker compose --profile app run --rm app flask --app wsgi install admin
 ```
 
+`./medui.sh two-step-off` turns off two-step sign-in for a local administrator who has lost both their
+phone and their recovery codes. They can then sign in with the password and set it up again.
+
 ## Starting completely fresh
 
 Only on an installation whose data you don't need. `down -v` deletes the database

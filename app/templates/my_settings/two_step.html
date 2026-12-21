@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Two-step sign-in — {{ app_name }}{% endblock %}
+
+{% block head %}
+<style>
+.ts-wrap        { max-width:640px; margin:1.25rem auto; padding:0 1rem; }
+.ts-wrap h1     { font-size:1.25rem; margin:0 0 0.25rem; }
+.ts-intro       { font-size:var(--text-sm); color:var(--text-muted); margin:0 0 1rem; }
+.ts-body        { padding:0.75rem 0.9rem; font-size:var(--text-sm); }
+.ts-body ol     { margin:0.25rem 0 0.75rem 1.2rem; padding:0; }
+.ts-qr          { display:inline-block; background:#fff; padding:0.25rem; border-radius:4px; }
+.ts-secret      { font-family:var(--font-mono, monospace); letter-spacing:0.05em; }
+.ts-codes       { font-family:var(--font-mono, monospace); columns:2; list-style:none; padding:0;
+                  margin:0.5rem 0; font-size:1rem; }
+.ts-row         { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-top:0.5rem; }
+.ts-row input   { max-width:140px; }
+.ts-status      { font-weight:600; }
+@media print { .ts-noprint { display:none; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ts-wrap">
+  <p class="ts-noprint"><a href="{{ url_for('my_settings.index') }}">← My settings</a></p>
+  <h1>Two-step sign-in{{ help('logging-in.two-step') }}</h1>
+  <p class="ts-intro">Your password, then a 6-digit code from an authenticator app on your phone. Someone
+    who learns the password still can't sign in without the phone.</p>
+
+  {% if codes %}
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="card-header">Your recovery codes</div>
+    <div class="ts-body">
+      <p>Each works <strong>once</strong>, in place of a code from your phone. This is the only time they
+        are shown. Print them or write them down, and keep them locked away, not with the computer.</p>
+      <ul class="ts-codes">{% for c in codes %}<li>{{ c }}</li>{% endfor %}</ul>
+      <div class="ts-row ts-noprint">
+        <button type="button" class="btn btn-secondary" onclick="window.print()">Print</button>
+        <a class="btn btn-primary" href="{{ url_for('my_settings.two_step') }}">I've kept them</a>
+      </div>
+    </div>
+  </div>
+
+  {% elif on %}
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="card-header">On</div>
+    <div class="ts-body">
+      <p class="ts-status">Two-step sign-in is on for {{ current_user.username }}.</p>
+      <p>Recovery codes left: <strong>{{ left }}</strong> of 10.</p>
+      <p>To make new recovery codes, or to turn it off, type a code from your phone.</p>
+      <form method="post" action="{{ url_for('my_settings.two_step_new_codes') }}" class="ts-row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="form-control" name="code" inputmode="numeric" autocomplete="one-time-code"
+               placeholder="123456" required aria-label="Code for new recovery codes">
+        <button type="submit" class="btn btn-secondary">New recovery codes</button>
+      </form>
+      <form method="post" action="{{ url_for('my_settings.two_step_off') }}" class="ts-row"
+            onsubmit="return confirm('Turn off two-step sign-in? Your password alone will sign you in.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="form-control" name="code" inputmode="numeric" autocomplete="one-time-code"
+               placeholder="123456" required aria-label="Code to turn it off">
+        <button type="submit" class="btn btn-danger">Turn off</button>
+      </form>
+    </div>
+  </div>
+
+  {% elif secret %}
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="card-header">Set up your phone</div>
+    <div class="ts-body">
+      <ol>
+        <li>Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator,
+          1Password, Bitwarden or another) and add an account.</li>
+        <li>Scan this code:<br><span class="ts-qr">{{ qr|safe }}</span></li>
+        <li>Can't scan? Type this key into the app instead (time-based):<br>
+          <span class="ts-secret">{{ secret }}</span></li>
+        <li>Type the 6-digit code the app now shows for MedUI.</li>
+      </ol>
+      <form method="post" action="{{ url_for('my_settings.two_step_confirm') }}" class="ts-row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="form-control" name="code" inputmode="numeric" autocomplete="one-time-code"
+               placeholder="123456" required autofocus aria-label="Code from the app">
+        <button type="submit" class="btn btn-primary">Turn on</button>
+      </form>
+      <p class="mys-help" style="font-size:0.72rem;color:var(--text-muted);margin-top:0.75rem;">
+        Two-step sign-in isn't on until this code matches. Don't share the key or the picture.</p>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="card-header">Off</div>
+    <div class="ts-body">
+      <p>You'll need your phone with an authenticator app. It takes about a minute.</p>
+      <form method="post" action="{{ url_for('my_settings.two_step_start') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary">Set it up</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
