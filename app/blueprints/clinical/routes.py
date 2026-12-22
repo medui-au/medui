@@ -966,12 +966,16 @@ def export_document(patient_id: int):
 @bp.get('/patient/<int:patient_id>/ai/insert/<kind>')
 @login_required
 def ai_insert(patient_id: int, kind: str):
-    """A block to add to the care plan on the output page, made from the record (ADR-245)."""
+    """A block to add to the care plan on the output page, made from the record (ADR-245). The patient
+    column's copy icon asks for the history here too (ADR-259). Made from BP on each call, never stored."""
     from app.services import plan_inserts
     try:
-        return jsonify({'html': plan_inserts.make(kind, patient_id)})
+        resp = jsonify({'html': plan_inserts.make(kind, patient_id)})
     except plan_inserts.InsertError as exc:
-        return jsonify({'error': str(exc)}), 400
+        resp = jsonify({'error': str(exc)})
+        resp.status_code = 400
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 
 @bp.post('/patient/<int:patient_id>/ai/export-pit')
@@ -1043,6 +1047,23 @@ def patient_section(patient_id: int, section: str):
                                patient_id=patient_id, error='Could not load data.')
     return render_template(f'clinical/_sections/{section}.html', rows=rows,
                            patient_id=patient_id)
+
+
+# ── The draft as a document (ADR-261) ─────────────────────────────────────────
+
+@bp.post('/api/render-markdown')
+@login_required
+def api_render_markdown():
+    """An AI assistant draft (Markdown) as the clean HTML its print and Best Practice copies are made from,
+    so the preview, the print and the exports are one layout."""
+    from app.services.document_html import markdown_to_html
+    data = request.get_json(silent=True) or {}
+    text = data.get('markdown')
+    if not isinstance(text, str) or len(text) > 400_000:
+        return jsonify({'error': 'markdown is required (up to 400,000 characters)'}), 400
+    resp = jsonify({'html': markdown_to_html(text)})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 
 # ── Tidy Up (ADR-199): fixed rules, no AI ─────────────────────────────────────

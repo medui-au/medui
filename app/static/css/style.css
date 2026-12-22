@@ -1345,3 +1345,15 @@ dialog#med-mapping-dialog::backdrop { background: rgba(0,0,0,0.4); }
 .help-section { scroll-margin-top:4rem; }
 .help-body table { border-collapse:collapse; margin:0.5rem 0; }
 .help-body th, .help-body td { border:1px solid var(--border-color); padding:0.3rem 0.5rem; vertical-align:top; }
+
+/* Copy-history icon beside the funding badges (ADR-259) */
+.copy-history-btn { margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 1.4rem; height: 1.4rem; padding: 0; border: 1px solid transparent; border-radius: 3px;
+  background: transparent; color: var(--text-muted); cursor: pointer; }
+.copy-history-btn:hover, .copy-history-btn:focus-visible { color: var(--text-primary); border-color: var(--border-color); }
+.copy-history-btn:disabled { cursor: progress; opacity: 0.6; }
+.copy-history-btn .copy-history-tick { display: none; }
+.copy-history-btn.is-done { color: #2e9d57; }
+.copy-history-btn.is-done .copy-history-icon { display: none; }
+.copy-history-btn.is-done .copy-history-tick { display: inline; }
+.copy-history-btn.is-failed { color: #c0503c; }

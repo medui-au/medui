@@ -182,3 +182,112 @@ def test_the_family_history_card_leaves_out_what_is_not_recorded():
                     'PATALIVE': 2, 'PATAGEATDEATH': 71, 'PATCAUSEOFDEATH': 'stroke  ', 'FHCOMMENT': 'No gout'}})).split())
     assert 'Mother deceased.' in body and 'Father deceased (age 71) of stroke.' in body
     assert '<strong>Comment:</strong> No gout' in body and 'Legacy' not in body
+
+
+# ── The copy icon in the patient column (ADR-259) ──────────────────────────────
+
+@needs_db
+def test_the_copy_icon_gets_a_fresh_history_each_time(ctx, monkeypatch):  # noqa: F811
+    client = _client(ctx, ctx.doc)
+    _record(monkeypatch, [_row('Asthma', 2001)], [])
+    first = client.get('/clinical/patient/7/ai/insert/history')
+    assert first.headers['Cache-Control'] == 'no-store' and 'Asthma (2001)' in first.json['html']
+    _record(monkeypatch, [_row('Asthma', 2001), _row('Gout', 2026)], [])      # recorded in BP since
+    assert 'Gout (2026)' in client.get('/clinical/patient/7/ai/insert/history').json['html']
+    from app.services import careplan_service as cps
+    monkeypatch.setattr(cps, '_bp_section', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('down')))
+    failed = client.get('/clinical/patient/7/ai/insert/history')
+    assert failed.status_code == 400 and failed.headers['Cache-Control'] == 'no-store'
+
+
+@needs_db
+def test_the_patient_column_has_the_copy_icon_beside_the_badges(ctx):  # noqa: F811
+    with ctx.app.test_request_context():
+        from flask import render_template
+        html = render_template('clinical/_demographics.html',
+                               patient={'patient_id': 7, 'HA_Eligibility': '707', 'CCMP_Eligibility': '965'})
+    badges = html[html.index('>707<'):html.index('<strong>NOK:')]
+    assert 'data-copy-history' in badges and 'title="Copy History to Clipboard"' in badges
+    assert 'data-url="/clinical/patient/7/ai/insert/history"' in badges
+    assert badges.index('>965<') < badges.index('data-copy-history')
+
+
+
+# ── The draft is Markdown (ADR-261) ───────────────────────────────────────────
+
+def _panel():
+    from pathlib import Path
+    return (Path(__file__).parents[1] / 'app/templates/clinical/partials/ai_assist_panel.html').read_text()
+
+
+def test_the_draft_is_one_markdown_box_and_every_way_out_reads_it():
+    page = _panel()
+    assert 'contenteditable' not in page and '_mdToHtml' not in page and '_gatherOutput' not in page
+    assert "ta.id = 'aip-draft'" in page and "'/clinical/api/render-markdown'" in page
+    for fn, uses in (('function printOutput(', '_renderDraft()'), ('function copyOutput(', '_renderDraft()'),
+                     ('function exportDocument(', 'markdown: _draft()'), ('function exportPit(', '_renderDraft()'),
+                     ('function sendSms(', '_renderDraft()'), ('function sendEmail(', '_draft()'),
+                     ('function tidyOutput(', '_draft()')):
+        body = page[page.index(fn):]
+        body = body[:body.index('\n}\n')]
+        assert uses in body, fn
+
+
+def test_rich_text_pasted_into_the_draft_becomes_markdown_with_small_print():
+    page = _panel()
+    paste = page[page.index('function _pasteRich('):page.index('function _editAt(')]
+    assert "getData('text/html')" in paste and '_shownMarkdown(box)' in paste and 'e.preventDefault()' in paste
+    assert "if (n.nodeName === 'SMALL')" in page and '(STYLE|SCRIPT|META|TITLE|HEAD|LINK|TEMPLATE)' in page
+
+
+def test_the_renderer_keeps_small_print_and_joins_table_rows_split_by_blank_lines():
+    from app.services.document_html import markdown_to_html
+    html = markdown_to_html('### History\n<small>**Alerts:** a; b</small>\n\n| A | B |\n|---|---|\n\n| 1 | 2 |\n\n| 3 | 4 |\n\n'
+                            '```\n| x |\n\n| y |\n```\n\nKept <script>x</script>')
+    assert '<p><small><strong>Alerts:</strong> a; b</small></p>' in html
+    assert '<td>1</td><td>2</td></tr><tr><td>3</td><td>4</td>' in html
+    assert '| x |\n\n| y |' in html and '&lt;script&gt;' in html
+
+
+@needs_db
+def test_the_render_route_lays_out_the_draft(ctx):  # noqa: F811
+    client = _client(ctx, ctx.doc)
+    r = client.post('/clinical/api/render-markdown', json={'markdown': '### Plan\n\n- one'})
+    assert r.status_code == 200 and r.json['html'] == '<h3>Plan</h3><ul><li>one</li></ul>'
+    assert r.headers['Cache-Control'] == 'no-store'
+    assert client.post('/clinical/api/render-markdown', json={'markdown': 5}).status_code == 400
+
+
+def test_the_insert_menu_is_on_every_draft_and_the_copy_icon_is_plain_text():
+    """ADR-261 addendum: Insert… on every patient's draft; the copy icon copies plain lines only."""
+    from pathlib import Path
+    page = _panel()
+    assert '<span id="aip-inserts">' in page and "getElementById('aip-inserts').style.display" not in page
+    assert '<option value="">Insert…</option>' in page
+    js = (Path(__file__).parents[1] / 'app/static/js/copy_history.js').read_text()
+    assert "'text/plain'" in js and 'text/html' not in js
+
+
+def test_the_draft_box_is_fitted_when_shown_and_can_scroll():
+    """ADR-261: a draft made while the Output tab is hidden has no size; it is fitted again when shown."""
+    page = _panel()
+    assert 'new ResizeObserver(' in page and '!t.offsetParent' in page
+    assert 'overflow-y:auto; background:transparent' in page and '.aip-out-display > .aip-draft { flex:1 0 auto; }' in page
+
+
+def test_an_inserted_block_is_shown_in_preview():
+    page = _panel()
+    add = page[page.index('function addInsert('):page.index('function _scrollToInsert(')]
+    assert '_setView(true);' in add and '_scrollToInsert(inner);' in add
+    assert 'const block = `---\\n\\n${inner}\\n\\n---`;' in add
+
+
+@needs_db
+def test_the_copy_icon_works_with_ai_switched_off(ctx, monkeypatch):  # noqa: F811
+    """This edition can run without AI; the history is made from the record alone, so the gate lets it through."""
+    ctx.app.config['AI_ENABLED'] = False
+    client = _client(ctx, ctx.doc)
+    _record(monkeypatch, [_row('Asthma', 2001)], [])
+    r = client.get('/clinical/patient/7/ai/insert/history')
+    assert r.status_code == 200 and 'Asthma (2001)' in r.json['html']
+    assert client.post('/clinical/patient/7/ai/export-pit', json={'content': 'x'}).status_code == 404      # AI still off

@@ -2,7 +2,7 @@
 title: Patient record
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-12-13
+reviewed: 2026-12-22
 related: [results-outside-range, setup]
 ---
 
@@ -51,6 +51,23 @@ you to check against the originals in Best Practice.
 
 The text MedUI reads is kept encrypted in MedUI's own database. It is sent to a cloud AI service
 only with identifying details removed, as for any other request.
+
+## Copy the history {#copy-history}
+
+In the patient column, the copy icon at the right of the funding badges (707, 965 or 967) copies the
+patient's medical history as plain text, one line for each category. It holds what the **Insert…**
+menu on the AI assistant's draft adds: emergency contact or next of kin, chart alerts, vitals, current and past conditions
+with their notes, allergies and reactions, and social and family history.
+
+- **MedUI reads Best Practice when you click**, so what was recorded a moment ago is in it. Nothing
+  is kept.
+- **A green tick** means it is on the clipboard. Paste it into a letter, an email or a Best
+  Practice note: it comes in as plain lines, with no formatting, ready to edit.
+- **The icon turns red** if Best Practice couldn't be read, or the browser didn't allow the copy.
+  Point at it to see why, then try again.
+- The block begins "Your medical history in brief", because it was written for the patient's copy
+  of a care plan. Change the heading after pasting if the reader is someone else.
+- It holds names and phone numbers. You decide where it goes and check it before it is sent.
 
 ## Timeline links [TL] {#timeline}
 

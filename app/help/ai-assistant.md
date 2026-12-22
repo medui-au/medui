@@ -3,7 +3,7 @@ title: The AI assistant
 area: AI functions
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-13
+reviewed: 2026-12-22
 related: [ai-drafts, scribe]
 ---
 
@@ -86,7 +86,15 @@ needs those parts.
 The **Output** tab holds the draft, under the reminder that it is a draft (see [AI drafts](help:ai-drafts.drafts)).
 Give it a **Title / Label** and **Date**, edit it, then:
 
-- **Print View**, **Print**, **Copy**;
+- **Edit** and **Preview**: the draft is text you edit, with a few marks for its layout (Markdown):
+  `### ` at the start of a line makes a heading, `**words**` bold, `- ` a list item, and
+  `<small>…</small>` small print. **Preview** shows it laid out exactly as it prints and goes to Best
+  Practice; double-click a line there to edit it. A care plan laid out by MedUI opens in Preview;
+- **Print**, **Copy** (plain text);
+- **Insert…**: adds a block made from the patient's record, with no AI, such as the
+  [medical history in small print](help:decisions.plan): at the top of the draft, or (after you click
+  in the draft in Edit) after the paragraph the cursor is in, with a thin line (`---`) above and below it. The draft then shows in **Preview**, laid out
+  as it prints; **Edit** to change it. **Remove** takes it out again while it is unchanged;
 - **Tidy Up**: tidies spacing and line breaks by fixed rules, with no AI: joins lines broken in
   the middle of a sentence, removes stray blank lines and spaces, and keeps headings, lists,
   'Label: value' lines and signatures on their own lines. It never changes a word;
@@ -105,9 +113,18 @@ Give it a **Title / Label** and **Date**, edit it, then:
   means the file was written, not that Best Practice has imported it;
 - **SMS**, **Email**: open Comms for this patient with the text filled in, to review and send.
 
-Copy, **BP →**, SMS and Email all take the text as it is on screen, with your edits. Email keeps its tables,
-headings and bold: **Raw** shows the marks for them and **Rendered** shows how the email will look. The
-other buttons, and BP as PIT, can't show a table laid out in Print View, so each of its rows becomes a line of text.
+Print, Copy, **BP →**, SMS and Email all take the draft with your edits. Email keeps its tables,
+headings and bold: **Raw** shows the marks for them and **Rendered** shows how the email will look; it has
+no small print. Copy, SMS and BP as PIT are plain text, so each row of a table becomes a line of text.
+
+**Pasting.** Text with formatting (from a web page, a letter, or the [copied medical
+history](help:patient-record.copy-history)) is turned into the same marks as you paste it: headings, bold, lists,
+tables and small print stay, colours and fonts don't. You can then edit it like the rest, for example add `### `
+to make a line a heading. Plain text goes in as it is.
+
+**What the AI wrote is tidied for layout,** not changed: a table with blank lines between its rows is kept as
+one table, and a heading written without a space after `###` is still a heading. If laying it out would lose a
+word, the draft is printed as plain paragraphs instead, so nothing goes missing.
 
 The line beside the buttons says what was redacted and whether the model was local or cloud. For a
 cloud model it ends with the run's **cost** in US dollars, as the provider reported it. If the

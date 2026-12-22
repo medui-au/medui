@@ -3,6 +3,22 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.78.0 — public pre-release (December 2026)
+
+**Upgrade from 0.77.0**: `./upgrade.sh`. There are no database or seed changes. Refresh any MedUI page left open during the upgrade.
+
+- **The AI assistant's draft is now plain Markdown.** **Edit** shows the text as typed, and **Preview** shows it laid out. Headings
+  (`###`), bold and lists typed into a draft, or into text pasted into it, now work. Preview, print, Best Practice, SMS and copy are
+  all made from the same text, so what you see is what prints. Formatted text pasted from another page is turned into Markdown, and
+  small slips in an AI's Markdown, such as blank lines inside a table, are put right when it is laid out.
+- **Text pasted at the top of a draft prints with the rest.** Before, a print could hold only the pasted part.
+- **Insert…**, which adds a small-print medical history made fresh from Best Practice, is now on every AI assistant draft for a
+  patient, not only the care plans. It goes at the top or at the cursor, with a thin line above and below, and the draft then shows
+  in Preview. It uses no AI. It was called **Add to plan…**.
+- **Copy the medical history from any patient page.** A copy icon beside the 707, 965 and 967 badges makes a fresh history from Best
+  Practice and copies it as plain text. A green tick shows it worked. It works with the AI features off.
+- **Copy** on a draft gives plain text with line breaks, without Markdown marks.
+
 ## 0.77.0 — public pre-release (December 2026)
 
 **Upgrade from 0.76.0**: `./upgrade.sh`. The database changes are small and made for you. There are no seed changes.

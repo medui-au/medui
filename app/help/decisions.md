@@ -3,7 +3,7 @@ title: Decisions pages
 area: Patients
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-20
+reviewed: 2026-12-22
 related: [patient-targets, ai-assistant, practice-protocols]
 ---
 
@@ -77,8 +77,8 @@ write the patient's agreement, what may be shared and the copy offered in your c
 
 ### Adding a block to the plan {#add-to-plan}
 
-**Add to plan…** above the finished plan adds a block to it. Choose **At the top**, or click in the
-plan first and choose **Below the cursor**: the block goes under the paragraph, list or table you clicked in, never into the middle of it.
+**Insert…** above the finished plan adds a block to it, as it does on any draft in the AI assistant. Choose **At the top**, or click in the
+plan in **Edit** first and choose **Below the cursor**: the block goes after the paragraph, list or table you clicked in, never into the middle of it.
 
 **Medical history (small print)** is put together from Best Practice, with no AI. It has the emergency contact (or the next of kin if there
 isn't one), chart alerts, vitals, current and past conditions with their years and notes, allergies and reactions, social history and family history.

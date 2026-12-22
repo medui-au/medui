@@ -131,13 +131,29 @@ def text_to_html(text: str) -> str:
 
 _ITEM = re.compile(r'( *)(?:[-*+]|(\d+[.)])) +\S')
 # HTML a model may mix in; any other "<word" is text.
-_TAG = (r'</?(?:br|hr|b|i|u|p|strong|em|sub|sup|div|span|table|thead|tbody|tr|th|td|ul|ol|li|blockquote|h[1-6])(?:\s[^<>]*)?/?>')
+_TAG = (r'</?(?:br|hr|b|i|u|p|strong|em|small|sub|sup|div|span|table|thead|tbody|tr|th|td|ul|ol|li|blockquote|h[1-6])(?:\s[^<>]*)?/?>')
+
+
+def _join_table_rows(lines: list[str]) -> list[str]:
+    """Models often put a blank line between the rows of a table, which ends it for a strict reader: a blank
+    line between two table rows is dropped (ADR-261; the screen's old renderer did the same)."""
+    out, fenced = [], False
+    row = lambda t: t.strip().startswith('|')      # noqa: E731
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith('```'):
+            fenced = not fenced
+        if not fenced and not line.strip() and out and row(out[-1]):
+            nxt = next((x for x in lines[i + 1:] if x.strip()), '')
+            if row(nxt):
+                continue
+        out.append(line)
+    return out
 
 
 def _tidy_markdown(text: str) -> str:
     """Markdown as models write it, made fit for a strict reader that would otherwise drop or join parts."""
     out, fenced, columns = [], False, 0
-    for line in text.expandtabs(4).split('\n'):
+    for line in _join_table_rows(text.expandtabs(4).split('\n')):
         prev = out[-1] if out else ''
         if line.lstrip().startswith('```'):
             fenced = not fenced

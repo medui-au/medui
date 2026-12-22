@@ -88,11 +88,25 @@
 .aip-out-meta    { display:grid; grid-template-columns:1fr auto; gap:0.5rem; align-items:end; }
 .aip-out-display { flex:1; background:var(--bg-secondary); border:1px solid var(--border-color);
                    border-radius:var(--radius-sm); padding:0.85rem 1rem;
-                   font-size:0.83rem; white-space:pre-wrap; line-height:1.6;
-                   overflow-y:auto; min-height:200px; outline:none; cursor:text; }
-.aip-out-display:focus { border-color:var(--accent); background:var(--bg-primary); }
+                   font-size:0.83rem; line-height:1.6;
+                   overflow-y:auto; min-height:200px; outline:none;
+                   display:flex; flex-direction:column; }
+.aip-out-display > * { flex:0 0 auto; }
+.aip-out-display:focus-within { border-color:var(--accent); background:var(--bg-primary); }
+/* The draft (ADR-261): Markdown in a text box; Preview lays it out as it prints. */
+.aip-out-display > .aip-draft { flex:1 0 auto; }      /* fills the box, and grows with the draft */
+.aip-draft { display:block; width:100%; box-sizing:border-box; min-height:180px; margin:0; padding:0;
+             border:none; outline:none; resize:none; overflow-y:auto; background:transparent; color:inherit;
+             font:inherit; line-height:1.6; white-space:pre-wrap; }
+.aip-out-display.print-mode .aip-draft { display:none; }
+.aip-out-display:not(.print-mode) #aip-output-md { display:none; }
+.aip-out-display.print-mode #aip-output-md { cursor:default; }
+.aip-out-display.print-mode small { font-size:0.75rem; }
+.aip-out-display.print-mode p:has(> small:only-child) { line-height:1.35; margin:0.15em 0; }
 .aip-out-display.print-mode { font-family:system-ui,-apple-system,Arial,sans-serif; font-size:1rem; white-space:normal; }
 .aip-out-display.print-mode h3 { font-size:0.92rem; font-weight:700; margin:0.5em 0 0.15em; }
+.aip-out-display.print-mode h1,
+.aip-out-display.print-mode h2 { font-size:1.02rem; font-weight:700; margin:0.6em 0 0.2em; }
 .aip-out-display.print-mode p  { margin:0.35em 0; }
 .aip-out-display.print-mode ul,
 .aip-out-display.print-mode ol { margin:0.3em 0; padding-left:1.4em; }
@@ -106,10 +120,6 @@
 .aip-out-display.print-mode th,
 .aip-out-display.print-mode td { border:1px solid var(--border-color); padding:0.3em 0.55em; text-align:left; vertical-align:top; }
 .aip-out-display.print-mode th { background:var(--bg-secondary); font-weight:700; }
-/* A block added to the plan (ADR-245): small print, marked on screen only */
-.aip-out-display.print-mode [data-insert] { border-left:3px solid var(--accent); padding-left:0.6rem; }
-.aip-out-display.print-mode [data-insert] p { font-size:0.75rem; line-height:1.35; margin:0.15em 0; }
-.aip-out-display.print-mode [data-insert] small { font-size:inherit; }
 .aip-action-bar  { display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center; }
 .aip-btn         { font-size:0.72rem; padding:0.2rem 0.55rem; background:var(--bg-secondary);
                    border:1px solid var(--border-color); border-radius:var(--radius-sm);
@@ -358,15 +368,15 @@
             {# Action bar #}
             <div class="aip-action-bar">
                 <button type="button" id="aip-view-toggle" class="aip-btn"
-                        onclick="togglePrintView()" title="Toggle print/plain view">Print View</button>
+                        onclick="togglePrintView()" title="See the draft laid out as it prints">Preview</button>
                 <button type="button" class="aip-btn" onclick="printOutput()" title="Print">Print</button>
                 <button type="button" id="aip-print-cols" class="aip-btn" style="display:none;" onclick="printOutput(true)" title="Print on landscape A4 in two columns: fewer pages, smaller text">Print, 2 columns</button>
                 <button type="button" class="aip-btn" onclick="copyOutput()" title="Copy to clipboard">Copy</button>
                 <span id="aip-copy-tick" style="display:none; color:var(--success); font-size:0.82rem; font-weight:700;">✓</span>
                 <button type="button" id="aip-tidy-btn" class="aip-btn" onclick="tidyOutput()" title="Tidy spacing and line breaks (no AI)">Tidy Up</button>
-                <span id="aip-inserts" style="display:none;">
-                    <select id="aip-insert" class="aip-btn" aria-label="Add to the plan" title="Add a block to this plan, at the top or where your cursor is">
-                        <option value="">Add to plan…</option>
+                <span id="aip-inserts">
+                    <select id="aip-insert" class="aip-btn" aria-label="Insert from the record" title="Insert a block made from this patient's record, at the top of the draft or after the paragraph your cursor is in">
+                        <option value="">Insert…</option>
                         {% for where, label in [('top', 'At the top'), ('cursor', 'Below the cursor')] %}
                         <optgroup label="{{ label }}" data-where="{{ where }}">
                             {% for kind, name in plan_inserts %}<option value="{{ where }}:{{ kind }}">{{ name }}</option>{% endfor %}
@@ -390,10 +400,9 @@
 
             {% set ai_notice = ai_notice_for(default_pipeline_id, 'draft') %}{% set ai_notice_id = 'aip-notice' %}{% include 'components/ai_draft_notice.html' %}
             {% include 'components/ai_scope_warning.html' %}
-            {# Output area — contenteditable so user can fine-edit before print/export #}
+            {# Output area: the heading, then the draft (ADR-261): a Markdown text box and its Preview #}
             <div id="aip-decision-checks" style="display:none; border:1px solid; border-left-width:4px; border-radius:var(--radius-sm); padding:0.4rem 0.6rem; margin-bottom:0.4rem; font-size:0.78rem;"></div>
-            <div id="aip-output" class="aip-out-display" contenteditable="true" spellcheck="false"
-                 data-placeholder="Output will appear here after running a pipeline."></div>
+            <div id="aip-output" class="aip-out-display"></div>
 
         </div>
 
@@ -821,9 +830,8 @@ function showDecisionChecks(checks) {
     box.style.display = checks ? '' : 'none';
     // A laid-out document prints in two columns if wanted, and stays laid out: no Text View or Tidy Up.
     document.getElementById('aip-print-cols').style.display = checks ? '' : 'none';
-    document.getElementById('aip-inserts').style.display = checks ? '' : 'none';
     document.getElementById('aip-bp-format').value = checks ? 'pdf' : 'rtf';      // ADR-226: what suits it; the user can change it
-    ['aip-view-toggle', 'aip-tidy-btn'].forEach(id => { document.getElementById(id).style.display = checks ? 'none' : ''; });
+    document.getElementById('aip-tidy-btn').style.display = checks ? 'none' : '';
     if (!checks) return;
     const bad = checks.filter(c => !c.ok);
     box.style.borderColor = bad.length ? 'var(--warning)' : 'var(--success)';
@@ -1045,16 +1053,10 @@ function subscribeSSE(runId) {
                 outEl.appendChild(hr);
             }
 
-            _lastAiOutput = d.output;
             _lastRunDbId = d.run_db_id || null;
-            const mdEl = document.createElement('div');
-            mdEl.id = 'aip-output-md';
-            mdEl.style.whiteSpace = 'pre-wrap';
-            mdEl.textContent = d.output;
-            outEl.appendChild(mdEl);
+            _showDraft(d.output, !!d.decision_checks);      // a laid-out document opens in Preview
             _insertNote('');
             showDecisionChecks(d.decision_checks);
-            if (d.decision_checks) { isPrintView = false; togglePrintView(); }   // a laid-out document
             const meta = [];
             if (d.is_redacted)     meta.push('PII redacted');
             if (d.is_hcp_redacted) meta.push('HCP redacted');
@@ -1246,97 +1248,6 @@ function _escHtml(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-function _mdInline(text) {
-    return text
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.+?)\*/g, '<em>$1</em>')
-        .replace(/`(.+?)`/g, '<code>$1</code>');
-}
-
-function _looksLikeTableRow(line) {
-    return line.trim() !== '' && line.indexOf('|') !== -1;
-}
-
-function _splitTableRow(line) {
-    let s = line.trim();
-    if (s.startsWith('|')) s = s.slice(1);
-    if (s.endsWith('|')) s = s.slice(0, -1);
-    return s.split('|').map(c => c.trim());
-}
-
-function _isTableSeparator(line) {
-    if (!_looksLikeTableRow(line)) return false;
-    const cells = _splitTableRow(line);
-    return cells.length > 0 && cells.every(c => /^:?-+:?$/.test(c));
-}
-
-// LLM output frequently inserts a blank line between every table row (invalid
-// GFM, since a blank line normally terminates a table) — reglue those rows so
-// the parser below sees one contiguous table.
-function _collapseBlankLinesInTables(lines) {
-    const out = [];
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (line.trim() === '') {
-            const prev = out.length ? out[out.length - 1] : '';
-            let j = i + 1;
-            while (j < lines.length && lines[j].trim() === '') j++;
-            const next = j < lines.length ? lines[j] : '';
-            if (_looksLikeTableRow(prev) && _looksLikeTableRow(next)) continue;
-        }
-        out.push(line);
-    }
-    return out;
-}
-
-function _mdToHtml(md) {
-    if (!md) return '';
-    const lines = _collapseBlankLinesInTables(md.split('\n'));
-    const out = [];
-    let inUl = false, inOl = false;
-
-    const closeList = () => {
-        if (inUl) { out.push('</ul>'); inUl = false; }
-        if (inOl) { out.push('</ol>'); inOl = false; }
-    };
-
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (/^### (.+)/.test(line))       { closeList(); out.push(`<h3>${_mdInline(line.slice(4))}</h3>`); continue; }
-        if (/^## (.+)/.test(line))        { closeList(); out.push(`<h3>${_mdInline(line.slice(3))}</h3>`); continue; }
-        if (/^# (.+)/.test(line))         { closeList(); out.push(`<h3>${_mdInline(line.slice(2))}</h3>`); continue; }
-        if (/^-{3,}$/.test(line.trim()))  { closeList(); out.push('<hr>'); continue; }
-        if (/^[-*] (.+)/.test(line))      { if (inOl) { out.push('</ol>'); inOl = false; }
-                                             if (!inUl) { out.push('<ul>'); inUl = true; }
-                                             out.push(`<li>${_mdInline(line.slice(2))}</li>`); continue; }
-        if (/^\d+\. (.+)/.test(line))     { if (inUl) { out.push('</ul>'); inUl = false; }
-                                             if (!inOl) { out.push(`<ol start="${parseInt(line, 10)}">`); inOl = true; }
-                                             out.push(`<li>${_mdInline(line.replace(/^\d+\. /, ''))}</li>`); continue; }
-        if (_looksLikeTableRow(line) && i + 1 < lines.length && _isTableSeparator(lines[i + 1])) {
-            closeList();
-            const headerCells = _splitTableRow(line);
-            out.push('<table><thead><tr>' + headerCells.map(c => `<th>${_mdInline(c)}</th>`).join('') + '</tr></thead><tbody>');
-            i += 2;
-            while (i < lines.length && _looksLikeTableRow(lines[i])) {
-                const rowCells = _splitTableRow(lines[i]);
-                out.push('<tr>' + rowCells.map(c => `<td>${_mdInline(c)}</td>`).join('') + '</tr>');
-                i++;
-            }
-            out.push('</tbody></table>');
-            i--;
-            continue;
-        }
-        closeList();
-        if (line.trim() === '')           { out.push('<p></p>'); continue; }
-        out.push(`<p>${_mdInline(line)}</p>`);
-    }
-    closeList();
-    return out.join('\n');
-}
-
-
 // ── Privacy-check highlighting (admins; ADR-049 hits) ─────────────────────────
 // The pre-send check's hits are offsets into the prompt as sent. That prompt is marked
 // exactly; anywhere else (the prompt before redaction, the reply, snapshot
@@ -1437,8 +1348,6 @@ function _shownText(root) {
     if (getComputedStyle(root).whiteSpace === 'pre-wrap') out.push(root.innerText); else walk(root);
     return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-const _shownOutput = () =>      // without the headings above it
-    _shownText(document.getElementById('aip-output-md') || document.getElementById('aip-output'));
 
 // The same, as Markdown: headings, bold, lists and tables kept. Text View already shows Markdown.
 function _shownMarkdown(root) {
@@ -1451,8 +1360,10 @@ function _shownMarkdown(root) {
     const inline = n => {
         if (n.nodeType === Node.TEXT_NODE) return lit(n.textContent);
         if (n.nodeType !== Node.ELEMENT_NODE) return '';
+        if (/^(STYLE|SCRIPT|META|TITLE|HEAD|LINK|TEMPLATE)$/.test(n.nodeName)) return '';      // a pasted page's furniture
         if (n.nodeName === 'BR') return '\n';
         const t = [...n.childNodes].map(inline).join('');
+        if (n.nodeName === 'SMALL') return t.replace(/^(\s*)([\s\S]*?)(\s*)$/, (_, a, x, b) => x ? a + '<small>' + x + '</small>' + b : a + b);      // ADR-261
         if (n.nodeName === 'B' || n.nodeName === 'STRONG') return wrap('**', t);
         if (n.nodeName === 'I' || n.nodeName === 'EM') return wrap('*', t);
         return t;
@@ -1496,59 +1407,173 @@ function _shownMarkdown(root) {
     walk(root);
     return blocks.join('\n\n').trim();
 }
-let _printViewHtml = '';      // the print view as drawn, to notice edits
+// ── The draft (ADR-261) ───────────────────────────────────────────────────────
+// The draft is Markdown in one text box: what the AI wrote, with your edits. Preview shows it laid out by the
+// renderer Print and BP → use, so what you see is what is printed and sent. Rich text pasted in becomes
+// Markdown, so its headings, bold and small print can be edited as text. Nothing else holds the draft.
+let _rendered = { md: null, html: '' };      // the last layout, for the Markdown it was made from
+let _renderTimer = null;
+let _caret = null;                           // where the cursor last was in the draft, for "Below the cursor"
 
-function togglePrintView() {
-    const shown = document.getElementById('aip-output-md');
-    if (shown && shown.style.whiteSpace === 'pre-wrap') {
-        if (_lastAiOutput) _lastAiOutput = shown.innerText;      // keeps edits made in Text View
-    } else if (isPrintView && shown && shown.innerHTML !== _printViewHtml
-               && !confirm('Switching to Text View drops the edits you made in Print View. Switch anyway?')) return;
-    isPrintView = !isPrintView;
-    const el  = document.getElementById('aip-output');
+const _draftEl = () => document.getElementById('aip-draft');
+const _draft = () => (_draftEl() ? _draftEl().value : '');
+
+function _fitDraft() {
+    const t = _draftEl();
+    if (!t || isPrintView || !t.offsetParent) return;      // hidden: nothing to measure
+    const box = t.closest('.aip-out-body'), keep = box ? box.scrollTop : 0;
+    t.style.height = 'auto';
+    t.style.height = (t.scrollHeight + 2) + 'px';
+    if (box) box.scrollTop = keep;
+}
+
+// Below whatever heading the caller has put in #aip-output.
+function _showDraft(text, preview) {
+    const out = document.getElementById('aip-output');
+    out.querySelectorAll('#aip-draft, #aip-output-md').forEach(n => n.remove());
+    const ta = document.createElement('textarea');
+    ta.id = 'aip-draft';
+    ta.className = 'aip-draft';
+    ta.spellcheck = true;
+    ta.setAttribute('aria-label', 'The draft, as text (Markdown)');
+    ta.placeholder = 'Output will appear here after running a pipeline. You can also type or paste here.';
+    ta.value = text || '';
+    const pv = document.createElement('div');
+    pv.id = 'aip-output-md';
+    pv.title = 'Double-click to edit here';
+    out.append(ta, pv);
+    ta.addEventListener('input', () => {
+        _lastAiOutput = ta.value;
+        _fitDraft();
+        _insertState();
+        clearTimeout(_renderTimer);      // lay it out in the background, so Copy, Print and SMS have it ready
+        _renderTimer = setTimeout(() => _renderDraft().catch(() => {}), 700);
+    });
+    ta.addEventListener('paste', _pasteRich);
+    ['keyup', 'click', 'select', 'input'].forEach(ev => ta.addEventListener(ev, () => { _caret = ta.selectionStart; _insertState(); }));
+    pv.addEventListener('dblclick', _editAt);
+    // Made while the Output tab may be hidden, when it has no size: fit it again whenever it is shown or resized.
+    let width = 0;
+    new ResizeObserver(() => { if (ta.clientWidth !== width) { width = ta.clientWidth; _fitDraft(); } }).observe(ta);
+    _lastAiOutput = ta.value;
+    _caret = null;
+    Object.keys(_insertMade).forEach(k => delete _insertMade[k]);
+    _setView(!!preview);
+    _insertState();
+}
+
+function _replaceDraft(text) {      // a change made for the user (Tidy Up, a block): one step Undo can take back
+    const ta = _draftEl();
+    if (!ta) return;
+    ta.focus();
+    ta.select();
+    if (!document.execCommand('insertText', false, text)) { ta.value = text; }
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    if (isPrintView) _setView(true);
+}
+
+function _setView(preview) {
+    isPrintView = preview;
+    const out = document.getElementById('aip-output');
     const btn = document.getElementById('aip-view-toggle');
-    const mdEl = document.getElementById('aip-output-md');
-    if (isPrintView) {
-        el.classList.add('print-mode');
-        btn.classList.add('active');
-        btn.textContent = 'Text View';
-        if (mdEl && _lastAiOutput) {
-            mdEl.innerHTML = _mdToHtml(_lastAiOutput);
-            mdEl.style.whiteSpace = '';
-            _printViewHtml = mdEl.innerHTML;
-        }
-    } else {
-        el.classList.remove('print-mode');
-        btn.classList.remove('active');
-        btn.textContent = 'Print View';
-        if (mdEl && _lastAiOutput) {
-            mdEl.textContent = _lastAiOutput;
-            mdEl.style.whiteSpace = 'pre-wrap';
-        }
+    out.classList.toggle('print-mode', preview);
+    btn.classList.toggle('active', preview);
+    btn.textContent = preview ? 'Edit' : 'Preview';
+    btn.title = preview ? 'Edit the draft as text (Markdown)' : 'See the draft laid out as it prints';
+    const pv = document.getElementById('aip-output-md');
+    if (!preview) { _fitDraft(); return; }
+    if (!pv) return;
+    if (_rendered.md !== _draft()) pv.innerHTML = '<p style="color:var(--text-muted);">Laying out…</p>';
+    _renderDraft()
+        .then(html => { if (isPrintView) pv.innerHTML = html || '<p style="color:var(--text-muted);">Nothing to show yet.</p>'; })
+        .catch(e => { pv.textContent = e.message || 'MedUI could not lay out the draft.'; });
+}
+
+function togglePrintView() { _setView(!isPrintView); }
+
+// The draft laid out by MedUI's document renderer (document_html.markdown_to_html), as Print and BP → use.
+function _renderDraft() {
+    const md = _draft();
+    if (_rendered.md === md) return Promise.resolve(_rendered.html);
+    if (!md.trim()) return Promise.resolve('');
+    return fetch('/clinical/api/render-markdown', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ markdown: md }),
+    })
+    .then(r => r.json().catch(() => ({})))
+    .then(d => {
+        if (typeof d.html !== 'string') throw new Error(d.error || 'MedUI could not lay out the draft. Try again.');
+        _rendered = { md, html: d.html };
+        return d.html;
+    });
+}
+
+// The laid-out draft read back as plain lines, as Copy, SMS and PIT have always sent it.
+function _plainFrom(html) {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute; left:-9999px; top:0; width:600px;';
+    box.innerHTML = html;
+    document.body.appendChild(box);
+    try { return _shownText(box); } finally { box.remove(); }
+}
+
+// Rich text pasted into the draft (a web page, Word, MedUI's copied history) comes in as Markdown.
+function _pasteRich(e) {
+    const html = e.clipboardData ? e.clipboardData.getData('text/html') : '';
+    if (!html || !/<(h[1-6]|p|ul|ol|li|table|strong|b|em|i|small|br)\b/i.test(html)) return;      // plain text: as it is
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    const md = _shownMarkdown(box);
+    if (!md) return;
+    e.preventDefault();
+    const ta = e.target;
+    const before = ta.value.slice(0, ta.selectionStart);
+    // A block pasted on its own line keeps a blank line round it, so it stays a block.
+    const lead = /\n\n$|^$/.test(before) || !/\n/.test(md) ? '' : (before.endsWith('\n') ? '\n' : '\n\n');
+    const after = ta.value.slice(ta.selectionEnd);
+    const tail = !/\n/.test(md) || /^\n\n/.test(after) || after === '' ? '' : (after.startsWith('\n') ? '\n' : '\n\n');
+    if (!document.execCommand('insertText', false, lead + md + tail)) ta.setRangeText(lead + md + tail, ta.selectionStart, ta.selectionEnd, 'end');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+// Double-click in Preview: back to the text, at the line clicked.
+function _editAt(e) {
+    const block = e.target.closest('p, li, h1, h2, h3, h4, td, th');
+    const words = block ? block.textContent.trim().split(/\s+/).filter(Boolean).slice(0, 4) : [];
+    _setView(false);
+    const ta = _draftEl();
+    const md = ta.value;
+    let at = -1;
+    if (words.length) {
+        const esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const m = new RegExp(words.map(esc).join('[\\s*_|`\\\\]+')).exec(md.replace(/<\/?small>/g, m => ' '.repeat(m.length)));
+        if (m) at = m.index;
     }
+    ta.focus();
+    if (at < 0) return;
+    ta.setSelectionRange(at, at);
+    _caret = at;
+    const box = ta.closest('.aip-out-body');
+    const line = md.slice(0, at).split('\n').length;
+    const lh = parseFloat(getComputedStyle(ta).lineHeight) || 20;
+    if (box) box.scrollTop = Math.max(0, ta.offsetTop + (line - 4) * lh);
 }
 
-// ── Blocks added to a laid-out plan (ADR-245) ────────────────────────────────
-// MedUI makes the block from the record; it goes in whole, after the paragraph, list or table the cursor is
-// in, or at the top of the plan. Each can be taken out again with its own button.
+// ── Blocks from the record (ADR-245; on every patient's draft since ADR-261) ──────
+// MedUI makes the block from the record; it goes into the draft as Markdown, at the top or after the paragraph
+// the cursor is in. Remove takes it out again while it is as it was added.
 const PLAN_INSERTS = {{ dict(plan_inserts) | tojson }};
-let _insertAt = null;      // the last place the cursor was in the plan
-const _insertMade = {};    // each block as it was added, to notice edits
-
-function _insertBlocks() { return [...document.querySelectorAll('#aip-output-md [data-insert]')]; }
-
-function _insertTop(node) {      // the plan's own child that holds this node
-    const md = document.getElementById('aip-output-md');
-    while (node && node.parentNode !== md) node = node.parentNode;
-    return node;
-}
+const _insertMade = {};    // each block's Markdown as it was added
 
 function _insertState() {
-    const here = _insertBlocks().map(b => b.dataset.insert);
-    const cursor = !!(_insertAt && _insertAt.isConnected);
+    const sel = document.getElementById('aip-insert');
+    if (!sel) return;
+    const md = _draft();
+    const here = Object.keys(_insertMade).filter(k => md.includes(_insertMade[k]));
     document.querySelectorAll('#aip-insert optgroup').forEach(g => {
         g.querySelectorAll('option').forEach(o => {
-            o.disabled = here.includes(o.value.split(':')[1]) || (g.dataset.where === 'cursor' && !cursor);
+            o.disabled = here.includes(o.value.split(':')[1]) || (g.dataset.where === 'cursor' && _caret === null);
         });
     });
     const box = document.getElementById('aip-insert-remove');
@@ -1568,53 +1593,75 @@ function _insertNote(text) { document.getElementById('aip-insert-note').textCont
 
 function addInsert(choice) {
     const [where, kind] = choice.split(':');
-    const md = document.getElementById('aip-output-md');
     const sel = document.getElementById('aip-insert');
     sel.value = '';
-    if (!md || !kind) return;
+    if (!_draftEl() || !kind) return;
     sel.disabled = true;
     _insertNote('Adding…');
-    fetch(`/clinical/patient/${PATIENT_ID}/ai/insert/${kind}`)
+    fetch(`/clinical/patient/${PATIENT_ID}/ai/insert/${kind}`, { cache: 'no-store' })
     .then(r => r.json())
     .then(d => {
         if (!d.html) { _insertNote(d.error || 'Not added.'); return; }
-        if (!md.isConnected) { _insertNote(''); return; }      // another plan has been made meanwhile
-        const block = document.createElement('div');
-        block.dataset.insert = kind;
-        block.innerHTML = d.html;
-        const at = where === 'cursor' && _insertAt && _insertAt.isConnected ? _insertAt : null;
-        if (at) at.after(block);
-        else md.prepend(block);
-        _insertMade[kind] = block.innerHTML;
-        _insertState();
-        block.scrollIntoView({ block: 'center' });
-        _insertNote('Added. Check it, and edit it if you need to.');
+        const ta = _draftEl();
+        if (!ta) { _insertNote(''); return; }      // another plan has been made meanwhile
+        const box = document.createElement('div');
+        box.innerHTML = d.html;
+        const inner = _shownMarkdown(box);
+        const block = `---\n\n${inner}\n\n---`;      // a thin line above and below it (clinical lead, 2026-12-22)
+        const md = ta.value;
+        let at = 0;
+        if (where === 'cursor' && _caret !== null) {
+            const end = md.indexOf('\n\n', Math.min(_caret, md.length));
+            at = end < 0 ? md.length : end + 2;
+        }
+        const head = md.slice(0, at);
+        const text = (head && !head.endsWith('\n\n') ? (head.endsWith('\n') ? '\n' : '\n\n') : '') + block + '\n\n';
+        _insertMade[kind] = block;
+        ta.focus();
+        ta.setSelectionRange(at, at);
+        if (!document.execCommand('insertText', false, text)) ta.setRangeText(text, at, at, 'end');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        _setView(true);      // shown laid out, as it will print (clinical lead, 2026-12-22); Edit to change it
+        _scrollToInsert(inner);
+        _insertNote('Added. Check it in Preview; Edit to change it.');
     })
     .catch(() => _insertNote('MedUI could not be reached, so nothing was added.'))
-    .finally(() => { sel.disabled = false; });
+    .finally(() => { sel.disabled = false; _insertState(); });
+}
+
+function _scrollToInsert(block) {      // bring the added block into view once Preview has drawn it
+    const first = (block.split('\n')[0] || '').replace(/^#+\s*/, '').replace(/<\/?small>|\*\*/g, '').trim().slice(0, 30);
+    _renderDraft().then(() => setTimeout(() => {
+        const el = [...document.querySelectorAll('#aip-output-md h1, #aip-output-md h2, #aip-output-md h3, #aip-output-md p')]
+            .find(e => first && e.textContent.trim().startsWith(first));
+        if (el) el.scrollIntoView({ block: 'center' });
+    }, 50)).catch(() => {});
 }
 
 function removeInsert(kind) {
-    const blocks = _insertBlocks().filter(b => b.dataset.insert === kind);
-    if (blocks.some(b => b.innerHTML !== _insertMade[kind]) && !confirm('Remove this block and the edits you made in it?')) return;
-    blocks.forEach(b => b.remove());
+    const md = _draft(), block = _insertMade[kind];
+    const at = block ? md.indexOf(block) : -1;
+    if (at < 0) { _insertNote('It has been edited: take it out in Edit.'); _insertState(); return; }
+    const end = at + block.length;
+    const ta = _draftEl();
+    ta.focus();
+    ta.setSelectionRange(at, end + (md.slice(end).match(/^\n*/)[0].length));
+    if (!document.execCommand('insertText', false, '')) ta.setRangeText('', ta.selectionStart, ta.selectionEnd, 'end');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    delete _insertMade[kind];
+    if (isPrintView) _setView(true);
     _insertState();
     _insertNote('Removed.');
 }
 
 document.getElementById('aip-insert').addEventListener('change', e => addInsert(e.target.value));
-document.addEventListener('selectionchange', () => {
-    const at = window.getSelection().anchorNode;
-    const top = at && document.getElementById('aip-output-md')?.contains(at) ? _insertTop(at) : null;
-    if (top) { _insertAt = top.nodeType === Node.ELEMENT_NODE ? top : null; _insertState(); }
-});
-new MutationObserver(() => _insertState()).observe(document.getElementById('aip-output'), { childList: true, subtree: true });
 
 // twoColumns: landscape A4 in two columns. CSS can't ask the printer for two pages a sheet.
 function printOutput(twoColumns = false) {
+    if (!_draft().trim()) { alert('No output to print.'); return; }
+    const win = window.open('', '_blank');      // now, while the click counts: a window opened later is blocked
     const title   = document.getElementById('aip-out-title').value.trim() || 'AI Output';
     const dateVal = document.getElementById('aip-out-date').value || '';
-    const mdEl    = document.getElementById('aip-output-md');
 
     const outEl   = document.getElementById('aip-output');
     const FONT    = outEl ? getComputedStyle(outEl).fontFamily : 'monospace';
@@ -1642,23 +1689,12 @@ h1   { font-size:15pt; font-weight:700; margin:0 0 0.1em; }
 .doc-date { font-size:9pt; color:#555; margin-bottom:0.75em;
             border-bottom:1px solid #bbb; padding-bottom:0.3em; }`;
 
-    // In Print View, mdEl already holds rendered HTML (incl. real <table> markup) —
-    // reading it back via innerText would flatten tables to plain text and lose the
-    // `|` delimiters _mdToHtml needs, so use the rendered markup as-is in that case.
-    let bodyHtml;
-    if (isPrintView) {
-        bodyHtml = mdEl ? mdEl.innerHTML : '';
-    } else {
-        const currentText = mdEl
-            ? (mdEl.innerText || mdEl.textContent || '').trim()
-            : (document.getElementById('aip-output').innerText || '').trim();
-        bodyHtml = currentText ? _mdToHtml(currentText) : '';
-    }
-
-    const win = window.open('', '_blank');
+    _renderDraft().then(bodyHtml => {
     win.document.write(`<!DOCTYPE html><html><head><title>${_escHtml(title)}</title>
 <style>${SHARED_CSS}
 h3   { font-size:11pt; font-weight:700; margin:0.6em 0 0.15em; }
+h2   { font-size:12.5pt; font-weight:700; margin:0.7em 0 0.2em; }
+h1 ~ h1 { font-size:12.5pt; margin:0.7em 0 0.2em; }
 p    { margin:0.3em 0; }
 ul, ol { margin:0.3em 0; padding-left:1.4em; }
 li   { margin:0.1em 0; }
@@ -1668,9 +1704,9 @@ code { font-family:Consolas,monospace; font-size:9.5pt; }
 table { border-collapse:collapse; margin:0.5em 0; width:100%; font-size:9.5pt; }
 th, td { border:1px solid #ccc; padding:0.25em 0.5em; text-align:left; vertical-align:top; }
 th { background:#f2f2f2; font-weight:700; }
-[data-insert] h3 { break-after:avoid; }
-[data-insert] p { font-size:8pt; line-height:1.35; margin:0.15em 0; }
 small { font-size:8pt; }
+p:has(> small:only-child) { line-height:1.35; margin:0.15em 0; }
+h3:has(+ p > small:only-child) { break-after:avoid; }
 ${twoColumns ? `
 @page { size:A4 landscape; margin:10mm; }
 body { margin:0; font-size:9.5pt; line-height:1.4; column-count:2; column-gap:12mm; column-rule:1px solid #ccc; }
@@ -1686,25 +1722,28 @@ ${bodyHtml}
     win.focus();
     win.addEventListener('afterprint', () => win.close());
     win.print();
+    }).catch(e => { win.close(); alert(e.message || 'MedUI could not lay out the draft.'); });
 }
 
 function copyOutput() {
-    const text = _shownText(document.getElementById('aip-output'));
-    navigator.clipboard.writeText(text).then(() => {
-        // Same acknowledgement as the BP → export: a brief green tick.
+    // Plain text, as before: the laid-out draft read back as lines (headings, list items, table rows).
+    if (!_draft().trim()) return;
+    const made = _renderDraft().then(h => new Blob([_plainFrom(h)], { type: 'text/plain' }));
+    const done = () => {      // Same acknowledgement as the BP → export: a brief green tick.
         const tick = document.getElementById('aip-copy-tick');
         tick.style.display = '';
         setTimeout(() => { tick.style.display = 'none'; }, 2500);
-    }).catch(() => {});
+    };
+    (window.ClipboardItem ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': made })])
+                          : made.then(b => b.text()).then(t => navigator.clipboard.writeText(t)))
+        .then(done).catch(() => alert('Could not copy. Try again.'));
 }
 
 // ── Tidy Up (ADR-199): spacing and line breaks by fixed rules, no AI ──────────
 // Tidies the output text (below the heading) and leaves the words as they are.
 
 function tidyOutput() {
-    const outEl = document.getElementById('aip-output');
-    const target = document.getElementById('aip-output-md') || outEl;
-    const text = target ? target.innerText : '';
+    const text = _draft();
     if (!text.trim()) return;
     const btn = document.getElementById('aip-tidy-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Tidying…'; }
@@ -1714,13 +1753,7 @@ function tidyOutput() {
         body: JSON.stringify({ text }),
     })
     .then(r => r.json())
-    .then(d => {
-        if (typeof d.text === 'string') {
-            target.innerText = d.text;
-            if (target.id === 'aip-output-md') target.style.whiteSpace = 'pre-wrap';
-            _lastAiOutput = d.text;
-        }
-    })
+    .then(d => { if (typeof d.text === 'string') _replaceDraft(d.text); })
     .catch(() => { document.getElementById('aip-status').textContent = 'Tidy Up failed.'; })
     .finally(() => { if (btn) { btn.disabled = false; btn.textContent = 'Tidy Up'; } });
 }
@@ -1730,11 +1763,10 @@ function sendToBp(btn) {
     if (format === 'pit') exportPit(btn); else exportDocument(btn, format);
 }
 
-// The document with your edits, in an .oru message (ADR-225, ADR-226). Laid out on screen it goes as it is;
-// Text View shows Markdown, which the server lays out.
+// The document with your edits, in an .oru message (ADR-225, ADR-226). The draft is Markdown, which the
+// server lays out as Preview shows it (ADR-261).
 function exportDocument(btn, format) {
-    const mdEl = document.getElementById('aip-output-md') || document.getElementById('aip-output');
-    if (!mdEl || !mdEl.innerText.trim()) { alert('No output to export.'); return; }
+    if (!_draft().trim()) { alert('No output to export.'); return; }
     const title = document.getElementById('aip-out-title').value.trim();
     if (!title) { alert('Give the document a title first.'); return; }
     const label = btn.textContent;
@@ -1744,7 +1776,7 @@ function exportDocument(btn, format) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
         body: JSON.stringify({ format, title,
-                               ...(getComputedStyle(mdEl).whiteSpace === 'pre-wrap' ? { markdown: mdEl.innerText } : { html: mdEl.innerHTML }),
+                               markdown: _draft(),
                                date: document.getElementById('aip-out-date').value, run_id: _lastRunDbId }),
     })
     .then(r => r.json())
@@ -1759,18 +1791,17 @@ function exportDocument(btn, format) {
 }
 
 function exportPit(btn) {
-    const content = _shownText(document.getElementById('aip-output'));
-    if (!content) { alert('No output to export.'); return; }
+    if (!_draft().trim()) { alert('No output to export.'); return; }
 
     const title   = document.getElementById('aip-out-title').value.trim();
     const dateVal = document.getElementById('aip-out-date').value;
     const label   = [title, dateVal].filter(Boolean).join(' — ') || '[AI PANEL]';
 
-    fetch(PIT_URL, {
+    _renderDraft().then(h => fetch(PIT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-        body: JSON.stringify({ content, label, run_id: _lastRunDbId }),
-    })
+        body: JSON.stringify({ content: _plainFrom(h), label, run_id: _lastRunDbId }),
+    }))
     .then(r => r.json())
     .then(d => {
         if (d.ok) {
@@ -1785,16 +1816,17 @@ function exportPit(btn) {
 }
 
 function sendSms() {
-    const content = _shownOutput();
-    if (!content) { alert('No output to send.'); return; }
-    try {
-        sessionStorage.setItem('comms_prefill', JSON.stringify({ channel: 'sms', body: content }));
-    } catch (_) {}
-    window.open(`/clinical/comms/patient/${PATIENT_ID}`, '_blank');
+    if (!_draft().trim()) { alert('No output to send.'); return; }
+    const w = window.open('', '_blank');      // now, while the click counts; filled once the text is ready
+    _renderDraft().then(h => {
+        if (!w) { alert('Allow pop-ups for this site to open Comms.'); return; }
+        w.sessionStorage.setItem('comms_prefill', JSON.stringify({ channel: 'sms', body: _plainFrom(h) }));
+        w.location = `/clinical/comms/patient/${PATIENT_ID}`;
+    }).catch(e => { if (w) w.close(); alert(e.message || 'MedUI could not lay out the draft.'); });
 }
 
 function sendEmail() {
-    const content = _shownMarkdown(document.getElementById('aip-output-md') || document.getElementById('aip-output'));
+    const content = _draft().replace(/<\/?small>/gi, '').trim();      // an email has no small print
     if (!content) { alert('No output to send.'); return; }
     const subject = 'Email from {{ practice_name | default("The Practice") | e }}';
     try {
@@ -1816,11 +1848,7 @@ function clearAll() {
     document.getElementById('aip-out-meta-badge').textContent = '';
     _insertNote('');
     showDecisionChecks(null);
-    _lastAiOutput = '';
-    isPrintView = false;
-    const btn = document.getElementById('aip-view-toggle');
-    if (btn) { btn.classList.remove('active'); btn.textContent = 'Print View'; }
-    document.getElementById('aip-output').classList.remove('print-mode');
+    _showDraft('', false);
     if (selectedPipelineId) document.getElementById('aip-run-btn').disabled = false;
 }
 
@@ -1855,13 +1883,8 @@ function _showStoredSummary(d) {
     const hr = document.createElement('hr');
     hr.style.cssText = 'margin:0 0 0.55rem 0; border:none; border-top:1px solid var(--border-color);';
     outEl.appendChild(hr);
-    _lastAiOutput = s.text;
     _lastRunDbId = null;
-    const mdEl = document.createElement('div');
-    mdEl.id = 'aip-output-md';
-    mdEl.style.whiteSpace = 'pre-wrap';
-    mdEl.textContent = s.text;
-    outEl.appendChild(mdEl);
+    _showDraft(s.text, false);
     document.getElementById('aip-out-meta-badge').textContent = 'stored · local model';
     const titleEl = document.getElementById('aip-out-title');
     if (titleEl && label && !titleEl.value) titleEl.value = label;
@@ -1872,6 +1895,7 @@ function _showStoredSummary(d) {
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 (function init() {
+    _showDraft('', false);      // an empty draft to type in until a run fills it (ADR-261)
     // Set today's date on output date picker
     const dateEl = document.getElementById('aip-out-date');
     if (dateEl) {
@@ -1993,12 +2017,7 @@ function _showStoredSummary(d) {
                 }
 
                 // Document text — plain, pre-wrap (not AI markdown)
-                _lastAiOutput = d.text;
-                const mdEl = document.createElement('div');
-                mdEl.id = 'aip-output-md';
-                mdEl.style.whiteSpace = 'pre-wrap';
-                mdEl.textContent = d.text;
-                outEl.appendChild(mdEl);
+                _showDraft(d.text, false);
 
                 if (titleEl && label) titleEl.value = label;
                 switchToOutput();
@@ -2023,7 +2042,7 @@ function _showStoredSummary(d) {
         const _outBtn = Array.from(document.querySelectorAll('.aip-tab'))
             .find(b => b.textContent.trim().toLowerCase() === 'output');
         if (_outBtn) switchTab('output', _outBtn);
-        document.getElementById('aip-output')?.focus();
+        document.getElementById('aip-draft')?.focus();
         return;
     }
 

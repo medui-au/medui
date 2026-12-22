@@ -255,7 +255,7 @@ use either or both:
   was drafted by AI. The practice's clinical lead reads each row, checks it against the practice's own references, changes what
   they want and approves it. Only approved rows are offered or printed.
 
-On both, **Add to plan…** above the finished plan can add a small-print medical history from Best Practice, with no AI. Doctors can read the protocol and the guidelines from their targets pages, and each can keep their
+On both, **Insert…** above the finished plan can add a small-print medical history from Best Practice, with no AI. Doctors can read the protocol and the guidelines from their targets pages, and each can keep their
 own usual targets under **User Data → My Default Targets**.
 
 The grid care plan is a second way to write a plan, and doesn't need AI: **Patient Data → Care Plan (Grid)**,
