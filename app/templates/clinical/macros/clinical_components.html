@@ -113,6 +113,29 @@ HbA1c is unreliable in haemoglobinopathy, haemolysis, iron deficiency, advanced 
             {% set state.active_count = state.active_count + 1 %}
         {% endif %}
 
+        {# Cancer screening register alerts (ADR-263): red needs action, amber overdue, outlined for the rest. #}
+        {% for a in profile_dict.get('screening_badges') or [] %}
+            <span title="{{ a.tip }}" data-screening-register="{{ a.level }}"
+                  style="font-size:0.7rem; padding:0.15rem 0.4rem; border-radius:0.25rem; vertical-align:top; cursor:help;
+                         {% if a.level == 'other' %}font-weight:600; border:1px solid var(--text-muted); color:var(--text-primary); background:transparent;
+                         {%- else %}font-weight:bold; background:var({{ '--danger' if a.level == 'urgent' else '--warning' }}); color:{{ 'white' if a.level == 'urgent' else 'black' }}; outline:1px solid rgba(0,0,0,0.18);{% endif %}">
+                {{- a.label -}}
+            </span>
+            {% set state.active_count = state.active_count + 1 %}
+        {% endfor %}
+
+        {# Colonoscopy program (ADR-262): solid while a reminder is current, outlined once it has lapsed. #}
+        {% set scope = profile_dict.get('colonoscopy_badge') %}
+        {% if scope %}
+            <span title="{{ scope.tip }}" data-colonoscopy
+                  style="font-size:0.7rem; padding:0.15rem 0.4rem; border-radius:0.25rem; vertical-align:top; cursor:help;
+                         {% if scope.lapsed %}font-weight:600; border:1px solid var(--text-muted); color:var(--text-primary); background:transparent;
+                         {%- else %}font-weight:bold; background:var(--info); color:white; outline:1px solid rgba(0,0,0,0.18);{% endif %}">
+                {{- scope.label -}}
+            </span>
+            {% set state.active_count = state.active_count + 1 %}
+        {% endif %}
+
         {% if profile_dict.get('BMI') %}
             {% set bmi_val = profile_dict.get('BMI') | float %}
             {% if bmi_val > 30 %}

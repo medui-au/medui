@@ -94,6 +94,8 @@
         </div>
         <div class="dp-group"><h4>Screening and checks: practice protocol</h4>{% endif %}
         <div class="dp-muted">{{ p.hint }}</div>
+        {% if p.screening_note %}<div class="dp-flag" data-screening-note>{{ p.screening_note }}</div>{% endif %}
+        {% if p.register_note %}<div class="{{ 'dp-flag' if p.register_note.flag else 'dp-muted' }}" data-register-note>{{ p.register_note.text }}</div>{% endif %}
         {% for key, name in by_group.items() if p.grouped_by %}{% set group = p['items'] | selectattr('group', 'equalto', key) | list %}{% if group %}
         <div class="dp-group" data-group="{{ key }}"><h4>{{ name }}</h4>
           {% for i in group %}

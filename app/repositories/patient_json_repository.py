@@ -38,6 +38,10 @@ class PatientJsonRepository:
         rows = self._session.execute(load_query(q), [patient_id, patient_id, patient_id, patient_id])
         return rows[0] if rows else {}
 
+    def get_rows(self, query: str, patient_id: int) -> list:
+        """One query that takes the patient alone."""
+        return self._session.execute(load_query(query), [patient_id])
+
     # ── History ───────────────────────────────────────────────────────────────
 
     def get_atomic_history(self, patient_id: int) -> list:

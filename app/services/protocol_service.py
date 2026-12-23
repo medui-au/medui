@@ -33,7 +33,22 @@ MEASURED_FLAGS = {
     'isAge70plus': 'aged 70 or over',
     'isNonDrinker': 'recorded as a non-drinker',    # alcohol status Nil with no drinks entered; not "nothing recorded"
     'isATSI': 'recorded as Aboriginal and/or Torres Strait Islander',    # nothing recorded leaves it off (ADR-252)
+    'isColonoscopyProgram': 'on a colonoscopy program',    # an open reminder, due ahead or in the last year (ADR-262)
+    'isColonoscopyReview': 'colonoscopy reminder to review',    # lapsed, or own cancer or polyps with no reminder (ADR-262)
+    # The cancer screening register, as Best Practice last checked (ADR-263). Not checked leaves them off.
+    'isNCSRBowelFollowUp': 'bowel screening follow up needed (register)',
+    'isNCSRBowelOverdue': 'overdue for bowel screening (register)',
+    'isNCSRCervicalFollowUp': 'cervical screening follow up needed (register)',
+    'isNCSRCervicalOverdue': 'overdue for cervical screening (register)',
 }
+
+# A prevention line kept from patients with colon cancer or polyps coded (the home bowel test) is also kept from
+# those on a colonoscopy program or with a reminder to review (ADR-262), or whose bowel screening needs follow up,
+# such as a positive FOBT (ADR-263), in every protocol, already approved or not.
+COLON_FLAG = 'isColonCaPolyps'
+COLONOSCOPY_FLAGS = frozenset({'isColonoscopyProgram', 'isColonoscopyReview'})
+REGISTER_FLAGS = frozenset(f for f in MEASURED_FLAGS if f.startswith('isNCSR'))
+NO_HOME_TEST_FLAGS = COLONOSCOPY_FLAGS | {'isNCSRBowelFollowUp'}
 
 # A target label may hold a result token in braces, e.g. "{weight_bmi25} kg or less" (ADR-236):
 # MedUI fills in the patient's value when the GP confirms it, and stores the filled-in text.
@@ -538,6 +553,8 @@ def prevention_rule_text(rule) -> str:
         parts.append('with ' + ' or '.join(FLAG_LABELS.get(f, f) for f in r['flags_any']) + ' coded')
     if r.get('flags_none'):
         parts.append('without ' + ' or '.join(FLAG_LABELS.get(f, f) for f in r['flags_none']) + ' coded')
+        if COLON_FLAG in r['flags_none']:
+            parts.append('not on a colonoscopy program or with one to review, no bowel screening follow up needed')
     if r.get('needs'):
         parts.append({'smoking_history': 'with a recorded smoking history'}.get(r['needs'], f"needing {r['needs']}"))
     return ', '.join(parts) or 'everyone'

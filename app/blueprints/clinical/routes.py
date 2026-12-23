@@ -324,6 +324,10 @@ def api_actions(patient_id: int):
     except Exception as e:
         current_app.logger.error('actions error for %d: %s', patient_id, e)
         rows = []
+    # A screening result that needs action comes first (ADR-263); nothing where BP has no register tables.
+    from app.services import screening_register
+    rows = screening_register.action_rows(screening_register.for_patient(
+        lambda q: ClinicalService.get_patient_query(patient_id, q))) + list(rows)
     return render_template('clinical/_panels/clinical_table.html', rows=rows,
                            columns=[('Due', 'DUEDATE'), ('Action', 'ACTIONTEXT')],
                            strikethrough_key='PERFCODE',

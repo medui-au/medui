@@ -2,7 +2,7 @@
 title: Patient record
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-12-22
+reviewed: 2026-12-23
 related: [results-outside-range, setup]
 ---
 
@@ -120,6 +120,25 @@ blank and never uses them to decide anything:
 - **practice_item**: the wording most often recorded for the code in this practice's past
   history. Wording used by fewer than 3 entries is never used, so one patient's own text can't
   become a name. Codes nobody at the practice has used stay blank.
+
+**Colonoscopy program.** A badge shows a patient with an open colonoscopy reminder in Best Practice: *Colonoscopy due
+Mar 2027*, or *Colonoscopy was due Jun 2026* for up to a year after the due date. After a year the badge is outlined and
+reads *Colonoscopy reminder lapsed*, and MedUI no longer counts the patient as on a program. Point to the badge for the reason in the
+record: past bowel cancer, past colonic polyps, an inherited bowel cancer syndrome, inflammatory bowel disease, or bowel cancer in a
+parent, sibling or child. Past history counts here whether active or inactive, by code (*colon_ca_polyps*, *colon_cancer*,
+*colon_genetic* and *ibd* in condition_codes) or by wording. Other relatives, and an entry such as "family history colon cancer" that
+doesn't say who, aren't counted. No badge doesn't mean the patient isn't on a program: a specialist may send the
+recalls. The AI is told the same, with month and year only, in the Demographics block.
+
+**Cancer screening register.** Where Best Practice has checked the patient against the National Cancer Screening Register, its alerts
+show as badges: red for a positive FOBT or *follow up required*, amber where the register says *overdue*, with the date of the check (*NCSR 23 Dec 2026*).
+A red one also puts a red triangle beside the mobile number at the top of the patient's card, on every page that has the card (point to it for the
+detail), and is listed first in **Actions**, there and in the AI's Actions block. It has no due date, and it goes when Best Practice next checks the register and the alert is gone: marking an action done in Best Practice doesn't clear it. For
+a cervical test the register says only *Follow up action required*, not the result. MedUI
+shows what Best Practice last stored, which may have changed since. A bowel alert the register calls *overdue* is only outlined for a patient on a
+colonoscopy program, as the register may not know about it. No badge doesn't mean the patient is up to date: they may not have
+been checked. The AI is told the alerts, or that the patient wasn't checked, with the month and year of the check. The whole
+practice's alerts are in [Cancer screening alerts](help:screening-register.overview).
 
 Recorded CKD shows the stage only if one was recorded, the year it was recorded, and the
 latest eGFR: *CKD stage 3B (recorded 2021) · eGFR 24, Mar 2026*. A recorded stage can fall

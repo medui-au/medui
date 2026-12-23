@@ -23,7 +23,7 @@ from types import SimpleNamespace
 from app.extensions import db
 from app.models.decisions import DecisionPage, DecisionRecord
 from app.models.protocol import MeasureScope, TargetBasis
-from app.services import doctor_target_service
+from app.services import colonoscopy, doctor_target_service, screening_register
 from app.services import patient_target_service as targets
 from app.services import plan_phrases
 from app.services import protocol_service as protocols
@@ -203,6 +203,7 @@ def _prevention(ctx) -> list[dict]:
     """The NIP vaccines the patient is eligible for with no dose recorded in the schedule's interval (ADR-231),
     then the practice protocol's prevention lines whose published rule matches recorded facts. Shown to
     the doctor with their source and never ticked: only the ones ticked go in the plan."""
+    from app.services.careplan_service import _bp_section
     from app.services.gpccmp_draft_service import _age, _sex, prevention_lines
     facts = ctx.facts()
     lines = prevention_lines(ctx.version, _age(facts.get('age')), _sex(facts.get('sex')), ctx.flags, facts.get('smoking'))
@@ -210,7 +211,12 @@ def _prevention(ctx) -> list[dict]:
     ctx.vaccines = vaccine_plan_lines.for_patient(ctx.patient_id)
     if _age(facts.get('age')) is None and not ctx.vaccines['items']:
         ctx.vaccines['failed'] = True      # no age read: "none to offer" would be a guess
-    return ctx.vaccines['items'] + [{'key': p['key'], 'label': f"{p['label']}: {p['wording']}", 'ticked': False,
+    scope = colonoscopy.for_patient(lambda q: _bp_section(ctx.patient_id, q))      # ADR-262
+    ctx.screening_note = colonoscopy.doctor_note(scope)
+    ctx.register_note = screening_register.doctor_note(        # ADR-263
+        screening_register.for_patient(lambda q: _bp_section(ctx.patient_id, q)), scope)
+    own = colonoscopy.plan_line(scope)
+    return ctx.vaccines['items'] + ([own] if own else []) + [{'key': p['key'], 'label': f"{p['label']}: {p['wording']}", 'ticked': False,
              'note': source.get(p['key']) or ''} for p in lines]
 
 
@@ -381,7 +387,7 @@ def _context(rec, user, flags):
             cache['f'] = _facts(rec.patient_id)
         return cache['f']
     return SimpleNamespace(patient_id=rec.patient_id, user=user, flags=flags, version=protocols.live_version(),
-                           prev=prev, last=last, last_offered=set(done.get('offered') or []), facts=facts, vaccines=None,
+                           prev=prev, last=last, last_offered=set(done.get('offered') or []), facts=facts, vaccines=None, screening_note='', register_note=None,
                            chosen=[], phrases=[], history_failed=False, unnamed=[], no_names=False)
 
 
@@ -410,7 +416,8 @@ def build(rec: DecisionRecord, user, flags: dict) -> dict:
                 ctx.chosen = [i for i in items if i['ticked']]
                 part['failed'], part['unnamed'], part['no_names'] = ctx.history_failed, ctx.unnamed, ctx.no_names
             if p.get('source') == 'protocol_prevention':
-                part['vaccines'] = ctx.vaccines
+                part['vaccines'], part['screening_note'] = ctx.vaccines, ctx.screening_note
+                part['register_note'] = ctx.register_note
             part['own_items'] = [o['label'] for o in own][:MAX_OWN]
         elif p['type'] == 'text':
             part['value'] = ans or ''

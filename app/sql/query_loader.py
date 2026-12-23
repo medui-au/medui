@@ -34,6 +34,9 @@ QUERY_REGISTRY: dict[str, str] = {
     'patient_last_items':           'patient_last_items.sql',
     'patient_pathology_trends':     'patient_pathology_trends.sql',
     'patient_history_codes':        'patient_history_codes.sql',
+    'patient_colonoscopy_reminders': 'patient_colonoscopy_reminders.sql',
+    'patient_colonoscopy_history':  'patient_colonoscopy_history.sql',
+    'patient_screening_register':   'patient_screening_register.sql',
     'condition_term_names':         'condition_term_names.sql',
     'care_plan_code_counts':        'care_plan_code_counts.sql',
     'care_plan_medicine_counts':    'care_plan_medicine_counts.sql',
@@ -148,6 +151,8 @@ QUERY_REGISTRY: dict[str, str] = {
     'auth_get_provider_numbers':    'auth_get_provider_numbers.sql',
     # Practice (administrative / practice-centric queries)
     'practice_reminders_due':       'practice_reminders_due.sql',
+    'practice_screening_register':  'practice_screening_register.sql',
+    'practice_screening_register_checked': 'practice_screening_register_checked.sql',
     # Full Patient File Search (ADR-212)
     'file_search_visits':           'file_search_visits.sql',
     'file_search_reports':          'file_search_reports.sql',

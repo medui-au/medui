@@ -225,6 +225,18 @@ class PatientRepository:
         except Exception:
             pass
 
+        # On a colonoscopy program, and why (ADR-262). It answers 'unknown' itself if BP can't be read.
+        from app.services import colonoscopy
+        profile['colonoscopy'] = colonoscopy.for_patient(
+            lambda q: self._session.execute(load_query(q), [patient_id]))
+        profile['colonoscopy_badge'] = colonoscopy.badge(profile['colonoscopy'])
+
+        # The cancer screening register's alerts, as BP last stored them (ADR-263); nothing where BP has no such tables.
+        from app.services import screening_register
+        profile['screening_register'] = screening_register.for_patient(
+            lambda q: self._session.execute(load_query(q), [patient_id]))
+        profile['screening_badges'] = screening_register.badges(profile['screening_register'], profile['colonoscopy'])
+
         # Recorded / criterion met / neither, per condition with a results criterion (ADR-108).
         try:
             from app.services import condition_codes as _cc

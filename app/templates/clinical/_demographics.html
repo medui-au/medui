@@ -27,10 +27,21 @@
 
 {# ── Mobile (accent underline) ─────────────────────────────────────────────── #}
 {% set _mobile = patient.get('PHONE_MOBILE','') %}
-{% if _mobile and _mobile != '(M) ' %}
-<div style="color:var(--accent-primary); font-weight:600; margin-bottom:0.3rem;
-            padding-bottom:0.2rem; border-bottom:2px solid var(--accent-primary);">
-    📱 {{ _mobile }}
+{# A screening result that needs action (ADR-263): a red triangle, the detail on mouseover or focus. #}
+{% set _alert = screening_card_alert(patient.patient_id) if screening_card_alert is defined else '' %}
+{% if (_mobile and _mobile != '(M) ') or _alert %}
+<div style="color:var(--accent-primary); font-weight:600; margin-bottom:0.3rem; display:flex; justify-content:space-between;
+            align-items:center; gap:0.4rem; padding-bottom:0.2rem; border-bottom:2px solid var(--accent-primary);">
+    <span>{% if _mobile and _mobile != '(M) ' %}📱 {{ _mobile }}{% endif %}</span>
+    {% if _alert %}
+    <span role="img" tabindex="0" data-screening-alert title="{{ _alert }}" aria-label="{{ _alert }}"
+          style="cursor:help; line-height:0; color:var(--danger); flex:none;">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M12 2.5 23 21.5H1Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+            <path d="M12 9v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"></path>
+            <circle cx="12" cy="18.3" r="1.4" fill="#fff"></circle></svg>
+    </span>
+    {% endif %}
 </div>
 {% else %}
 <div style="border-bottom:2px solid var(--accent-primary); margin-bottom:0.3rem;"></div>

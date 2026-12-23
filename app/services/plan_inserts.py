@@ -98,6 +98,9 @@ def alert_items(profile: dict) -> tuple[list[str], list[str]]:
         recorded.append('Chronic kidney disease' + (f" stage {_esc(stage.split('STAGE')[-1])}" if 'STAGE' in stage else '')
                         + (f", latest eGFR {seen(egfr, 'value')}" if egfr else ''))
     recorded += [label for key, label in _ALERTS if profile.get(key) == 1]
+    scope = profile.get('colonoscopy_badge')
+    if scope and not scope['lapsed']:
+        recorded.append(scope['label'])
     egfr, a1c = profile.get('egfr_badge') or {}, profile.get('hba1c_badge') or {}
     if egfr.get('state') == 'met':
         results.append(f"eGFR {seen(egfr['latest'], 'value')}, kidney disease not recorded")
@@ -157,6 +160,8 @@ def medical_history(patient_id: int) -> str:
     profile = ClinicalService.get_disease_profile(patient_id, show_hba1c_rule=True, show_egfr_rule=True)
     if 'BMI' not in profile or not (profile.get('isCKDRecorded') or 'egfr_badge' in profile):
         raise RuntimeError('disease profile incomplete')      # it hides a failed query, which would read as "no alert"
+    if (profile.get('colonoscopy') or {}).get('status') == 'unknown':
+        raise RuntimeError('colonoscopy reminders unavailable')
     recorded, results = alert_items(profile)
     vitals = vitals_items(ClinicalService.get_patient_demographics(patient_id))
     none = ['none recorded']

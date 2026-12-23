@@ -314,6 +314,9 @@ def _register_context_processors(app: Flask) -> None:
     from app.services.doctor_profile_service import is_doctor
     app.jinja_env.tests['doctor'] = is_doctor
 
+    from app.services.screening_register import card_alert
+    app.jinja_env.globals['screening_card_alert'] = card_alert     # the patient card's red triangle (ADR-263)
+
     @app.context_processor
     def inject_globals():
         from .models import SystemSetting

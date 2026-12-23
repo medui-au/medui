@@ -12,6 +12,7 @@ from flask import current_app
 from app.extensions import db
 from app.models.protocol import (MeasureScope, PatientTarget, ProtocolMeasure, ProtocolOption,
                                  TargetBasis)
+from app.services import colonoscopy, screening_register
 from app.services import protocol_service as protocols
 
 # Disease Profile flag → how a GP reads it in "why preselected".
@@ -124,6 +125,8 @@ def coded_flags(patient_id: int) -> dict:
         current_app.logger.error('patient targets: disease profile error: %s', type(e).__name__)
         profile = {}
     flags = {k: v for k, v in profile.items() if k in FLAG_LABELS and k not in protocols.MEASURED_FLAGS}
+    flags.update(colonoscopy.flags(profile.get('colonoscopy')))
+    flags.update(screening_register.flags(profile.get('screening_register')))
     flags.update(measured_flags(patient_id))
     return flags
 
@@ -249,7 +252,8 @@ def ai_block(patient_id: int) -> dict:
         'Note': AI_NOTE,
         'Practice protocol': f'version {version.version}' if version else 'none in force',
         'Coded conditions': coded_labels(flags),
-        'Measured': measured_labels({k: v for k, v in flags.items() if k != 'isATSI'}),    # the AI isn't told (ADR-252)
+        'Measured': measured_labels({k: v for k, v in flags.items()    # the AI isn't told (ADR-252); demographics has it (ADR-262, 263)
+                                     if k != 'isATSI' and k not in protocols.COLONOSCOPY_FLAGS | protocols.REGISTER_FLAGS}),
         'Targets': rows,
     }
 

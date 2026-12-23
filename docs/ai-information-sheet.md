@@ -4,7 +4,7 @@
 anyone reviewing them. **You'll know:** every AI function MedUI ships, what each is for, what it
 reads, where it can run, its limits, and where it sits against MedUI's intended purpose.
 
-**Version:** MedUI 0.78 (pre-release, December 2026). This sheet changes with any release that adds,
+**Version:** MedUI 0.79 (pre-release, December 2026). This sheet changes with any release that adds,
 removes or rewords a shipped AI function; see the [changelog](../CHANGELOG.md).
 **Support:** [getting help](support.md), or an issue at
 [github.com/medui-au/medui/issues](https://github.com/medui-au/medui/issues), without patient details.
@@ -189,6 +189,8 @@ These work the same with AI switched off, and each shows its rule, inputs and so
   eligibility;
 - the protocol preselection of a patient's target, and the care plan's targets, prevention and
   review lines;
+- the colonoscopy program badge, and the National Cancer Screening Register alerts, which are the
+  register's own, as Best Practice last stored them;
 - rule-based redaction;
 - text recognition of scanned documents (OCR).
 

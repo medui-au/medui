@@ -271,6 +271,30 @@ def criterion_review():
                            is_admin=is_admin, **data)
 
 
+# ── Cancer screening register alerts (ADR-263) ────────────────────────────────
+
+@bp.get('/screening-alerts')
+@login_required
+def screening_alerts():
+    """The practice's National Cancer Screening Register alerts, as Best Practice last stored them.
+    Practice-wide, so none waits for one doctor; nurses and doctors."""
+    import pyodbc
+    from flask import abort
+    from app.services import screening_register
+    if not (current_user.is_admin or current_user.has_level(3)):
+        abort(403)
+    error, data = None, dict(screening_register.EMPTY, state='ok')
+    if not current_app.config.get('BPSDB_URI'):
+        error = 'no Best Practice connection is set up (Application Setup → Database).'
+    else:
+        try:
+            data = screening_register.load()
+        except pyodbc.Error as exc:               # BPSDB unreachable: show, don't 500
+            current_app.logger.error('screening alerts: %s', exc)
+            error = 'the database did not answer. Try again shortly.'
+    return render_template('doctor/screening_register.html', error=error, **data)
+
+
 @bp.get('/quality')
 @login_required
 def quality():

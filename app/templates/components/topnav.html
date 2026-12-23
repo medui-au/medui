@@ -114,6 +114,9 @@
                 {% if current_user.has_level(5) and criterion_review_enabled() %}
                 <li><a class="dropdown-item" href="{{ url_for('doctor.criterion_review') }}">Criterion Review</a></li>
                 {% endif %}
+                {% if current_user.is_admin or current_user.has_level(3) %}
+                <li><a class="dropdown-item" href="{{ url_for('doctor.screening_alerts') }}">Cancer Screening Alerts</a></li>
+                {% endif %}
                 {% if config.AI_ENABLED and current_user.can_use_ai %}
                 <li><a class="dropdown-item" href="{{ url_for('chatbot.generic_index') }}">💬 Chatbot</a></li>
                 {% endif %}

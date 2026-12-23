@@ -39,7 +39,11 @@ DEFAULTS: dict[str, tuple[tuple[int, ...], str]] = {
     'af':                   ((1079, 1080, 1081, 5319, 9520), ''),
     'cva':                  ((677, 678, 4253, 682), ''),
     'vasculopathy':         ((677, 678, 682, 1534, 3578, 3579, 3481, 3083, 4253), ''),
-    'colon_ca_polyps':      ((2429, 2805, 2812, 453, 1036, 480), ''),
+    'colon_ca_polyps':      ((2429, 2805, 2812, 453, 1036, 480, 7579), 'Every colon code: cancer, polyps and syndromes'),
+    # ADR-262: which of the colon codes are cancer or a syndrome; the rest of colon_ca_polyps are polyps.
+    'colon_cancer':         ((453, 480), 'Why a patient has colonoscopies, ADR-262'),
+    'colon_genetic':        ((1036, 6542), 'Familial polyposis, Lynch syndrome: why a patient has colonoscopies, ADR-262'),
+    'ibd':                  ((664, 4338, 1519), "Crohn's disease, ulcerative colitis: why a patient has colonoscopies, ADR-262"),
     'fh_colon_ca':          ((1074,), ''),
     'hypercholesterolaemia': ((1438, 1446, 1445), ''),
     # ADR-171: for the practice protocols' default target options and their badges.
@@ -83,7 +87,11 @@ FLAGS = {
 # Conditions added after the table was first made (ADR-171): put into an existing table once,
 # so a practice's own edits to the other conditions are kept. A condition an administrator
 # later empties is not put back.
-ADDED_LATER = ('familial_hypercholesterolaemia', 'revascularisation')
+ADDED_LATER = ('familial_hypercholesterolaemia', 'revascularisation', 'colon_cancer', 'colon_genetic', 'ibd')
+# Codes added to a condition after the table was made: put into an existing table once, unless the practice has emptied
+# that condition. A row an administrator later deletes is not put back.
+ADDED_CODES = (('colon_ca_polyps', 7579),)       # Colonic polyp, removal (ADR-262)
+_CODES_KEY = 'condition_codes.added_codes'
 _ADDED_KEY = 'condition_codes.added_conditions'
 # Codes the first lists had under the wrong condition (ADR-239), by Best Practice's own name for them:
 # (condition it was under, code, condition it belongs to or None). Taken out of an existing table once;
@@ -124,6 +132,26 @@ def ensure_added_conditions() -> list[str]:
             added.append(condition)
     SystemSetting.set(_ADDED_KEY, sorted(done | set(todo)),
                       description='Conditions added to condition_codes after it was made (ADR-171)')
+    return added
+
+
+def ensure_added_codes() -> list[str]:
+    """Insert ADDED_CODES into an existing table, once ever. Returns those added now, as "condition code"."""
+    from app.models.system_setting import SystemSetting
+    from app.services import mapping_service
+    done = set(SystemSetting.get(_CODES_KEY, []) or [])
+    todo = [(c, code) for c, code in ADDED_CODES if f'{c} {code}' not in done]
+    if not todo:
+        return []
+    rows, _total = mapping_service.get_rows(TABLE, page=1, per_page=10000)
+    held = {(str(r.get('condition') or '').strip().lower(), _int(r.get('item_code'))) for r in rows}
+    added = []
+    for condition, code in todo:
+        if condition in {c for c, _code in held} and (condition, code) not in held:
+            mapping_service.row_insert(TABLE, {'condition': condition, 'item_code': code})
+            added.append(f'{condition} {code}')
+    SystemSetting.set(_CODES_KEY, sorted(done | {f'{c} {code}' for c, code in todo}),
+                      description='Codes added to a condition in condition_codes after it was made (ADR-262)')
     return added
 
 
@@ -178,6 +206,7 @@ def ensure_table() -> bool:
     if mapping_service.get_table(TABLE):
         ensure_added_conditions()
         ensure_corrections()
+        ensure_added_codes()
         _ensure_columns()
         return False
     mapping_service.create_table(TABLE, 'Condition codes (Disease Profile)', DESCRIPTION)
@@ -191,6 +220,8 @@ def ensure_table() -> bool:
                       description='Conditions added to condition_codes after it was made (ADR-171)')
     SystemSetting.set(_CORRECTED_KEY, sorted(f'{w} {c}' for w, c, _r in CORRECTIONS),
                       description='Codes taken out of the wrong condition in condition_codes (ADR-239)')
+    SystemSetting.set(_CODES_KEY, sorted(f'{c} {code}' for c, code in ADDED_CODES),
+                      description='Codes added to a condition in condition_codes after it was made (ADR-262)')
     return True
 
 

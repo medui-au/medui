@@ -3,7 +3,7 @@ title: Decisions pages
 area: Patients
 roles: [doctor]
 requires_ai: true
-reviewed: 2026-12-22
+reviewed: 2026-12-23
 related: [patient-targets, ai-assistant, practice-protocols]
 ---
 
@@ -33,6 +33,13 @@ For **GPCCMP v1**, choose the workflow in the AI Assistant and press **Run**. Th
     schedule's interval, by the same rules as [the patient page](help:patient-record.nip). The line under each gives the reason.
     *May be government-funded* means the condition may or may not qualify: you decide. Check the Australian Immunisation Register, allergies and medicines yourself.
     **Select all** ticks every vaccine listed, and **Clear all** unticks them; it doesn't touch the screening list. Check each one still suits the patient before you affirm.
+  - **Bowel screening**: a patient with an open colonoscopy reminder, due ahead or in the last year, is offered a line with the month it
+    is due, instead of the home bowel test. Where the reminder's date passed more than a year ago, or the record has bowel cancer, colonic
+    polyps or an inherited syndrome with no open reminder, neither is offered. A note says why, and you decide with the patient. The note
+    isn't printed.
+  - **Cancer screening register**: a line says what Best Practice last heard from the register, with the date, or that it hasn't checked the
+    patient. After a positive FOBT the home bowel test isn't offered: you decide with the patient. This isn't printed either. The line is
+    left out where Best Practice has no register information.
   - **Screening and checks** come from the practice protocol.
 
 Read the sentence at the bottom, choose whom you discussed the targets with, tick it, and press

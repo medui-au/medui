@@ -91,6 +91,8 @@ def prevention_lines(version, age, sex, flags: dict, smoking=None, palliative: b
             continue
         if r.get('flags_none') and (on & set(r['flags_none'])):
             continue
+        if protocols.COLON_FLAG in (r.get('flags_none') or ()) and (on & protocols.NO_HOME_TEST_FLAGS):
+            continue
         need = r.get('needs')
         if need == 'smoking_history' and not has_smoking_history(smoking):
             continue

@@ -19,7 +19,7 @@ def test_rules_in_words():
     assert svc.prevention_rule_text({'age_min': 50, 'age_max': 70, 'needs': 'smoking_history'}) == \
         'aged 50–70, with a recorded smoking history'
     assert svc.prevention_rule_text({'age_min': 45, 'flags_none': ['isColonCaPolyps']}) == \
-        'aged 45+, without colon cancer or polyps coded'
+        'aged 45+, without colon cancer or polyps coded, not on a colonoscopy program or with one to review, no bowel screening follow up needed'
 
 
 def test_the_policy_template_has_the_practice_protocol_paragraph():

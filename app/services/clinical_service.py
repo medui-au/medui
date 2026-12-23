@@ -44,6 +44,11 @@ class ClinicalService:
             return PatientRepository(sess).get_last_items(patient_id)
 
     @staticmethod
+    def get_patient_query(patient_id: int, query: str) -> list[dict]:
+        with ClinicalService._session() as sess:
+            return PatientRepository(sess).get_section(query, patient_id)
+
+    @staticmethod
     def get_actions(patient_id: int) -> list[dict]:
         with ClinicalService._session() as sess:
             return PatientRepository(sess).get_actions(patient_id)

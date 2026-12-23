@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Cancer screening alerts — {{ app_name }}{% endblock %}
+
+{% block head %}
+<style>
+.sr-wrap   { max-width:1150px; margin:0 auto; padding:1rem 1.25rem; }
+.sr-wrap h1 { font-size:1.1rem; margin:0 0 0.25rem 0; }
+.sr-intro  { font-size:var(--text-sm); color:var(--text-muted); margin:0 0 0.75rem 0; max-width:860px; }
+.sr-counts { display:flex; flex-wrap:wrap; gap:0.5rem; margin:0 0 1rem 0; font-size:var(--text-sm); }
+.sr-chip   { border:1px solid var(--border-color); border-radius:999px; padding:0.15rem 0.6rem; }
+.sr-table  { width:100%; border-collapse:collapse; font-size:var(--text-sm); }
+.sr-table th, .sr-table td { text-align:left; vertical-align:top; padding:0.4rem 0.5rem;
+                             border-bottom:1px solid var(--border-color); }
+.sr-table th { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted); }
+.sr-note   { font-size:0.75rem; color:var(--text-muted); }
+.sr-err    { color:var(--danger, #b91c1c); }
+.sr-link   { color:var(--accent-primary); text-decoration:none; }
+.sr-link:hover { text-decoration:underline; }
+.sr-h2     { font-size:1rem; margin:1.5rem 0 0.25rem 0; }
+.sr-wrap summary { cursor:pointer; }
+.sr-wrap summary h2 { display:inline; }
+</style>
+{% endblock %}
+
+{% macro table(rows) %}
+  <table class="sr-table">
+    <thead><tr><th>Patient</th><th>Age</th><th>Alert</th><th>Checked</th><th>Colonoscopy reminder</th><th>Last visit</th><th>Next appointment</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a class="sr-link" href="{{ url_for('clinical.patient', patient_id=r.patient_id) }}" target="_blank" rel="noopener">{{ r.patient }}</a></td>
+        <td>{{ r.age if r.age is not none else '' }}</td>
+        <td>{{ r.words }}</td>
+        <td>{{ r.last_sync | clinical_date if r.last_sync else 'not recorded' }}</td>
+        <td>{% if (r.category or '') | lower == 'bowel' %}{{ 'due ' ~ (r.colonoscopy_due | clinical_date) if r.colonoscopy_due else 'none open' }}{% endif %}</td>
+        <td>{% if r.last_visit %}{{ r.last_visit | clinical_date }}<div class="sr-note">{{ r.last_doctor or '' }}</div>{% endif %}</td>
+        <td>{{ r.next_appointment | clinical_date if r.next_appointment else 'none' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endmacro %}
+
+{% block content %}
+<div class="sr-wrap">
+  <h1>Cancer screening alerts{{ help('screening-register.overview') }}</h1>
+  <p class="sr-intro">
+    National Cancer Screening Register alerts for the practice's active patients, as Best Practice last stored them.
+    MedUI doesn't contact the register. Each alert is as old as its <em>Checked</em> date, and may have been dealt with since.
+  </p>
+  {% if error %}
+  <p class="sr-err" data-register-error>Best Practice couldn't be read: {{ error }}</p>
+  {% elif state == 'absent' %}
+  <p data-register-absent>This Best Practice database holds no National Cancer Screening Register information for MedUI to show. The practice may not
+    be using the register through Best Practice, its version may be older, or MedUI's login may not have access to it. Nothing else in MedUI is affected.</p>
+  {% else %}
+  <div class="sr-counts">
+    <span class="sr-chip">Action needed: {{ urgent | length }}</span>
+    <span class="sr-chip">Overdue: {{ overdue | length }}</span>
+    <span class="sr-chip">{{ checked }} patients checked{% if latest %}, latest {{ latest | clinical_date }}{% endif %}</span>
+    {% if errors %}<span class="sr-chip">Checks that failed: {{ errors }} (see the NCSR Hub in Best Practice)</span>{% endif %}
+  </div>
+  <p class="sr-intro" data-never-checked><strong>A patient who isn't listed may not be up to date.</strong> {{ never_checked }} patients aged 45 to 74 seen in the last
+    12 months have never been checked by Best Practice.</p>
+
+  <h2 class="sr-h2">Action needed</h2>
+  {% if urgent %}{{ table(urgent) }}{% else %}<p class="sr-note">None among the patients checked.</p>{% endif %}
+
+  <details style="margin-top:1.5rem;"><summary><h2 class="sr-h2">Overdue for screening ({{ overdue | length }})</h2></summary>
+  {% if overdue %}{{ table(overdue) }}{% else %}<p class="sr-note">None among the patients checked.</p>{% endif %}
+  </details>
+  {% endif %}
+</div>
+{% endblock %}

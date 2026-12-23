@@ -425,7 +425,7 @@ class PatientJsonService:
                                   self._get_repo().get_atomic_scans(patient_id), 'scans'
                               ),
             'referrals':      lambda: self._get_repo().get_atomic_referrals(patient_id, _use_deid),
-            'actions':        lambda: self._get_repo().get_atomic_actions(patient_id),
+            'actions':        lambda: self._get_actions(patient_id),
             'recalls':        lambda: self._get_repo().get_atomic_recalls(patient_id, _use_deid),
             'nok':            lambda: self._get_repo().get_atomic_nok(patient_id),
         }
@@ -554,7 +554,24 @@ class PatientJsonService:
         if data.get('DOB'):
             data['AGE'] = _format_clinical_age(str(data['DOB']))
 
+        # Programs that bear on care plans (ADR-262): month and year only, no names.
+        from app.services import colonoscopy
+        data['programs'] = {'colonoscopy': colonoscopy.for_ai(
+            colonoscopy.for_patient(lambda q: self._get_repo().get_rows(q, patient_id)))}
+        from app.services import screening_register              # ADR-263: left out where BP has no such tables
+        register = screening_register.for_ai(
+            screening_register.for_patient(lambda q: self._get_repo().get_rows(q, patient_id)))
+        if register:
+            data['programs']['cancer_screening_register'] = register
+
         return data
+
+    def _get_actions(self, patient_id: int) -> list:
+        """A screening result that needs action first (ADR-263), then Best Practice's own actions."""
+        from app.services import screening_register
+        repo = self._get_repo()
+        return screening_register.actions_for_ai(
+            screening_register.for_patient(lambda q: repo.get_rows(q, patient_id))) + list(repo.get_atomic_actions(patient_id))
 
     def _get_allergies(self, patient_id: int, deidentify: bool) -> list:
         rows = self._get_repo().get_atomic_allergies(patient_id, deidentify)

@@ -3,6 +3,30 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.79.0 — public pre-release (December 2026)
+
+**Upgrade from 0.78.0**: `./upgrade.sh`. There are no database or seed changes. The first time the condition codes are read, MedUI adds three
+conditions to the **condition_codes** mapping table (*colon_cancer*, *colon_genetic* and *ibd*) and one code, removal of a colonic polyp
+(7579), to *colon_ca_polyps*. This happens once, and your own changes to the table are kept.
+
+- **Cancer screening register alerts.** Best Practice can check a patient against the National Cancer Screening Register and keeps the
+  answer. MedUI now shows that copy, with the date of the check:
+  - badges on the patient page, red for a positive FOBT or *follow up required*, and amber where the register says *overdue*;
+  - for a red one, a red triangle beside the mobile number at the top of the patient's card, with the detail when you point to it, and a
+    line at the top of **Actions**;
+  - **Doctor Data → Cancer Screening Alerts**, for nurses and doctors: the alerts of the whole practice;
+  - a line on the care plan's decisions page. After a positive FOBT the home bowel test isn't offered: the doctor decides with the patient.
+
+  MedUI doesn't contact the register, and can't start a check or clear an alert: do that in Best Practice. **A patient with no alert may
+  never have been checked.** Where Best Practice has no register information, or the MedUI login can't read it, patient pages say nothing
+  about it. That includes demo installations.
+- **Colonoscopy program.** A badge shows a patient with an open colonoscopy reminder in Best Practice, the month it is due, and the reason in
+  the record: past bowel cancer, polyps, an inherited syndrome, inflammatory bowel disease, or bowel cancer in a parent, sibling or child.
+  A reminder whose date passed more than a year ago is shown as lapsed. On the care plan's decisions page these patients are offered a
+  line with the month of the colonoscopy instead of the home bowel test. No badge doesn't mean a patient isn't on a program: a specialist
+  may send the recalls.
+- **The AI gets both** in the patient's data, in the Demographics and Actions blocks, with month and year only.
+
 ## 0.78.0 — public pre-release (December 2026)
 
 **Upgrade from 0.77.0**: `./upgrade.sh`. There are no database or seed changes. Refresh any MedUI page left open during the upgrade.
