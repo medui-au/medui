@@ -92,7 +92,7 @@
                 <a href="{{ url_for('clinical.patient', patient_id=m.patient_id) }}"
                    class="note-patient">{{ patient_names[m.patient_id] }}</a>
                 {% endif %}
-                <span class="note-meta">{{ ts.strftime('%d %b %Y · %H:%M') if ts else '—' }}</span>
+                <span class="note-meta">{{ ts | localdt('%d %b %Y · %H:%M') }}</span>
                 <span class="note-meta">→ {{ m.to_address }}</span>
                 {% if m.subject %}
                 <span class="note-meta" style="font-style:italic;">{{ m.subject }}</span>

@@ -2,7 +2,7 @@
 title: Comms
 area: Library and Comms
 roles: [reception, nurse, doctor, admin]
-reviewed: 2026-12-13
+reviewed: 2026-12-24
 related: [library, chatbots]
 ---
 
@@ -20,7 +20,17 @@ the patient, with the email and mobile number Best Practice holds. Choose a tab:
 - **Best Practice** to file a document in their record without sending anything.
 
 Check the patient and the text before you send or file: nothing goes until you press the
-button. Messages sent to the patient are listed on the right.
+button.
+
+## Earlier messages {#history}
+
+Messages to the patient are listed on the right, newest first. Point to one to read the whole message beside
+the list; move onto it to scroll or select text. **Copy** puts the message on the clipboard as plain text: SMS or
+EMAIL, the date and time, the number or address it went to, the subject of an email, and the message as it was
+typed. One that wasn't sent, or was revoked, says so. The copy names the patient's number or address: check where you paste it.
+
+**BP →** files a sent message in the patient's record, in the format beside it. The row then has a brown **BP** tag; point to it for
+when it was last filed. The button stays, so you can file it again in another format: each time adds another copy.
 
 ## Email {#email}
 

@@ -663,10 +663,11 @@ def comms():
         u = User.query.filter_by(bpsdb_user_id=int(uid)).first()
         user_id = u.id if u else -1
 
-    q = PatientMessage.query.filter(
-        db.func.date(PatientMessage.created_at) >= start,
-        db.func.date(PatientMessage.created_at) <= end,
-    )
+    # The practice's days as naive UTC, as the times are stored (same rationale as doctor.transcripts).
+    from app.services import practice_time
+    lo, hi = (datetime.combine(day, datetime.min.time(), practice_time.zone()).astimezone(timezone.utc).replace(tzinfo=None)
+              for day in (start, end + timedelta(days=1)))
+    q = PatientMessage.query.filter(PatientMessage.created_at >= lo, PatientMessage.created_at < hi)
     valid_channels = [MessageChannel(c) for c in channels if c in MessageChannel._value2member_map_]
     if valid_channels:
         q = q.filter(PatientMessage.channel.in_(valid_channels))

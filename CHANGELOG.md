@@ -3,6 +3,19 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.80.0 — public pre-release (December 2026)
+
+**Upgrade from 0.79.0**: `./upgrade.sh`. There are no database or seed changes. Refresh any Comms page left open during the upgrade.
+
+- **Comms: read and copy a whole message.** On a patient's Comms page, point to a message in **Message History** to read all of it
+  beside the list. **Copy** puts it on the clipboard as plain text: SMS or EMAIL, the date and time, the number or address it went to,
+  an email's subject, and the message as it was typed. One that wasn't sent, or was revoked, says so.
+- **File a message to Best Practice in a second format.** **BP →** and its format list now stay after a message is filed. Each filing
+  adds another copy to the patient's record. Point to the brown **BP** tag for when it was last filed.
+- **Fixed: message times were shown in UTC**, 10 hours early in Brisbane, in Message History and in **Doctor Data → Outward Comms**.
+  Both now show the practice's time. The dates on Outward Comms had the same fault: in Brisbane, **Today** left out messages sent before
+  10 am. The stored times were always right, so earlier messages now appear under the right day.
+
 ## 0.79.0 — public pre-release (December 2026)
 
 **Upgrade from 0.78.0**: `./upgrade.sh`. There are no database or seed changes. The first time the condition codes are read, MedUI adds three

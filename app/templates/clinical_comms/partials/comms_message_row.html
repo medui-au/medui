@@ -1,10 +1,11 @@
 {% from 'components/bp_format.html' import bp_format_select %}
-<div class="cmsg" id="cmsg-{{ msg.id }}">
+{% set when = msg.sent_at or msg.created_at %}
+<div class="cmsg" id="cmsg-{{ msg.id }}" tabindex="0">
   <div class="cmsg-meta">
     <span class="cmsg-chan cmsg-chan-{{ msg.channel.value }}">{{ msg.channel.value | upper }}</span>
     <span class="cmsg-status cmsg-status-{{ msg.status.value }}">{{ msg.status.value }}</span>
-    {% if msg.bp_exported %}<span class="cmsg-status" style="background:#6d4c41;color:#fff;">BP</span>{% endif %}
-    <span class="cmsg-date">{{ msg.created_at.strftime('%d %b %y %H:%M') if msg.created_at else '—' }}</span>
+    {% if msg.bp_exported %}<span class="cmsg-status" style="background:#6d4c41;color:#fff;" title="Last filed to Best Practice {{ msg.bp_exported_at | localdt('%d %b %Y %H:%M') }}">BP</span>{% endif %}
+    <span class="cmsg-date">{{ when | localdt('%d %b %y %H:%M') }}</span>
   </div>
   {% if msg.subject %}<div class="cmsg-subj">{{ msg.subject }}</div>{% endif %}
   <div class="cmsg-to">→ {{ msg.to_address or '—' }}</div>
@@ -13,12 +14,18 @@
   {% if msg.error_message and msg.status.value == 'failed' %}
   <div class="cmsg-preview" style="color:var(--danger);">{{ msg.error_message | truncate(80) }}</div>
   {% endif %}
+  {# The whole message: shown on mouseover, and exactly what Copy copies (comms_history.js). #}
+  <div class="cmsg-full" hidden>{{ msg.channel.value | upper }}{% if msg.status.value != 'sent' %} ({{ msg.status.value }}){% endif %}, {{ when | localdt('%d %b %Y %H:%M') }}, to {{ msg.to_address or '—' }}
+{% if msg.subject %}Subject: {{ msg.subject }}
+{% endif %}
+{{ pb or '(no message text)' }}</div>
   <div class="cmsg-actions" onclick="event.stopPropagation()">
+    <button type="button" class="cmsg-act" data-cmsg-copy title="Copy the whole message, with its date and where it went">Copy</button>
     {% if msg.status.value == 'failed' %}
     <button class="cmsg-act" onclick="commsRetry({{ patient_id }}, {{ msg.id }})">Retry</button>
     {% endif %}
-    {% if msg.status.value in ('sent','failed') and not msg.bp_exported %}
-    <button class="cmsg-act" onclick="commsPit({{ patient_id }}, {{ msg.id }}, this)" title="File in the patient's Best Practice record, in the format beside this button">BP →</button>
+    {% if msg.status.value in ('sent','failed') %}
+    <button class="cmsg-act" onclick="commsPit({{ patient_id }}, {{ msg.id }}, this)" title="File in the patient's Best Practice record, in the format beside this button{% if msg.bp_exported %}. Already filed: this files another copy{% endif %}">BP →</button>
     {{ bp_format_select('text' if msg.channel.value == 'sms' else 'rtf', cls='cmsg-act') }}
     {% endif %}
     {% if msg.status.value != 'revoked' %}
