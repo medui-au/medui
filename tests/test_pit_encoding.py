@@ -49,3 +49,28 @@ def test_the_written_file_shows_the_title_and_body_correctly_in_windows_1252(tmp
     body_line = next(line for line in text.split('\r\n') if line.startswith('301 '))
     assert body_line.isascii() and '— “target”' in rtf_to_text(body_line[4:], encoding='cp1252')
     assert '\r\n' in text and '\n\n' not in text.replace('\r\n', '')    # Windows line ends kept
+
+
+def _read_rtf(rtf):
+    """The characters a reader gets from our escapes: a number runs to the first non-digit, one space after it belongs to it,
+    and the one character after that is the fallback, skipped."""
+    import re
+    out, i = [], 0
+    while i < len(rtf):
+        if m := re.compile(r'\\u(-?\d+) ?').match(rtf, i):
+            out.append(int(m[1]) % 65536)
+            i = m.end() + 1
+        elif m := re.compile(r"\\'(..)").match(rtf, i):
+            out.append(ord(bytes([int(m[1], 16)]).decode('cp1252')))
+            i = m.end()
+        else:
+            out.append(ord(rtf[i]))
+            i += 1
+    return b''.join(u.to_bytes(2, 'little') for u in out).decode('utf-16-le')
+
+
+@pytest.mark.parametrize('text', ['6.9 × 10⁹/L', 'CO₂ 24', 'CHA₂DS₂-VASc', 'B₁₂ 250', '10⁻⁶', '5\u202fmg', '250\u2009mcg', '1\u202f500\u202fmL', '≥\u202f5', 'a\u2011b', '①2', '😀3'])
+def test_nothing_beside_an_escaped_character_is_lost_or_changed(text):
+    """"10⁹/L" reached Best Practice with a Chinese character for "⁹/", and "5 mg" with a narrow space would have been "5 g" (ADR-279)."""
+    assert _read_rtf(pit_utils._rtf_escape_non_ascii(text)) == text
+

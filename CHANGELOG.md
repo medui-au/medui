@@ -3,6 +3,19 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.80.1 — public pre-release (December 2026)
+
+**Upgrade from 0.80.0**: `./upgrade.sh`. No database change. Nothing to set. **Recommended for every practice that files documents to Best
+Practice as RTF or PIT.**
+
+- **Fixed: a character beside a special one could be lost or changed** in documents filed as RTF or PIT (upstream ADR-279).
+  - **Narrow spaces.** Some AI models put a narrow space between a figure and its unit. The character after it was lost: "5 mg" would
+    read "5 g", and "1 500 mL" would read "1 00 L".
+  - **Small raised and lowered digits.** "10⁹/L" showed another character in place of "⁹/". CO₂, B₁₂ and CHA₂DS₂-VASc were affected too.
+  - The text on the MedUI page was right, and so were documents filed as PDF, HTML or plain text.
+- **Check doses and figures in documents already filed** as PIT since 0.62.0 or RTF since 0.74.0, above all those with AI text. The upgrade doesn't change them: file the
+  document again and remove the old copy.
+
 ## 0.80.0 — public pre-release (December 2026)
 
 **Upgrade from 0.79.0**: `./upgrade.sh`. There are no database or seed changes. Refresh any Comms page left open during the upgrade.

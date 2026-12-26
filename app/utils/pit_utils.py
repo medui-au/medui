@@ -76,8 +76,9 @@ def _rtf_escape_non_ascii(text: str) -> str:
             fallback = '?'
         units = [o] if o <= 0xFFFF else [0xD800 + ((o - 0x10000) >> 10), 0xDC00 + ((o - 0x10000) & 0x3FF)]
         for i, u in enumerate(units):
-            # \uN takes a signed 16-bit number; one fallback character follows (\uc1)
-            out.append('\\u%d%s' % (u - 65536 if u > 32767 else u, fallback if i == len(units) - 1 else '?'))
+            # \uN takes a signed 16-bit number; one fallback character follows (\uc1). The space ends the number:
+            # without it the 9 that stands in for a raised 9 was read as part of it (ADR-279)
+            out.append('\\u%d %s' % (u - 65536 if u > 32767 else u, fallback if i == len(units) - 1 else '?'))
     return ''.join(out)
 
 
