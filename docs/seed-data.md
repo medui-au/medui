@@ -118,15 +118,19 @@ general knowledge and has not been validated for any practice. A table that is a
 
 The older
 multi-page draft's workflow is added only where `GRID_CARE_PLANS_ENABLED=true`.
-No practice protocol is seeded: each practice builds its own, by hand or with
-the protocol setup wizard. The same commands add the Australian guidelines the wizard cites to the
+The same commands add the **starter protocol** (`app/services/starter_protocol.py`): targets published in Australian guidelines, with their sources, for a practice to accept, change or leave
+out, as **draft version 1**. Six others are one general practice's own choices, not set by a cited guideline for the whole group: they are marked *practice choice*, and
+each is accepted or left out on its own. It is added once, and only where the practice has no protocol version at all: a practice's own protocol is never
+touched, and one that discarded the starter isn't given it again. No care plan uses it until an administrator has accepted each of its sections and
+approved it (Admin → Practice Protocols). Its condition wording and prevention lines are examples from that practice, de-identified. They have
+not been clinically validated for any other practice. A practice can instead discard it and build its own by hand or with the setup wizard. The same commands add the Australian guidelines the wizard cites to the
 guideline library (new rows only, matched by title; an edited guideline is never changed), and eight
 laboratory **result tokens** (LDL, total and non-HDL cholesterol, HbA1c, urine ACR, eGFR, urate, ferritin) with the LOINC
 codes Australian laboratories were seen to send. A token is added only if its key and codes aren't already in use;
 each practice checks the codes against its own results (Admin → Practice Protocols → Result tokens). [Every LOINC code MedUI uses](loinc-codes.md) is listed with its LOINC name. The
 wizard's options, example condition wording (from a general practice's care-plan library,
-de-identified) and prevention lines are in `app/services/protocol_catalogue.py` and are used only
-when an administrator runs the wizard.
+de-identified) and prevention lines are in `app/services/protocol_catalogue.py`; the starter protocol uses the same
+condition wording and prevention lines.
 
 The **Document Enrichment (local)** workflow (classifier `[CLS]`) is what the document store
 uses for its stored summaries. It is a draft with `redact_none` and no model: it reads one

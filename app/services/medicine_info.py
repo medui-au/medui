@@ -28,19 +28,19 @@ _STATIN = 'Lowers cholesterol, which helps protect your heart and blood vessels'
 _MUSCLE = 'Tell us about any new muscle pain or weakness.'
 _BLEED = "Don't stop it without talking to us first. Tell us about unusual bleeding or bruising, or black stools."
 _VESSELS = 'Relaxes the blood vessels, which lowers blood pressure and eases the work of the heart'
-_ACE = ('Can cause a dry cough, or dizziness when you stand up. Call 000 if your face, lips or tongue swell. '
-        'Call us for advice if you are vomiting or have diarrhoea.')
-_ARB = 'Can cause dizziness when you stand up. Call us for advice if you are vomiting or have diarrhoea.'
+_ACE = ('Can cause a dry cough, or dizziness when you stand up. Call 000 if your face, lips or tongue swell (rare). '
+        'Pause the medicine or call us for advice if you are vomiting or have diarrhoea.')
+_ARB = 'Can cause dizziness when you stand up. Pause the medicine or call us for advice if you are vomiting or have diarrhoea.'
 _BETA = ("Slows the heart rate and eases the work of the heart", "Don't stop it suddenly. Can cause tiredness, dizziness or cold hands.")
 _SGLT2 = ('Helps the kidneys pass extra glucose and salt into the urine',
-          'If you are unwell, not eating, or due for surgery or a procedure, call us first: you may need to pause it. '
+          'Withhold it for a few days before any surgery, and pause it during a feverish or dehydrating illness, such as gastroenteritis or vomiting. '
           'Tell us about genital itching or soreness.')
 _GLP1 = ('Helps lower blood glucose and reduces appetite',
          'Nausea is common at first. Get medical help for severe stomach pain that does not go away.')
 _ACID = ('Reduces the amount of acid the stomach makes', 'Ask us now and then whether you still need it, or could take less.')
 _NSAID = ('Relieves pain and inflammation',
           "Can affect the stomach, kidneys and blood pressure. Don't take it with other anti-inflammatories, such as ibuprofen. "
-          'Tell us about black stools or stomach pain.')
+          'Tell us about black stools (which could mean internal bleeding) or stomach pain.')
 _MOOD = ('Acts on brain chemicals involved in mood and anxiety', "Can take several weeks to work fully. Don't stop it suddenly.")
 _PAIN = ('Acts on brain chemicals involved in mood, anxiety and pain', "Can take several weeks to work fully. Don't stop it suddenly.")
 _NERVE = ('Calms overactive nerves', "Can cause drowsiness or dizziness: take care with driving and alcohol. Don't stop it suddenly.")
@@ -106,7 +106,7 @@ DEFAULTS = (
     ('glyceryl trinitrate', '', 'Relaxes the blood vessels',
      'Never use it with medicines for erections, such as sildenafil or tadalafil. Can cause headache or dizziness.'),
     ('metformin', 'diabex, diaformin', 'Helps lower blood glucose',
-     'Taking it with food can ease an upset stomach. Call us for advice if you are vomiting or have diarrhoea.'),
+     'Taking it with food can ease an upset stomach. Withhold it during any bodily stress, such as surgery, dehydrating illness or fever.'),
     ('gliclazide', 'diamicron', 'Helps the body release more insulin, which lowers blood glucose',
      "Can cause low blood glucose: know the signs, and don't skip meals."),
     ('dapagliflozin', 'forxiga', *_SGLT2),
@@ -120,7 +120,7 @@ DEFAULTS = (
     ('colchicine', '', 'Reduces inflammation, including in gout',
      'Never take more than prescribed. Stop it and call us if you have vomiting or diarrhoea.'),
     ('denosumab', 'prolia', 'Slows bone loss and helps keep bones strong',
-     "Don't delay or miss an injection: bone can be lost quickly if it is late. Tell your dentist you have it."),
+     "Don't delay or miss an injection: bone can be lost quickly if it is late. Tell your dentist you are using it, above all before an extraction."),
     ('paracetamol', 'panadol, panadol osteo', 'Relieves pain and fever',
      "Many cold and pain products also contain paracetamol: check labels so you don't take too much."),
     ('celecoxib', 'celebrex', *_NSAID),
@@ -135,7 +135,7 @@ DEFAULTS = (
     ('fluoxetine', 'prozac', *_MOOD),
     ('desvenlafaxine', 'pristiq', *_MOOD),
     ('venlafaxine', 'efexor-xr, efexor xr', *_MOOD),
-    ('mirtazapine', 'avanza', _MOOD[0], _MOOD[1] + ' Can cause drowsiness and increase appetite.'),
+    ('mirtazapine', 'avanza', _MOOD[0] + ', and can help with sleep', _MOOD[1] + ' Can cause drowsiness and increase appetite.'),
     ('duloxetine', 'cymbalta', *_PAIN),
     ('amitriptyline', 'endep', _PAIN[0], "Can cause drowsiness and a dry mouth. Don't stop it suddenly."),
     ('pregabalin', 'lyrica', *_NERVE),
@@ -176,8 +176,8 @@ DEFAULTS = (
      'Can cause dizziness when you stand up, mostly after the first dose or a higher dose.'),
     ('enalapril', 'renitec', _VESSELS, _ACE),
     ('sacubitril + valsartan', 'entresto', 'Relaxes the blood vessels and helps the heart pump',
-     'Never take it with perindopril, ramipril or similar medicines. Can cause dizziness when you stand up. Call 000 if your face, '
-     'lips or tongue swell. Call us for advice if you are vomiting or have diarrhoea.'),
+     'Never take it with perindopril, ramipril or similar medicines. Can cause a dry cough, or dizziness when you stand up. Call 000 if your '
+     'face, lips or tongue swell (rare). Pause the medicine or call us for advice if you are vomiting or have diarrhoea.'),
     ('perindopril + amlodipine', 'coveram, perindopril/amlodipine', _TWO_BP, 'Can cause swollen ankles. ' + _ACE),
     ('perindopril + indapamide', 'coversyl plus, perindo combi', _TWO_BP, _ACE),
     ('irbesartan + hydrochlorothiazide', 'irbesartan and hydrochlorothiazide, irbesartan/hydrochlorothiazide, avapro hct, karvezide',

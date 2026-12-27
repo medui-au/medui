@@ -223,6 +223,10 @@ def approve(user, review_due_on: date, note: str = '') -> ProtocolVersion:
         raise ProtocolError('The next review date must be in the future.')
     if not draft.options:
         raise ProtocolError('A protocol needs at least one target option.')
+    from app.services import protocol_sections
+    waiting = protocol_sections.unread(draft)
+    if waiting:
+        raise ProtocolError(f'{len(waiting)} section{"s are" if len(waiting) > 1 else " is"} still waiting to be read and accepted.')
     live = live_version()
     if live:
         live.status = ProtocolStatus.retired

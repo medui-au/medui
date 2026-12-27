@@ -2,7 +2,7 @@
 title: Practice protocols
 area: Administration
 roles: [admin]
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 related: [care-plans, patient-record, patient-targets]
 ---
 
@@ -22,7 +22,7 @@ draft, approve it, or edit the guideline library.
 - **Measures and targets**: one card per measure (blood pressure, LDL cholesterol, HbA1c and so
   on), each with its options. An option has its label, the patient group it suits, the wording a
   plan uses, why the practice chose it, the guidelines it cites (section and a short quote), and
-  its **preselect rule**. Measures marked *Individual patients only* (such as uACR, urate and
+  its **preselect rule**, in words. Measures marked *Individual patients only* (such as uACR, urate and
   waist) aren't part of the GPCCMP protocol: a GP sets them for one patient, and none of their
   options is preselected. **Edit measure → Part of** moves a measure into the protocol or out of it.
 - **Condition modules**: the practice's wording for each condition (goals, measures, monitoring,
@@ -42,7 +42,7 @@ that measure the same thing are offered:
   that test, in the same unit;
 - a measure with no known codes takes no token.
 
-**Total cholesterol** comes with no target. To set one, start a draft, add an option to its card with a preselect rule,
+**Total cholesterol** has no target from a guideline. The starter protocol has a practice choice for it; the wizard has none. To set one, start a draft, add an option to its card with a preselect rule,
 and approve the draft. Once a doctor confirms it for a patient, care plans show the result beside that target, without
 the laboratory's range. Its token must not hold codes for cholesterol in other body fluids (such as 29765-5), or the
 link is flagged and no result is shown.
@@ -160,10 +160,37 @@ What three invented patients would be offered:
 The doctor can always choose a different target for the patient. After approving a protocol, open the decisions page for a few patients you
 know, one from each group, and check each is offered what you expect.
 
+## The starter protocol {#starter}
+
+A new MedUI has a protocol waiting as **draft version 1**: targets published in Australian guidelines, with their sources, for your practice to
+accept, change or leave out. Six other targets are one general practice's own choices, and are marked. It also has example wording for 16 conditions and
+10 prevention lines. An upgrade adds it too, but only where the practice has never had a protocol.
+**No care plan uses any of it until your practice approves it.** The protocol is then your practice's own.
+
+An administrator, with the practice's clinical lead, goes through it on the **Measures and targets**, **Condition modules** and
+**Prevention lines** tabs:
+
+1. Read each section and check it against the guidelines it cites. A target's **Why** says where it comes from.
+2. Change what your practice wants (**Edit option**, **Edit module**, **Edit line**), or remove an option.
+3. Choose **Read and accepted**. MedUI records who and when, and goes to the next section waiting. **Undo** takes it back.
+4. When none is waiting, approve the version on the **Versions** tab ([Drafts and approval](#versions)).
+
+- **Practice choice** marks a target that no guideline cited sets for that whole group, such as total cholesterol below 4.0 mmol/L or the weight at a
+  BMI of 25. Each one has two buttons: **Accept this choice** and **Leave out**. One left out is listed under its measure, and **Put back** returns it as
+  it came. A target you add with no guideline is marked the same way: remove it with **Edit option**.
+- **Leaving a target out can change who gets the others.** Without the lower blood pressure target for higher-risk patients, for example, they are offered the one for
+  everyone else. Read the rest of that measure before you accept it.
+- **A section you change waits again**, even if it was accepted before, so what is approved is what was read.
+- The work can be spread over days and shared between administrators.
+- Condition names, phrases and medicines are separate: approve them on [their own tabs](#wording).
+
+To choose each target yourself from nothing instead, discard the draft on the **Versions** tab and use [the wizard](#wizard). **Load the starter
+protocol**, on the same tab, brings it back as it came, without your changes. An upgrade never adds it twice.
+
 ## Setting up with the wizard {#wizard}
 
-A practice with no protocol yet can build its first one with **Set up with the wizard** (on the
-empty screen, or under Versions). The wizard asks one question at a time:
+Instead of [the starter protocol](#starter), a practice can build its own with **Set up with the wizard** (on the
+empty screen, or under Versions). Discard the draft first if there is one. The wizard asks one question at a time:
 
 1. **Practice targets**: for each measure, use it or leave it out. If you use it, choose the target
    for each patient group (for example, LDL cholesterol for people with established coronary
@@ -196,7 +223,8 @@ guideline the practice has edited.
 The version in use is never edited. To change the protocol, start a **draft** (a copy of the
 version in use), change it, then **approve** it with the next review date (normally 12 months). Approving asks you to tick a
 sign-off: that you have read the version through and that its targets, wording and prevention lines
-are the practice's own decisions, reviewed against the guidelines it cites.
+are the practice's own decisions, reviewed against the guidelines it cites. The starter protocol also needs
+[every section accepted](#starter) first.
 Approving retires the previous version; retired versions stay readable, so every target set
 under them can be traced to the exact option and wording. Discarding a draft loses its changes.
 

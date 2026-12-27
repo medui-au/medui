@@ -107,7 +107,8 @@ def _seed_gpccmp_pipeline():
     one active; v1 is then in the top menu. For v2, the starter condition names, phrases and medicine information,
     all unapproved: nothing is offered or printed until the practice approves it (Admin → Practice Protocols).
     Also the Australian guidelines the protocol setup wizard cites (new rows only, matched by title) and the
-    laboratory result tokens its measures use (new rows only). The older multi-page draft's workflow is added only
+    laboratory result tokens its measures use (new rows only), and the starter protocol (ADR-282) as a draft where the
+    practice has no protocol of its own. The older multi-page draft's workflow is added only
     where those pages are switched on."""
     from app.config import _bool
     from app.commands.decisions import seed_gpccmp, seed_test_gpccmp
@@ -126,6 +127,9 @@ def _seed_gpccmp_pipeline():
     click.echo(f'Guideline library (for Practice Protocols): {added} added, {existing} already there')
     added, left = seed_result_tokens()
     click.echo(f'Laboratory result tokens (for care plans): {added} added, {left} already set up here')
+    from app.services import starter_protocol
+    click.echo('Practice protocol: ' + ('the starter protocol was added as a draft, to accept section by section in Admin → Practice Protocols'
+                                        if starter_protocol.seed() else 'not added (this practice has its own, or was given the starter before)'))
 
 
 def _care_plan_items_to_add() -> list[str]:
@@ -139,6 +143,9 @@ def _care_plan_items_to_add() -> list[str]:
                                (medicine_info.TABLE, 'medicine information', medicine_info.DEFAULTS)):
         if not mapping_service.get_table(table):
             out.append(f'care plan wording: {label}, {len(rows)} rows')
+    from app.services import starter_protocol
+    if starter_protocol.wanted():
+        out.append('practice protocol: the starter protocol, as a draft for the practice to read and approve')
     return out
 
 
@@ -191,7 +198,7 @@ def resync_seeds(dry_run, archive_dropped, replace):
     if dry_run:
         new = _care_plan_items_to_add()
         if new:
-            click.echo('\nCare plans: would be added (workflows switched off, wording unapproved):')
+            click.echo('\nCare plans: would be added (workflows switched off, wording and protocol unapproved):')
             for n in new:
                 click.echo(f'  {n}')
     else:

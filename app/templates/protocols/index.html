@@ -29,6 +29,10 @@ details.pp-edit > summary { cursor:pointer; font-size:0.78rem; color:var(--accen
 .pp-table { width:100%; border-collapse:collapse; font-size:0.82rem; }
 .pp-table th, .pp-table td { padding:0.35rem; border-bottom:1px solid var(--border-color); text-align:left; vertical-align:top; }
 .pp-inline { display:inline; }
+.pp-accept { display:flex; gap:0.6rem; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:0.45rem 0 0.1rem; padding:0.35rem 0.6rem; font-size:0.8rem; border-left:3px solid var(--warning); background:var(--bg-secondary); }
+.pp-accept.done { border-left-color:var(--success); }
+.pp-accept form { margin:0; }
+.pp-card, .pp-opt { scroll-margin-top:4rem; }
 .pp-group { font-size:0.72rem; color:var(--text-muted); align-self:center; padding:0 0.3rem 0 0; }
 .pp-group.gap { margin-left:1rem; }
 {% if w %}
@@ -54,6 +58,19 @@ dialog.cw-dialog::backdrop { background:rgba(0,0,0,0.4); }
 </style>
 {% endblock %}
 
+{# One section of a starter draft (ADR-282): accept it as shown, or see who did. #}
+{% macro accept(key) %}{% set s = sections.get(key) %}{% if s %}
+<div class="pp-accept {{ 'done' if s.read }}">
+  {% if s.read %}<span>✓ Read and accepted by {{ s.read.name }}, {{ s.read.at | localdt('%d/%m/%Y') }}</span>
+  {% else %}<span>{% if s.choice %}<b>Practice choice.</b> No guideline cited sets this target for the whole group. Accept it if your practice wants it, or leave it out.{% else %}Waiting to be read.{% endif %}</span>{% endif %}
+  {% if can_edit %}<form method="post" action="{{ url_for('protocols.section_accept', version_id=version.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="key" value="{{ s.key }}"><input type="hidden" name="digest" value="{{ s.digest }}">
+    {% if s.read %}<button class="btn btn-secondary btn-sm" name="undo" value="1" aria-label="Undo: {{ s.label }}">Undo</button>
+    {% elif s.choice %}{% if s.can_leave_out %}<button class="btn btn-secondary btn-sm" name="leave_out" value="1" aria-label="Leave out: {{ s.label }}">Leave out</button> {% endif %}<button class="btn btn-secondary btn-sm" aria-label="Accept: {{ s.label }}">Accept this choice</button>
+    {% else %}<button class="btn btn-primary btn-sm" aria-label="Accept: {{ s.label }}">Read and accepted</button>{% endif %}
+  </form>{% endif %}
+</div>{% endif %}{% endmacro %}
+{% macro starter_button(style) %}<form class="pp-inline" method="post" action="{{ url_for('protocols.draft_starter') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn {{ style }} btn-sm">Load the starter protocol</button></form>{% endmacro %}
 {% block content %}
 <div class="pp-head">
   <h2>Practice Protocols{{ help('practice-protocols.overview') }}</h2>
@@ -78,9 +95,12 @@ only where this protocol's rule matches a condition coded in the patient's recor
 
 {% if not version and not w %}
 <div class="pp-card">No protocol yet.{% if is_admin %}
-  <a class="btn btn-primary btn-sm" href="{{ url_for('protocols.wizard') }}">Set up with the wizard</a>
-  <span class="pp-muted">One question per measure, from Australian guidelines, with nothing chosen for you. It builds a draft
-  for the practice to read, edit and approve. Or start an empty draft on the Versions tab and build it by hand.</span>{% endif %}</div>
+
+  {{ starter_button('btn-primary') }}
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('protocols.wizard') }}">Set up with the wizard</a>
+  <div class="pp-muted">The starter protocol holds targets published in Australian guidelines, with their sources, for your practice to accept, change
+  or leave out. Six others are one general practice's own choices, and are marked. The wizard asks one question per measure, from Australian guidelines, with nothing chosen for you. Either makes
+  a draft, used for nothing until you approve it. Or start an empty draft on the Versions tab and build it by hand.</div>{% endif %}</div>
 {% endif %}
 
 <nav class="pp-tabs">
@@ -96,6 +116,16 @@ only where this protocol's rule matches a condition coded in the patient's recor
 
 {% if tab == 'tokens' %}{% include 'protocols/_result_tokens.html' %}{% endif %}
 {% if w %}{% include 'protocols/_wording.html' %}{% endif %}
+
+{% if sections and version.status.value == 'draft' and tab in ('measures', 'modules', 'prevention') %}
+<div class="pp-card">
+  <b>Starter protocol: {{ sections | length - waiting | length }} of {{ sections | length }} sections accepted.</b>
+  {% if waiting %}Next: <a href="{{ url_for('protocols.index', tab=waiting[0].tab, v=version.id) }}#{{ waiting[0].anchor }}">{{ waiting[0].label }}</a>
+  {% elif is_admin %}<a href="{{ url_for('protocols.index', tab='versions', v=version.id) }}">Approve it on the Versions tab</a>{% endif %}
+  <div class="pp-muted">Targets published in Australian guidelines, with their sources, for your practice to accept, change or leave out. Those marked
+  <b>practice choice</b> are one general practice's own: no guideline cited sets them for the whole group. The condition wording is an example. A section you change waits to be accepted again. Care plans use nothing here until the version is approved.</div>
+</div>
+{% endif %}
 
 {# ── Measures and targets ─────────────────────────────────────────────────── #}
 {% if tab == 'measures' and version %}
@@ -134,13 +164,14 @@ only where this protocol's rule matches a condition coded in the patient's recor
       <div class="lbl">{{ o.label }}{% if o.gp_sets %} <span class="pp-tag">GP sets</span>{% endif %}</div>
       {% if o.patient_group %}<div class="pp-kv"><b>For:</b> {{ o.patient_group }}</div>{% endif %}
       {% if o.plan_wording %}<div class="pp-kv"><b>Plan wording:</b> {{ o.plan_wording }}</div>{% endif %}
-      <div class="pp-kv"><b>Preselected when:</b> {% if o.default_rule %}<span class="pp-mono">{{ o.default_rule | tojson }}</span> · priority {{ o.priority }}{% else %}never (the GP chooses it){% endif %}</div>
+      <div class="pp-kv"><b>Preselected when:</b> {% if o.default_rule %}{{ rule_text(o.default_rule) }} <span class="pp-muted">(priority {{ o.priority }})</span>{% else %}never (the GP chooses it){% endif %}</div>
       {% if o.rationale %}<div class="pp-kv"><b>Why:</b> {{ o.rationale }}</div>{% endif %}
       {% for c in o.citations %}
       <div class="pp-cite">{{ c.guideline.title }}{% if c.guideline.edition %}, {{ c.guideline.edition }}{% endif %}{% if c.section_ref %} · {{ c.section_ref }}{% endif %}{% if c.quote %}: <q>{{ c.quote }}</q>{% endif %}
         {% if can_edit %}<form class="pp-inline" method="post" action="{{ url_for('protocols.citation_delete', citation_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-secondary btn-sm" style="padding:0 0.3rem;" title="Remove this guideline">×</button></form>{% endif %}
       </div>
       {% endfor %}
+      {{ accept('choice:' ~ o.code) }}
       {% if can_edit %}
       <details class="pp-edit"><summary>Edit option</summary>
         <form method="post" action="{{ url_for('protocols.option_save', option_id=o.id) }}" class="pp-form">
@@ -182,6 +213,13 @@ only where this protocol's rule matches a condition coded in the patient's recor
       </form>
     </details>
     {% endif %}
+    {% for o in left_out.get(m.key, []) %}
+    <div class="pp-accept"><span>Practice choice left out: {{ o.label }}</span>
+      {% if can_edit %}<form method="post" action="{{ url_for('protocols.section_accept', version_id=version.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-secondary btn-sm" name="put_back" value="{{ o.code }}" aria-label="Put back: {{ o.label }}">Put back</button></form>{% endif %}</div>
+    {% endfor %}
+    {{ accept('measure:' ~ m.key) }}
   </div>
 {% else %}
   <div class="pp-card pp-muted">No measures yet.</div>
@@ -196,7 +234,7 @@ text belongs in "For the GP" reference text.</p>
 {% for m in version.modules %}
   <div class="pp-card" id="mod-{{ m.id }}">
     <h3>{{ m.label }} <span class="pp-muted pp-mono">{{ m.condition_key }}</span></h3>
-    <div class="pp-kv"><b>Applies when:</b> {% if m.applies_when %}<span class="pp-mono">{{ m.applies_when | tojson }}</span>{% else %}the GP adds it{% endif %}</div>
+    <div class="pp-kv"><b>Applies when:</b> {% if m.applies_when %}{{ rule_text(m.applies_when) }}{% else %}the GP adds it{% endif %}</div>
     {% for f, lbl in [('goals','Goals'), ('measures_text','Measures'), ('monitoring','Standard monitoring'), ('patient_info','Patient information'), ('safety_netting','Safety-netting'), ('gp_reference','For the GP (reference)'), ('source_note','Source')] %}
       {% if m[f] %}<div class="pp-kv"><b>{{ lbl }}:</b> {{ m[f] }}</div>{% endif %}
     {% endfor %}
@@ -215,6 +253,7 @@ text belongs in "For the GP" reference text.</p>
       </form>
     </details>
     {% endif %}
+    {{ accept('module:' ~ m.condition_key) }}
   </div>
 {% else %}
   <div class="pp-card pp-muted">No modules in this version.</div>
@@ -228,7 +267,7 @@ lists the lines that apply, as information, never as "due" unless the record sho
 {% for p in version.prevention %}
   <div class="pp-card" id="prev-{{ p.id }}">
     <h3>{{ p.label }} <span class="pp-muted pp-mono">{{ p.key }}</span></h3>
-    <div class="pp-kv"><b>Applies when:</b> <span class="pp-mono">{{ p.rule | tojson }}</span></div>
+    <div class="pp-kv"><b>Applies when:</b> {{ prevention_rule_text(p.rule) }}</div>
     <div class="pp-kv"><b>Wording:</b> {{ p.wording }}</div>
     {% if p.source %}<div class="pp-kv"><b>Source:</b> {{ p.source }}</div>{% endif %}
     {% if can_edit %}
@@ -244,6 +283,7 @@ lists the lines that apply, as information, never as "due" unless the record sho
       </form>
     </details>
     {% endif %}
+    {{ accept('prevention:' ~ p.key) }}
   </div>
 {% else %}
   <div class="pp-card pp-muted">No prevention lines in this version.</div>
@@ -326,6 +366,10 @@ edition arrives; the options that cite it are then due for review.</p>
     <h3>Draft version {{ draft.version }}</h3>
     <p class="pp-muted">Approving makes this draft the protocol in use{% if live %} and retires version {{ live.version }}{% endif %}.
     Retired versions stay readable, so every target set under them can still be traced.</p>
+    {% if draft_waiting %}
+    <p><b>{{ draft_waiting | length }} section{{ 's are' if draft_waiting | length > 1 else ' is' }} still waiting to be read and accepted</b> before this version can be approved:</p>
+    <ul style="columns:2 18rem; font-size:0.82rem; margin:0.3rem 0 0.6rem; padding-left:1.2rem;">{% for s in draft_waiting %}<li><a href="{{ url_for('protocols.index', tab=s.tab, v=draft.id) }}#{{ s.anchor }}">{{ s.label }}</a>{% if s.choice %} <span class="pp-tag">practice choice</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}
     <form method="post" action="{{ url_for('protocols.draft_approve') }}" class="pp-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>Next review</label><input class="form-control" type="date" name="review_due_on" value="{{ default_review.isoformat() }}" style="max-width:12rem;">
@@ -335,8 +379,10 @@ edition arrives; the options that cite it are then due for review.</p>
         reviewed against the guidelines it cites, and I approve it on the practice's behalf.</label></div>
       <div class="full"><button class="btn btn-primary btn-sm">Approve version {{ draft.version }}</button></div>
     </form>
+    {% endif %}
     <form method="post" action="{{ url_for('protocols.draft_discard') }}" onsubmit="return confirm('Discard draft version {{ draft.version }}? Its changes are lost.');" style="margin-top:0.4rem;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger btn-sm">Discard draft</button>
+      {% if starter %}<span class="pp-muted">You can load the starter protocol again from here, as it was before your changes.</span>{% endif %}
     </form>
   {% else %}
     <h3>Start a new draft</h3>
@@ -348,6 +394,7 @@ edition arrives; the options that cite it are then due for review.</p>
     </form>
     <p class="pp-muted" style="margin-top:0.5rem;">Or <a href="{{ url_for('protocols.wizard') }}">set up with the wizard</a>: a new draft
     built from your answers to one question per measure (it doesn't copy the version in use).</p>
+    {{ starter_button('btn-secondary') }} <span class="pp-muted">Targets published in Australian guidelines, with their sources, and six marked practice choices, to accept, change or leave out. It doesn't copy the version in use either.</span>
   {% endif %}
 </div>
 {% endif %}

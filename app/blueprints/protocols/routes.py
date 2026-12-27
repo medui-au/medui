@@ -18,6 +18,7 @@ from app.models.careplan import CareplanGuideline
 from app.models.protocol import (ProtocolMeasure, ProtocolModule, ProtocolOption, ProtocolOptionCitation,
                                  ProtocolPreventionRule, ProtocolVersion)
 from app.services import care_plan_wording as wording
+from app.services import protocol_sections
 from app.services import protocol_service as svc
 
 TABS = ('measures', 'modules', 'prevention', 'guidelines', 'tokens', 'versions', *wording.KINDS)
@@ -76,13 +77,16 @@ def index():
     by_key = {t.key: t for t in tokens}
     token_choices = {m.id: svc.allowed_tokens(m, tokens) for m in svc.measures()}
     link = {m.id: svc.link_status(m, by_key) for m in svc.measures()}
+    sections = protocol_sections.sections(version) if protocol_sections.needed(version) else []
     return render_template(
         'protocols/index.html', tab=tab, w=wording.view(tab) if tab in wording.KINDS else None, version=version, live=live, draft=draft,
         versions=svc.all_versions(), measures=svc.measures(),
         options=svc.options_by_measure(version), guidelines=guidelines,
         flags=svc.flag_labels(), token_choices=token_choices, link=link, can_edit=current_user.is_admin and version is not None
         and version.status.value == 'draft', is_admin=current_user.is_admin,
-        scope_label=svc.scope_label, default_review=date.today() + timedelta(days=365), **token_rows)
+        sections={s['key']: s for s in sections}, waiting=[s for s in sections if not s['read']],
+        left_out=protocol_sections.left_out(version) if version else {}, draft_waiting=protocol_sections.unread(draft) if draft else [], starter=protocol_sections.needed(draft),
+        rule_text=svc.rule_text, prevention_rule_text=svc.prevention_rule_text, scope_label=svc.scope_label, default_review=date.today() + timedelta(days=365), **token_rows)
 
 
 @bp.get('/record')
@@ -103,6 +107,7 @@ def _record(version: ProtocolVersion, reading: bool = False):
                   .order_by(CareplanGuideline.title).all() if guideline_ids else [])
     return render_template('protocols/record.html', version=version, measures=svc.measures(),
                            options=svc.options_by_measure(version), guidelines=guidelines, reading=reading,
+                           sections=protocol_sections.sections(version) if protocol_sections.needed(version) else [],
                            rule_text=svc.rule_text, prevention_rule_text=svc.prevention_rule_text)
 
 
@@ -154,6 +159,51 @@ def draft_start():
     except svc.ProtocolError as e:
         flash(str(e), 'error')
         return _back('versions')
+
+
+@bp.post('/draft/starter')
+@login_required
+@admin_required
+def draft_starter():
+    """The starter protocol (ADR-282) as a new draft, to accept section by section."""
+    from app.services import starter_protocol
+    try:
+        d = starter_protocol.load(current_user.id)
+        flash(f'The starter protocol is draft version {d.version}. Nothing in it is used until you approve it.', 'success')
+        return _back('measures', d.id)
+    except svc.ProtocolError as e:
+        flash(str(e), 'error')
+        return _back('versions')
+
+
+@bp.post('/draft/<int:version_id>/section')
+@login_required
+@admin_required
+def section_accept(version_id: int):
+    """Accept one section of a starter draft as it was shown, leave a practice choice out, or take either back; then on to
+    the next one waiting."""
+    key = request.form.get('key', '')
+    try:
+        if request.form.get('undo'):
+            section = protocol_sections.undo(version_id, key)
+        elif request.form.get('put_back'):
+            section = protocol_sections.put_back(version_id, request.form['put_back'])
+        else:
+            digest = request.form.get('digest', '')
+            if request.form.get('leave_out'):
+                section = protocol_sections.leave_out(version_id, key, digest)
+                flash('Left out. Check who the other targets for that measure now apply to.', 'success')
+            else:
+                section = protocol_sections.accept(version_id, key, digest, current_user)
+            if section is None:
+                flash('Every section is accepted. Approve the version below.', 'success')
+    except svc.ProtocolError as e:
+        db.session.rollback()
+        flash(str(e), 'error')
+        section = next((s for s in protocol_sections.sections(db.get_or_404(ProtocolVersion, version_id)) if s['key'] == key), None)
+    if section is None:
+        return _back('versions', version_id)
+    return _back(section['tab'], version_id, section['anchor'])
 
 
 @bp.post('/draft/discard')

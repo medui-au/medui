@@ -3,6 +3,30 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.81.0 — public pre-release (December 2026)
+
+**Upgrade from 0.80.1**: `./upgrade.sh`. One database change (a new column) and the redaction core 0.2.24. **Recommended for every practice that uses a
+cloud model.** Refresh any MedUI page left open during the upgrade.
+
+- **Fixed: a patient's date of birth could be left in text sent to a cloud model.** Some reports join it to the next word
+  ("Birthdate:dd/mm/yyyySex:F"), and it wasn't replaced (upstream ADR-281). The privacy check didn't report it either. The new redaction core also replaces:
+  - labelled ID numbers across a wide gap or on the next line;
+  - the patient's names, and practitioners' longer surnames, run into another word;
+  - names after a title, role, sign-off or relationship, or beside a redacted name.
+
+  A few more ordinary words are replaced as a result. Redaction is rule-based and not perfect. Names in consultation recordings are the most likely
+  to be missed.
+- **A starter protocol for care plans.** A practice no longer has to write its own from nothing. Targets published in
+  Australian guidelines, with their sources, wait as a draft in **Admin → Practice Protocols** for your practice to accept, change or leave out, with example
+  condition wording and prevention lines. The version can be approved only when every section is accepted, and no care plan uses any of it before that.
+  - Six of the targets are one general practice's own choices: no guideline cited sets them for the whole group. They are marked **practice choice**, and
+    each has its own **Accept this choice** and **Leave out**.
+  - The upgrade adds it only if your practice has never had a protocol, draft or approved. Otherwise your protocol isn't touched, and **Load the starter protocol** on the
+    Versions tab makes a draft of it if you want one.
+  - The setup wizard is still there for a practice that prefers to choose each target.
+- **Care plan wording.** 13 more condition names, and revised starter wording for some medicines, in new installations. A practice that already has these tables keeps
+  its wording. **Add any new starter wording** brings in the new names, unapproved.
+
 ## 0.80.1 — public pre-release (December 2026)
 
 **Upgrade from 0.80.0**: `./upgrade.sh`. No database change. Nothing to set. **Recommended for every practice that files documents to Best

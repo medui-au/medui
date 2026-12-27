@@ -3,7 +3,7 @@ title: Privacy Review
 area: Administration
 roles: [admin]
 requires_ai: true
-reviewed: 2026-12-06
+reviewed: 2026-12-27
 related: [flagged-requests, ai-drafts, setup]
 ---
 
@@ -29,6 +29,15 @@ removed when written with a space beside the hyphen ("Smith- Jones") too. The pa
 name, surname and preferred name are removed whatever their capitals, even when the name is also an
 everyday word ("phone call from hazel"): the word goes too wherever it stands, which can take a word
 that was not the name. Middle names, shortened names and very short names keep needing a capital.
+
+Some things are told by what stands beside them. The patient's date of birth is removed in any
+wording, even run into the next word ("Birthdate:01/02/1950Sex:F") or spoken in a recording. A name
+is removed after a title, role or sign-off, over a line end or a wide gap; after a relationship
+("grandson Zephyrino"); beside a name already removed; and near talk of an email address or a spelling in a
+recording. So is a number after an ID label. This can take a word that was not a name, and a name
+with nothing beside it to show what it is can still be left, most often in a recording. Read what is
+sent when it matters.
+
 The practice's own name becomes
 `[Redacted UsualPractice: …]`, so the AI can still tell it is your practice, and the answer shows
 the name again. Then it **checks the text it is about to send** for

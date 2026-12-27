@@ -77,15 +77,16 @@ DEFAULT_HANDLES = (
     ('valve_replaced', 'a replaced heart valve', '3692, 3694, 3695, 13256', ''),
     ('atrial_fibrillation', 'atrial fibrillation', '1079, 1080, 1081, 5319, 9519, 9520, 27726', ''),
     ('atrial_flutter', 'atrial flutter', '1113', ''),
-    ('heart_failure', 'heart failure', '1345, 1347, 1348, 6178, 6179, 11800, 27698', ''),
+    ('heart_failure', 'heart failure', '1345, 1346, 1347, 1348, 1350, 1475, 6178, 6179, 11800, 27698', ''),
     ('high_blood_pressure', 'high blood pressure', '1470, 5, 1476, 1480, 1481, 8012', 'Not borderline (1471) or white coat (1472)'),
     ('high_cholesterol', 'high cholesterol', '1438, 1445, 4, 27697', ''),
     ('familial_cholesterol', 'inherited high cholesterol', '1446, 6376, 6377, 6378', 'Familial hypercholesterolaemia'),
     # Mental health
-    ('depression', 'depression', '757, 758, 760, 5205, 5893, 7920, 27517', 'Not postnatal (759) or adjustment disorder'),
+    ('depression', 'depression', '757, 758, 760, 5205, 5893, 7920, 27517', 'Not postnatal (759); adjustment disorder has its own name'),
     ('depression_anxiety', 'depression with anxiety', '2233, 243', ''),
     ('low_mood', 'low mood', '1054, 13246', 'Best Practice uses 1054 for dysthymia and for "feeling sad"'),
     ('anxiety', 'anxiety', '245, 246, 244, 29080', 'Includes social anxiety and health anxiety'),
+    ('adjustment_disorder', 'an adjustment disorder', '5262, 5263, 5264, 5266', 'With or without low mood or anxiety'),
     ('panic', 'panic attacks', '247', ''),
     ('ptsd', 'post-traumatic stress disorder (PTSD)', '3059', ''),
     ('ocd', 'obsessive compulsive disorder (OCD)', '2557', ''),
@@ -140,12 +141,25 @@ DEFAULT_HANDLES = (
     ('kidney_transplant', 'a kidney transplant', '3765', ''),
     ('dialysis', 'kidney disease treated with dialysis', '2882, 2853', ''),
     ('kidney_stones', 'a history of kidney stones', '435', ''),
+    # Other conditions
+    ('haemochromatosis', 'haemochromatosis', '2039, 5184, 9419, 28812, 28813', 'All forms'),
+    ('reflux', 'gastro-oesophageal reflux disease', '3127', 'GORD'),
+    ('colonic_polyps', 'a history of colonic polyps', '1036, 2429, 7579, 2805, 13463', ''),
+    ('vitamin_b12_deficiency', 'vitamin B12 deficiency', '741, 203, 193', ''),
+    ('fatty_liver', 'metabolic dysfunction-associated steatotic liver disease (MASLD)', '1037, 13718, 27675, 27775', 'Fatty liver disease'),
+    ('adhd', 'ADHD', '113, 28899, 28900, 28901, 28902, 28903', 'All forms'),
+    ('excess_weight', 'excess weight', '993, 2540, 7028, 8286, 8287, 11839, 2539, 8288', 'All grades'),
+    ('prostate_cancer', 'prostate cancer', '478', ''),
+    ('breast_cancer', 'breast cancer', '449', ''),
+    ('skin_cancer', 'non-melanoma skin cancer', '483, 484, 3229, 3936, 329, 3933, 7160, 8362', ''),
+    ('melanoma', 'melanoma (past or current)', '2273, 5599, 5602, 5603, 5607, 5608, 5875, 29049', ''),
+    ('psoriasis', 'psoriasis', '3051, 3053, 5121, 5691, 5747, 8015, 13156, 3050, 5690', 'Not scalp psoriasis'),
 )
 _HEART = 'coronary_disease, angina, heart_attack, coronary_stent, coronary_angioplasty, heart_bypass'
 _BRAIN = 'stroke, tia, cerebrovascular, carotid, carotid_treated'
 _ANEURYSM = 'abdominal_aneurysm, thoracic_aneurysm, aortic_aneurysm, aortic_root'
 _VALVE = 'bicuspid_valve, aortic_stenosis, aortic_regurgitation, mitral_regurgitation, valve_replaced'
-_MOOD = 'depression, depression_anxiety, low_mood, anxiety, panic, ptsd, ocd'
+_MOOD = 'depression, depression_anxiety, low_mood, anxiety, adjustment_disorder, panic, ptsd, ocd'
 _SEVERE = 'bipolar, schizophrenia, schizoaffective'
 _OSTEO = 'osteoarthritis, arthritis_knee, arthritis_hip, arthritis_spine, arthritis'
 _INFLAMED = 'rheumatoid, psoriatic, ankylosing, inflammatory_arthritis, polymyalgia, lupus'

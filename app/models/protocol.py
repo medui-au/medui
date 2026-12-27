@@ -56,6 +56,8 @@ class ProtocolVersion(db.Model):
     review_due_on   = db.Column(db.Date)
     created_by_id   = db.Column(db.Integer, db.ForeignKey('users.id'))
     created_at      = db.Column(db.DateTime, default=_now)
+    # Starter protocol only (ADR-282): the sections accepted so far (protocol_sections). None: written by the practice.
+    sections_read   = db.Column(db.JSON(none_as_null=True))
 
     approved_by = db.relationship('User', foreign_keys=[approved_by_id])
     options     = db.relationship('ProtocolOption', backref='protocol_version', cascade='all, delete-orphan',

@@ -37,7 +37,8 @@ and approved it. A GP still chooses every patient's target; the protocol only de
 
 {% if draft %}
 <div class="wz-missing">There is already a draft (version {{ draft.version }}). Approve or discard it on the
-<a href="{{ url_for('protocols.index', tab='versions') }}">Versions tab</a> before running the wizard.</div>
+<a href="{{ url_for('protocols.index', tab='versions') }}">Versions tab</a> before running the wizard.
+{% if draft.sections_read is not none %}It is the starter protocol: once discarded, it can be loaded again from the same tab.{% endif %}</div>
 {% else %}
 {% if live %}<p class="wz-muted">Version {{ live.version }} is in use. The wizard builds a new draft from scratch; version {{ live.version }} stays in use until the draft is approved.</p>{% endif %}
 {% if q.missing_guidelines %}<p class="wz-muted">{{ q.missing_guidelines }} of the guidelines cited here are not yet in your guideline library: building the draft adds them.</p>{% endif %}

@@ -169,7 +169,7 @@ def test_install_seeds_add_the_guidelines_once(ctx, no_wording):
     _seed_gpccmp_pipeline()
     _seed_gpccmp_pipeline()
     assert CareplanGuideline.query.count() == len(cat.GUIDELINES)
-    assert svc.draft_version() is None and svc.live_version() is None   # still no protocol shipped
+    assert svc.live_version() is None   # the starter protocol is only a draft (test_starter_protocol)
 
 
 def test_seeded_result_tokens_fit_the_measures_that_link_to_them():
@@ -208,8 +208,10 @@ def test_wizard_measures_have_their_tokens_on_a_new_installation(ctx, no_wording
     from app.models.careplan import CareplanResultToken as T
     from app.services.careplan_service import ensure_fact_tokens
     _seed_gpccmp_pipeline()
-    assert T.query.count() == len(cat.RESULT_TOKENS)
+    assert sum(bool(t.loinc_codes) for t in T.query) == len(cat.RESULT_TOKENS)
+    svc.discard_draft()                             # the starter protocol, for a practice that prefers the wizard
     assert _client(ctx, ctx.admin).post('/admin/protocols/wizard', data=_all_answers()).status_code == 302
+    assert svc.draft_version().sections_read is None
     ensure_fact_tokens()
     by_key = {t.key: t for t in T.query.all()}
     assert T.query.count() == len(by_key)
@@ -229,7 +231,7 @@ def test_install_seeds_add_the_one_page_care_plan_once(ctx, no_wording, monkeypa
     from app.commands.install import _care_plan_items_to_add
     monkeypatch.delenv('GRID_CARE_PLANS_ENABLED', raising=False)
     new = _care_plan_items_to_add()                 # what an upgrade's dry run lists before asking
-    assert new[:2] == ['workflow: GPCCMP v1', 'workflow: GPCCMP v2'] and len(new) == 5
+    assert new[:2] == ['workflow: GPCCMP v1', 'workflow: GPCCMP v2'] and len(new) == 6
     _seed_gpccmp_pipeline()
     assert _care_plan_items_to_add() == []
     _seed_gpccmp_pipeline()

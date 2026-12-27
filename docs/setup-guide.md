@@ -232,9 +232,14 @@ cloud models. See [seed data](seed-data.md).
 
 #### GP Chronic Condition Management Plans
 
-Care plans and patient targets (Patient Data → Patient Targets) start with **no practice protocol**:
-MedUI ships no targets of its own. Before doctors use them, an administrator builds the practice's
-protocol in **Admin → Practice Protocols**. The quickest way is **Set up with the wizard**: one
+Care plans and patient targets (Patient Data → Patient Targets) start with **no practice protocol in use**. A
+**starter protocol** waits as a draft in **Admin → Practice Protocols**: targets published in Australian guidelines, with their sources, for the practice to accept, change or
+leave out. Before doctors use care plans, an
+administrator and the practice's clinical lead read it section by section, change what the practice wants, choose **Read and accepted** on
+each section, and approve the version with a review date and the sign-off. Six targets marked *practice choice* are one general practice's own, not set by a cited guideline for the whole group:
+accept each or leave it out.
+
+To choose every target yourself instead, discard the draft (Versions tab) and use **Set up with the wizard**: one
 question per measure and patient group, choosing among options from Australian guidelines (each
 shown with the passage it rests on), plus example condition wording and prevention lines to keep or
 drop. Nothing is chosen in advance. The wizard writes a **draft**: read it through, edit what the
