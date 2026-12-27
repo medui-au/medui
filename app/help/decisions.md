@@ -20,9 +20,15 @@ practice's own sentences and the AI writes the text around them ([GPCCMP v2](hel
 For **GPCCMP v1**, choose the workflow in the AI Assistant and press **Run**. The page opens and nothing has been sent.
 
 - **Conditions**: those coded in the record are ticked. Untick, tick or add your own.
-- **Targets**: a target the patient already has stands until you change it. A **NEW** line shows your
-  default, or the practice's. Where the record leads to more than one target, you choose. Mark each
-  new target *discuss at this visit* or *discussed already*.
+- **Targets**: a target the patient already has stands until you change it. MedUI lists the targets the practice has approved beside
+  the conditions coded in the record. A **NEW** line has the one you affirmed or replaced for all your patients in
+  [My default targets](help:patient-targets.my-defaults) filled in where it fits, for you to confirm or change. You choose the others here,
+  or *No target*, and the plan waits until you have. One chosen in the last plan is filled in too. The weight at a BMI of 25 is shown
+  *for information*, not as a target. Mark each new target *discuss at this visit* or *discussed already*.
+- **Why this target**, under each target, opens to show who approved, affirmed and chose it, and when, the practice protocol's rule in full,
+  what was found in this patient's record, the guideline cited, and the sum behind a weight MedUI worked out. It says so where no guideline is cited, and
+  where something in the rule isn't known for this patient. It follows the target you choose, and stays after a target is set. What was
+  found is read from the record now, not when the target was set. Check it before you confirm; it isn't printed or sent to the AI.
 - **The patient's concerns and goals**: type or dictate. This, with the names of the
   conditions, is all the AI is given. Leave it empty and the plan has no AI wording.
 - **Standard goals, actions and referrals**: from the practice protocol, printed word for

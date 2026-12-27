@@ -88,8 +88,8 @@ dialog.cw-dialog::backdrop { background:rgba(0,0,0,0.4); }
 and a change applies to the next plan. These tabs aren't part of a protocol version. {% if not is_admin %}Only an administrator can change them.{% endif %}</p>
 {% else %}
 <p class="pp-muted">The practice's own target options, wording and prevention lines for GP Chronic Condition
-Management Plans. A GP sees these options for each patient and makes the choice; MedUI preselects an option
-only where this protocol's rule matches a condition coded in the patient's record.
+Management Plans. MedUI lists the targets the practice has approved beside the conditions coded in the record.
+The doctor chooses each one.
 {% if not can_edit %}{% if is_admin %} To change anything, start a new draft (Versions tab).{% else %} Only an administrator can change the protocol.{% endif %}{% endif %}</p>
 {% endif %}
 
@@ -146,8 +146,8 @@ only where this protocol's rule matches a condition coded in the patient's recor
         <label>Unit</label><input class="form-control" name="unit" value="{{ m.unit or '' }}" style="max-width:10rem;">
         <label>Part of</label>
         <select class="form-control" name="scope" style="max-width:18rem;">
-          <option value="protocol" {{ 'selected' if m.scope.value == 'protocol' }}>GPCCMP protocol (options can be preselected)</option>
-          <option value="individual" {{ 'selected' if m.scope.value == 'individual' }}>Individual patients only (never preselected)</option>
+          <option value="protocol" {{ 'selected' if m.scope.value == 'protocol' }}>GPCCMP protocol (options can have a rule)</option>
+          <option value="individual" {{ 'selected' if m.scope.value == 'individual' }}>Individual patients only (no rules)</option>
         </select>
         <label>Result token</label>
         <select class="form-control" name="token_key" style="max-width:28rem;"><option value="">(none)</option>{% for t, st in token_choices[m.id] %}<option value="{{ t.key }}" {{ 'selected' if t.key == m.token_key }}>{{ t.key }}: {{ t.label }}{% if t.loinc_codes %} · {{ t.loinc_codes | join(', ') }}{% endif %}{% if t.expected_unit %} · {{ t.expected_unit }}{% endif %}{% if st == 'unchecked' %} · codes not checked{% endif %}</option>{% endfor %}</select>
@@ -164,7 +164,7 @@ only where this protocol's rule matches a condition coded in the patient's recor
       <div class="lbl">{{ o.label }}{% if o.gp_sets %} <span class="pp-tag">GP sets</span>{% endif %}</div>
       {% if o.patient_group %}<div class="pp-kv"><b>For:</b> {{ o.patient_group }}</div>{% endif %}
       {% if o.plan_wording %}<div class="pp-kv"><b>Plan wording:</b> {{ o.plan_wording }}</div>{% endif %}
-      <div class="pp-kv"><b>Preselected when:</b> {% if o.default_rule %}{{ rule_text(o.default_rule) }} <span class="pp-muted">(priority {{ o.priority }})</span>{% else %}never (the GP chooses it){% endif %}</div>
+      <div class="pp-kv"><b>Listed for:</b> {% if o.default_rule %}{{ rule_text(o.default_rule) }} <span class="pp-muted">(order {{ o.priority }})</span>{% else %}no rule (the GP looks for it){% endif %}</div>
       {% if o.rationale %}<div class="pp-kv"><b>Why:</b> {{ o.rationale }}</div>{% endif %}
       {% for c in o.citations %}
       <div class="pp-cite">{{ c.guideline.title }}{% if c.guideline.edition %}, {{ c.guideline.edition }}{% endif %}{% if c.section_ref %} · {{ c.section_ref }}{% endif %}{% if c.quote %}: <q>{{ c.quote }}</q>{% endif %}
@@ -180,8 +180,8 @@ only where this protocol's rule matches a condition coded in the patient's recor
           <label>For (patient group)</label><input class="form-control" name="patient_group" value="{{ o.patient_group or '' }}">
           <label>Plan wording</label><textarea class="form-control" name="plan_wording">{{ o.plan_wording or '' }}</textarea>
           <label>Why (rationale)</label><textarea class="form-control" name="rationale">{{ o.rationale or '' }}</textarea>
-          <label>Preselect rule (JSON)</label><input class="form-control pp-mono" name="default_rule" value="{{ (o.default_rule | tojson | forceescape) if o.default_rule else '' }}" placeholder='{"any": ["isIHD", "isCVA"]}'>
-          <label>Priority</label><input class="form-control" name="priority" value="{{ o.priority }}" style="max-width:6rem;">
+          <label>Rule: whose record it is listed for (JSON)</label><input class="form-control pp-mono" name="default_rule" value="{{ (o.default_rule | tojson | forceescape) if o.default_rule else '' }}" placeholder='{"any": ["isIHD", "isCVA"]}'>
+          <label>Order in the list</label><input class="form-control" name="priority" value="{{ o.priority }}" style="max-width:6rem;">
           <label>GP sets</label><label style="padding-top:0;"><input type="checkbox" name="gp_sets" {{ 'checked' if o.gp_sets }}> the target is left for the GP to set</label>
           <div class="full pp-muted">Flags you can use: {{ flags | join(', ') }}. isBMI25plus, isAge70plus, isNonDrinker and isATSI come from the latest weight and height, age, alcohol status, and Aboriginal and Torres Strait Islander status, not coded conditions. Rule parts: "any", "all", "none" (lists of flags), or {"always": true}. Lower priority numbers are tried first. A label can hold a result token in braces, such as {weight_bmi25}: the patient's value is filled in when the GP confirms it.</div>
           <div class="full"><button class="btn btn-primary btn-sm">Save option</button></div>

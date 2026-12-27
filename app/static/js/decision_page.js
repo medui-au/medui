@@ -42,11 +42,21 @@
         const opt = choice.options[choice.selectedIndex];
         const set = !['', 'none', 'cur'].includes(choice.value);
         hide(row.querySelector('[data-value]'), !(opt && opt.hasAttribute('data-needs-value')));
-        // A reason is asked for only when the doctor moves away from what was offered.
+        // A reason is asked for only when the doctor chooses other than a target listed for this record.
+        const listed = !!row.querySelector(`[data-why="${CSS.escape(choice.value)}"][data-why-offered]`);
         const reason = row.querySelector('[data-reason]');
-        hide(reason, !set || (choice.value === choice.dataset.offered && !reason.value));
+        hide(reason, !set || (listed && !reason.value));
         hide(row.querySelector('[data-status]'), !set);
         hide(row.querySelector('[data-stands]'), choice.value !== 'cur');
+        // Why this target: the chosen one's, or each offered one's while none is chosen.
+        let any = false;
+        row.querySelectorAll('[data-why]').forEach(w => {
+            const on = choice.value ? w.dataset.why === choice.value : w.hasAttribute('data-why-offered');
+            const named = [...choice.options].find(o => o.value === w.dataset.why);
+            w.querySelector('[data-why-name]').textContent = !choice.value && named ? named.text : '';
+            hide(w, !on); any = any || on;
+        });
+        hide(row.querySelector('[data-whys]'), !any);
     }
 
     // The sentence being affirmed names the targets still to be discussed.

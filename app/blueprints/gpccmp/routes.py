@@ -47,7 +47,7 @@ def _drafts():
 
 
 def _flags(patient_id: int) -> dict:
-    """The Disease Profile's coded flags; {} if BP can't be read (nothing is then preselected)."""
+    """The Disease Profile's coded flags; {} if BP can't be read (nothing is then listed for them)."""
     return targets.coded_flags(patient_id)
 
 
@@ -276,12 +276,20 @@ def my_targets():
 @doctor_required
 def my_targets_save():
     from app.services import doctor_target_service as mine
+    f, action = request.form, request.form.get('action')
+    version_id = f.get('version', type=int)
     try:
-        row = mine.save(current_user, request.form.get('measure', type=int), request.form.get('option', ''),
-                        '' if request.form.get('action') == 'clear' else request.form.get('value', ''),
-                        request.form.get('reason', ''))
-        flash('Your default was saved. It is offered for new targets; no patient was changed.' if row else
-              'You now use the practice target. No patient was changed.', 'success')
+        if action == 'affirm_all':
+            n = mine.affirm_all(current_user, version_id)
+            flash(f'You affirmed {n} practice target{"" if n == 1 else "s"} for all patients they fit. No patient was changed.', 'success')
+        elif action == 'clear':
+            mine.save(current_user, f.get('measure', type=int), f.get('option', ''), '', '')
+            flash('Cleared: you choose this target for each patient. No patient was changed.', 'success')
+        else:
+            value = f.get('practice', '') if action == 'affirm' else f.get('value', '')
+            row = mine.save(current_user, f.get('measure', type=int), f.get('option', ''), value, f.get('reason', ''), version_id)
+            flash('Type your own target first.' if row is None else 'You affirmed the practice target for all patients it fits. No patient was changed.'
+                  if row.affirms else 'Your own target was saved for all patients it fits. No patient was changed.', 'success' if row else 'error')
     except mine.DoctorTargetError as e:
         flash(str(e), 'error')
     return redirect(url_for('gpccmp.my_targets'))

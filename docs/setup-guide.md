@@ -247,6 +247,10 @@ practice wants changed, and approve it with a review date and the sign-off. The 
 be built by hand from an empty draft (Versions tab). `install seeds` adds the cited guidelines to the
 guideline library (new ones only). The clinical content is the practice's own and its responsibility.
 
+Once the version is approved, **each doctor** opens **User Data → My Default Targets** once and affirms each practice target, or puts their own in its place
+with a reason. What they chose is then filled in on a care plan where it fits the record, for them to confirm or change for that patient. Until they do, each new
+target waits for them to choose.
+
 The example condition wording is written for patients, because the plan prints it word for word.
 
 Then, with AI on, choose a care plan workflow, give it a model and activate it as above. There are two, and a practice can

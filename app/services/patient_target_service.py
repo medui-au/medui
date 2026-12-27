@@ -1,8 +1,8 @@
 """Patient targets (ADR-172): each patient's current target per measure, set by their GP.
 
-The practice protocol (ADR-171) supplies the options and a preselect rule over coded conditions.
-The GP confirms the preselected option, chooses another, or sets an individual value; nothing is
-stored until they confirm. Rows are append-only: a change closes the current row and adds a new one.
+The practice protocol (ADR-171) supplies the options, each with a rule over coded conditions. MedUI
+lists those that match the record; the GP chooses one, chooses another, or sets an individual value.
+Nothing is chosen for them (ADR-284) and nothing is stored until they save. Rows are append-only: a change closes the current row and adds a new one.
 MedUI never sets a target itself and never says whether one is met.
 """
 from datetime import datetime, timezone
@@ -15,7 +15,7 @@ from app.models.protocol import (MeasureScope, PatientTarget, ProtocolMeasure, P
 from app.services import colonoscopy, screening_register
 from app.services import protocol_service as protocols
 
-# Disease Profile flag → how a GP reads it in "why preselected".
+# Disease Profile flag → how a GP reads it in "why".
 FLAG_LABELS = {
     'isDiabetes': 'diabetes', 'isIDDM': 'type 1 diabetes', 'isNIDDM': 'type 2 diabetes', 'isIHD': 'IHD',
     'isHT': 'hypertension', 'isAF': 'atrial fibrillation', 'isCVA': 'stroke/TIA', 'isVasculopathy': 'vasculopathy',
@@ -62,26 +62,26 @@ def history(patient_id: int) -> dict[int, list[PatientTarget]]:
 
 def why_text(option, flags: dict, version) -> str:
     """'Practice protocol v1: IHD, diabetes coded', or the fallback wording."""
-    if option is None:
-        return ''
     rule = option.default_rule or {}
     found = protocols.matching_flags(rule, flags)
     vtag = f'Practice protocol v{version.version}' if version else 'Practice protocol'
     if found:
         return f'{vtag}: {protocols.flag_words(found, FLAG_LABELS)}'
     if rule.get('always'):
-        return f'{vtag}: the default for everyone else'
+        return f'{vtag}: everyone else'
     return vtag
 
 
-def one_per_label(options: list, default=None, current=None) -> list:
+def one_per_label(options: list, matched=(), current=None) -> list:
     """The options a GP chooses between, one per label (ADR-182). A wizard-built protocol has one row per
     patient group, so the same target can appear more than once; the GP sees it once, as the row that
-    is preselected for this patient (or holds the current target), else the first by priority."""
+    matches this patient's record (or holds the current target), else the first in the protocol's order.
+    An option that is information only is left out, unless it holds the current target."""
     current_id = getattr(current, 'option_id', None)
-    default_id = default.id if default else None
+    matched_ids = {o.id for o in matched}
+    options = [o for o in options if not protocols.is_information(o) or o.id == current_id]
     chosen = {}
-    for o in sorted(options, key=lambda o: (o.id != current_id, o.id != default_id, o.priority, o.id or 0)):
+    for o in sorted(options, key=lambda o: (o.id != current_id, o.id not in matched_ids, o.priority, o.id or 0)):
         chosen.setdefault(o.label.strip().lower(), o)
     picked = {o.id for o in chosen.values()}
     return [o for o in options if o.id in picked]
@@ -90,7 +90,7 @@ def one_per_label(options: list, default=None, current=None) -> list:
 def build_rows(patient_id: int, flags: dict, latest: dict | None = None) -> dict:
     """What the targets screen shows.
 
-    rows: one per measure that is relevant (a protocol option is preselected for these coded
+    rows: one per measure that is relevant (a protocol option's rule matches these coded
     conditions) or already has a target. addable: the other active measures, for "Add a measure".
     latest: {token_key: fetch_values row} for the latest value beside each target."""
     version = protocols.live_version()
@@ -102,22 +102,24 @@ def build_rows(patient_id: int, flags: dict, latest: dict | None = None) -> dict
     figs = figures(patient_id, [o for opts in by_measure.values() for o in opts])
     for m in protocols.measures():
         options = by_measure.get(m.id, [])
-        default = protocols.default_option(options, flags) if m.scope == MeasureScope.protocol else None
-        options = one_per_label(options, default, current.get(m.id))
+        found = protocols.matching_options(options, flags) if m.scope == MeasureScope.protocol else []
+        info = [o for o in found if protocols.is_information(o)]
+        matched = [o for o in found if not protocols.is_information(o)]
+        options = one_per_label(options, matched, current.get(m.id))
         row = {
-            'measure': m, 'options': options, 'default': default,
-            'why': why_text(default, flags, version), 'current': current.get(m.id),
+            'measure': m, 'options': options, 'matched': {o.id: why_text(o, flags, version) for o in matched},
+            'info': [information(o, figs) for o in info], 'current': current.get(m.id),
             'history': hist.get(m.id, [])[1:] if current.get(m.id) else hist.get(m.id, []),
             'latest': latest.get(m.token_key) if m.token_key else None,
             'shown': {o.id: protocols.shown(o.label, figs) for o in options},
         }
-        (rows if (default or row['current']) else addable).append(row)
+        (rows if (matched or row['current']) else addable).append(row)
     return {'version': version, 'rows': rows, 'addable': addable}
 
 
 def coded_flags(patient_id: int) -> dict:
     """The Disease Profile's coded flags, plus the measured ones (ADR-236); {} for what BP can't
-    give (nothing is then preselected on its account)."""
+    give (nothing is then listed on its account)."""
     from app.services.clinical_service import ClinicalService
     try:
         profile = ClinicalService.get_disease_profile(patient_id) or {}
@@ -197,9 +199,21 @@ def measured_labels(flags: dict) -> list[str]:
     return [FLAG_LABELS[f] for f, v in flags.items() if v and f in protocols.MEASURED_FLAGS]
 
 
+def information(option, figs: dict) -> str:
+    """'Weight at BMI 25: 76 kg', from a label MedUI works out; '' where the measurement isn't recorded."""
+    from app.services import careplan_service
+    out = []
+    for k in protocols.placeholders(option.label):
+        if figs.get(k) in (None, ''):
+            return ''
+        name, unit = (careplan_service.FACT_TOKENS.get(k) or (k, '', None))[:2]
+        out.append(f'{name}: {figs[k]} {unit}'.strip())
+    return '; '.join(out)
+
+
 def figures(patient_id: int, options) -> dict:
     """{token: value} for the tokens the options' labels hold (ADR-236); {} if there are none or BP
-    can't be read (the label then shows "[not recorded]" and can't be confirmed)."""
+    can't be read (the information is then left out)."""
     keys = sorted({k for o in options for k in protocols.placeholders(o.label)})
     if not keys:
         return {}
@@ -213,10 +227,10 @@ def figures(patient_id: int, options) -> dict:
 
 
 BASIS_WORDS = {
-    TargetBasis.default: 'the practice protocol default, confirmed by the doctor',
+    TargetBasis.default: "the practice's target for the coded conditions, chosen by the doctor",
     TargetBasis.option: 'another practice protocol option, chosen by the doctor',
     TargetBasis.individual: 'set individually for this patient by the doctor',
-    TargetBasis.doctor_default: "the doctor's own default, confirmed by the doctor",
+    TargetBasis.doctor_default: "the doctor's own default, chosen by the doctor",
 }
 
 AI_NOTE = ("The targets this patient's doctor has set, from MedUI's patient targets page, one row per "
@@ -226,7 +240,7 @@ AI_NOTE = ("The targets this patient's doctor has set, from MedUI's patient targ
 
 def ai_block(patient_id: int) -> dict:
     """The 'patient_targets' data block (ADR-234): every measure that applies to this patient, with
-    the target only where a doctor has set or confirmed one. The practice's preselected option is
+    the target only where a doctor has set or confirmed one. The practice's own option is
     left out until then, and so are the doctor's name and free-text reason."""
     flags = coded_flags(patient_id)
     data = build_rows(patient_id, flags, latest_values(patient_id, protocols.measures()))
@@ -288,8 +302,10 @@ def confirm(patient_id: int, user, choices: list[dict], flags: dict, context: st
     version = protocols.live_version()
     by_measure = protocols.options_by_measure(version)
     current = current_targets(patient_id)
+    from app.services import doctor_target_service
+    standing = doctor_target_service.current(user.id)
     try:
-        new_rows = _apply(patient_id, user, choices, flags, context, version, by_measure, current)
+        new_rows = _apply(patient_id, user, choices, flags, context, version, by_measure, current, standing)
     except TargetError:
         db.session.rollback()
         raise
@@ -300,22 +316,22 @@ def confirm(patient_id: int, user, choices: list[dict], flags: dict, context: st
     return new_rows
 
 
-def _apply(patient_id, user, choices, flags, context, version, by_measure, current) -> list[PatientTarget]:
+def _apply(patient_id, user, choices, flags, context, version, by_measure, current, standing) -> list[PatientTarget]:
+    from app.services import doctor_target_service
     new_rows = []
-    figs = figures(patient_id, [o for opts in by_measure.values() for o in opts])
     for c in choices:
         measure = db.session.get(ProtocolMeasure, int(c['measure_id']))
         if measure is None or not measure.active:
             raise TargetError('Unknown measure.')
         value = (c.get('value_text') or '').strip()
         reason = (c.get('reason') or '').strip() or None
-        option = None
+        option = mine = None
         if c.get('doctor_target_id'):
             from app.models.decisions import DoctorTarget
             own = db.session.get(DoctorTarget, int(c['doctor_target_id']))
             if own is None or own.user_id != user.id or own.measure_id != measure.id or own.superseded_at:
                 raise TargetError(f'{measure.label}: that is no longer one of your defaults.')
-            value, basis = own.value_text, TargetBasis.doctor_default
+            value, basis, mine = own.value_text, TargetBasis.doctor_default, own
         elif c.get('option_id'):
             option = db.session.get(ProtocolOption, int(c['option_id']))
             if option is None or option not in by_measure.get(measure.id, []):
@@ -325,12 +341,16 @@ def _apply(patient_id, user, choices, flags, context, version, by_measure, curre
                     raise TargetError(f'{measure.label}: enter the target you are setting.')
                 basis = TargetBasis.individual
             else:
-                value = protocols.fill(option.label, figs) if protocols.placeholders(option.label) else option.label
-                if value is None:
-                    raise TargetError(f'{measure.label}: "{option.label}" needs a measurement this patient '
-                                      'has no record of: set an individual target instead.')
-                default = protocols.default_option(by_measure.get(measure.id, []), flags)
-                basis = TargetBasis.default if default is not None and default.id == option.id else TargetBasis.option
+                if protocols.is_information(option):                # worked out by MedUI: not a target to choose (ADR-284)
+                    if current.get(measure.id) and current[measure.id].option_id == option.id:
+                        continue                                    # set before that: it stands as it is
+                    raise TargetError(f'{measure.label}: that figure is for information. Enter the target you are setting.')
+                value = option.label
+                matched = {o.id for o in protocols.matching_options(by_measure.get(measure.id, []), flags)}
+                basis = TargetBasis.default if option.id in matched else TargetBasis.option
+                held = standing.get((measure.id, option.code))
+                if option.id in matched and held and held.affirms and doctor_target_service.in_step(held, option, version):
+                    mine = held
         else:
             if not value:
                 raise TargetError(f'{measure.label}: enter the individual target.')
@@ -342,7 +362,8 @@ def _apply(patient_id, user, choices, flags, context, version, by_measure, curre
             continue
         row = PatientTarget(patient_id=patient_id, measure_id=measure.id, option_id=option.id if option else None,
                             value_text=value, basis=basis, reason=reason, set_by_id=user.id, set_at=_now(),
-                            protocol_version_id=version.id if version else None, context=context)
+                            protocol_version_id=version.id if version else None, context=context,
+                            doctor_target_id=mine.id if mine else None)
         db.session.add(row)
         db.session.flush()
         if prev:

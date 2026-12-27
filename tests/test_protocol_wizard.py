@@ -50,11 +50,11 @@ def _o(i, label, priority=10):
     return SimpleNamespace(id=i, label=label, priority=priority)
 
 
-def test_one_per_label_keeps_the_preselected_or_current_row():
+def test_one_per_label_keeps_the_matching_or_current_row():
     a1, a2, b = _o(1, '< 130/80 mmHg', 10), _o(2, '< 130/80 mmHg', 20), _o(3, '< 140/90 mmHg', 30)
     assert [o.id for o in pts.one_per_label([a1, a2, b])] == [1, 3]
-    assert [o.id for o in pts.one_per_label([a1, a2, b], default=a2)] == [2, 3]
-    assert [o.id for o in pts.one_per_label([a1, a2, b], default=a2, current=SimpleNamespace(option_id=1))] == [1, 3]
+    assert [o.id for o in pts.one_per_label([a1, a2, b], matched=[a2])] == [2, 3]
+    assert [o.id for o in pts.one_per_label([a1, a2, b], matched=[a2], current=SimpleNamespace(option_id=1))] == [1, 3]
 
 
 # ── Database ──────────────────────────────────────────────────────────────────
@@ -127,9 +127,9 @@ def test_wizard_needs_every_answer_and_builds_a_draft(ctx):
 
     # LDL: established disease beats diabetes, which beats GP-sets for everyone else.
     ldl = [o for o in d.options if o.measure.key == 'ldl']
-    assert svc.default_option(ldl, {'isDiabetes': 1, 'isIHD': 1}).code == 'ldl_14_50__ascvd'
-    assert svc.default_option(ldl, {'isDiabetes': 1}).code == 'ldl_20__high_risk'
-    assert svc.default_option(ldl, {}).code == 'ldl_gp__general'
+    codes = lambda flags: [o.code for o in svc.matching_options(ldl, flags)]        # noqa: E731
+    assert codes({'isDiabetes': 1, 'isIHD': 1})[0] == 'ldl_14_50__ascvd'
+    assert codes({'isDiabetes': 1}) == ['ldl_20__high_risk'] and codes({}) == ['ldl_gp__general']
     # BP: the same target chosen for both groups shows once in the GP's list.
     bp = [o for o in d.options if o.measure.key == 'bp']
     assert len(bp) == 3 and len(pts.one_per_label(bp)) == 2

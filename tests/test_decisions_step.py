@@ -117,8 +117,13 @@ def flow(ctx, monkeypatch):  # noqa: F811
     return ctx
 
 
+def first_choice(r):
+    """What a doctor who agrees would choose: the first target listed for this record (nothing is chosen for them)."""
+    return r['default'] or next(w['choice'] for w in r['whys'] if w['offered'])
+
+
 def _form(flow, user, **over):
-    """The page as first offered, posted back."""
+    """The page as first offered, with a target chosen in each row, posted back."""
     from werkzeug.datastructures import MultiDict
     rec = pages.open_record(flow.pl, PID, user)
     page = pages.build(rec, user, FLAGS)
@@ -130,7 +135,7 @@ def _form(flow, user, **over):
             d[p['id']] = p['value']
         elif p['type'] == 'targets':
             for r in p['rows']:
-                d[f"t_{r['id']}"], d[f"ts_{r['id']}"] = r['default'], 'discuss'
+                d[f"t_{r['id']}"], d[f"ts_{r['id']}"] = first_choice(r), 'discuss'
                 d[f"tc_{r['id']}"] = str(r['current'].id) if r['current'] else ''
     for k, v in over.items():
         d[k] = v
@@ -224,7 +229,7 @@ def test_the_cascade_practice_then_doctor_then_patient(flow):
     with pytest.raises(mine.DoctorTargetError):
         mine.save(flow.doc, bp, code, '< 125/75 mmHg', '')                          # needs a reason
     own = mine.save(flow.doc, bp, code, '< 125/75 mmHg', 'My usual')
-    assert row(flow.doc)['default'] == f'd{own.id}' and row(flow.doc)['layer'] == 'your default'
+    assert row(flow.doc)['default'] == f'd{own.id}' and row(flow.doc)['layer'].startswith('your default, set by you')
     assert row(flow.admin)['layer'] == 'practice target'                            # nobody else's
     rec, d = _form(flow, flow.doc)
     pages.affirm(rec.id, flow.doc, FLAGS, d)

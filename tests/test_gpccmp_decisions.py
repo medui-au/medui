@@ -70,7 +70,7 @@ def test_decisions_block_states_everything_and_marks_unrecorded_consent():
     text = dec.decisions_block(d, [{'measure': 'Blood pressure', 'target': '< 130/80 mmHg', 'basis': 'default'}],
                                _version())
     assert text.startswith('[GP DECISIONS]') and text.endswith('[/GP DECISIONS]')
-    assert '- Blood pressure: < 130/80 mmHg (protocol default)' in text
+    assert '- Blood pressure: < 130/80 mmHg (practice target)' in text
     assert 'Palliative / terminal illness' in text and 'GP directions: Recheck in 2 weeks' in text
     assert 'Service / referral: Pharmacist (medicine review)' in text
     assert 'took part in setting the goals and agrees to the plan: yes' in text

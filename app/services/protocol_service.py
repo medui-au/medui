@@ -27,7 +27,7 @@ RULE_KEYS = ('any', 'all', 'none', 'always')
 
 # Flags MedUI works out from measurements, social history and demographics, not coded conditions (ADR-236, 248, 252). Rules use them
 # like the coded flags. A measurement that isn't recorded, or a weight past its token's age limit,
-# leaves the flag off: nothing is then preselected on its account.
+# leaves the flag off: nothing is then listed on its account.
 MEASURED_FLAGS = {
     'isBMI25plus': 'BMI 25 or over',          # latest weight and adult height, as the bmi token; 18 and over
     'isAge70plus': 'aged 70 or over',
@@ -132,7 +132,7 @@ def rule_matches(rule, flags: dict) -> bool:
 
 
 def matching_flags(rule, flags: dict) -> list[str]:
-    """The set flags that made an any/all rule match, for the 'why preselected' line."""
+    """The set flags that made an any/all rule match, for the "why" line."""
     if not rule:
         return []
     on = {k for k, v in (flags or {}).items() if v}
@@ -140,12 +140,18 @@ def matching_flags(rule, flags: dict) -> list[str]:
     return sorted(on & wanted)
 
 
-def default_option(options: list, flags: dict):
-    """The first option, by priority, whose rule matches; None if none does."""
-    for opt in sorted(options, key=lambda o: (o.priority, o.id or 0)):
-        if rule_matches(opt.default_rule, flags):
-            return opt
-    return None
+def matching_options(options: list, flags: dict) -> list:
+    """Every option whose rule matches the record, in the protocol's order; those for "everyone else" only
+    where nothing specific does. MedUI lists them and picks none (ADR-284)."""
+    matched = [o for o in options if rule_matches(o.default_rule, flags)]
+    specific = [o for o in matched if not (o.default_rule or {}).get('always')]
+    return sorted(specific or matched, key=lambda o: (o.priority, o.id or 0))
+
+
+def is_information(option) -> bool:
+    """A label MedUI would have to work out for the patient ("{weight_bmi25} kg or less"): shown beside the
+    measure as information, never offered as a target (ADR-284)."""
+    return bool(placeholders(option.label))
 
 
 # ── Versions ──────────────────────────────────────────────────────────────────
@@ -518,12 +524,12 @@ def scope_label(scope: MeasureScope) -> str:
 # ── Governance (ADR-176) ──────────────────────────────────────────────────────
 
 def rule_text(rule) -> str:
-    """A preselect rule in words, e.g. "any of IHD, stroke/TIA coded"."""
+    """An option's rule in words, e.g. "any of IHD, stroke/TIA coded"."""
     from app.services.patient_target_service import FLAG_LABELS
     if not rule:
-        return 'never preselected (the GP chooses it)'
+        return 'no rule (the GP looks for it)'
     if rule.get('always'):
-        return 'the default for everyone else'
+        return 'everyone else'
     parts = []
     if rule.get('any'):
         parts.append(f"any of {flag_words(rule['any'], FLAG_LABELS)}")

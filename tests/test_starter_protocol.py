@@ -36,19 +36,18 @@ def test_nothing_names_a_practice_or_its_working_notes():
         assert not re.search(bad, text), bad
 
 
-def _default(mkey, flags):
+def _listed(mkey, flags):
     from types import SimpleNamespace as NS
     options = [NS(id=i, code=o[1], default_rule=o[5], priority=o[6]) for i, o in enumerate(sp.OPTIONS) if o[0] == mkey]
-    chosen = svc.default_option(options, flags)
-    return chosen and chosen.code
+    return [o.code for o in svc.matching_options(options, flags)]
 
 
 def test_each_patient_is_offered_one_target():
-    assert _default('ldl', {'isIHD': 1, 'isDiabetes': 1}) == 'ldl_ascvd' and _default('ldl', {'isHT': 1}) == 'ldl_high'
-    assert _default('ldl', {}) == 'ldl_aspirational' and _default('cholesterol_total', {'isHT': 1}) == 'tc_high_risk'
-    assert _default('bp', {'isHT': 1}) == 'bp_general' and _default('bp', {'isCKDRecorded': 1}) == 'bp_high_risk'
-    assert _default('weight', {'isBMI25plus': 1}) == 'weight_bmi25' and _default('weight', {'isBMI25plus': 1, 'isAge70plus': 1}) is None
-    assert _default('hba1c', {}) is None and _default('home_bgl', {'isDiabetes': 1}) is None
+    assert _listed('ldl', {'isIHD': 1, 'isDiabetes': 1}) == ['ldl_ascvd'] and _listed('ldl', {'isHT': 1}) == ['ldl_high']
+    assert _listed('ldl', {}) == ['ldl_aspirational'] and _listed('cholesterol_total', {'isHT': 1}) == ['tc_high_risk']
+    assert _listed('bp', {'isHT': 1}) == ['bp_general'] and _listed('bp', {'isCKDRecorded': 1}) == ['bp_high_risk']
+    assert _listed('weight', {'isBMI25plus': 1}) == ['weight_bmi25'] and _listed('weight', {'isBMI25plus': 1, 'isAge70plus': 1}) == []
+    assert _listed('hba1c', {}) == [] and _listed('home_bgl', {'isDiabetes': 1}) == []
 
 
 @needs_db
@@ -156,7 +155,7 @@ def test_a_practice_choice_can_be_left_out_and_put_back(ctx):
     assert r.headers['Location'].endswith('#' + seen['measure:bp']['anchor'])       # the rest of that measure is read again
     assert ps.left_out(svc.draft_version()) == {'bp': [{'code': 'bp_high_risk', 'label': '< 130/80 mmHg'}]}
     bp = [o for o in svc.draft_version().options if o.measure.key == 'bp']
-    assert svc.default_option(bp, {'isDiabetes': 1}).code == 'bp_general'
+    assert [o.code for o in svc.matching_options(bp, {'isDiabetes': 1})] == ['bp_general']
     for code in ('tc_high_risk', 'tc_aspirational'):
         ps.leave_out(v.id, f'choice:{code}', seen[f'choice:{code}']['digest'])
     assert 'measure:cholesterol_total' not in {s['key'] for s in ps.sections(v)}     # a measure with no target left has nothing to accept

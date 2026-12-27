@@ -23,7 +23,7 @@ from types import SimpleNamespace
 from app.extensions import db
 from app.models.decisions import DecisionPage, DecisionRecord
 from app.models.protocol import MeasureScope, TargetBasis
-from app.services import colonoscopy, doctor_target_service, screening_register
+from app.services import colonoscopy, doctor_target_service, screening_register, target_why
 from app.services import patient_target_service as targets
 from app.services import plan_phrases
 from app.services import protocol_service as protocols
@@ -278,21 +278,38 @@ def _facts(patient_id: int) -> dict:
 
 # ── Targets: practice → doctor → patient ──────────────────────────────────────
 
-def _candidates(options, flags, own, measure_id, figs=None) -> list[dict]:
-    """The targets the coded conditions lead to, with the doctor's own default in place of the
-    practice's where there is one. More than one means the doctor chooses: MedUI doesn't pick."""
-    matched = [o for o in options if protocols.rule_matches(o.default_rule, flags)]
-    specific = [o for o in matched if not (o.default_rule or {}).get('always')]
+def _candidates(options, flags, own, measure_id, figs=None, version=None) -> list[dict]:
+    """The targets the coded conditions lead to, with the doctor's own in place of the practice's where
+    there is one. standing: the doctor's choice for it, made once and still in step with the practice (ADR-285)."""
     out, seen = [], set()
-    for o in sorted(specific or matched, key=lambda o: (o.priority, o.id or 0)):
+    for o in protocols.matching_options(options, flags):
         mine = own.get((measure_id, o.code))
+        if protocols.is_information(o) and not mine:
+            continue
+        standing = mine if mine and doctor_target_service.in_step(mine, o, version) else None
+        if mine and mine.affirms:
+            mine = None                          # the practice's own target, listed as such
         value = mine.value_text if mine else protocols.shown(o.label, figs or {})
         if value.strip().lower() in seen:
             continue
         seen.add(value.strip().lower())
-        out.append({'choice': f'd{mine.id}' if mine else f'o{o.id}', 'value': value, 'option': o, 'own': mine,
+        out.append({'choice': f'd{mine.id}' if mine else f'o{o.id}', 'value': value, 'option': o, 'own': mine, 'standing': standing,
                     'why': protocols.matching_flags(o.default_rule, flags)})
     return out
+
+
+def _grouped(choices, offered) -> list[tuple]:
+    """The list under two headings: the practice's targets for what is recorded, and its others."""
+    kinds = {c['choice']: 'match' if c['choice'] in offered else 'other' if c['choice'][0] == 'o' else '' for c in choices}
+    pick = lambda k: [c for c in choices if kinds[c['choice']] == k]          # noqa: E731
+    standing = [c for c in pick('') if c['choice'] == 'cur']
+    return [g for g in (('', standing), ('For what is recorded', pick('match')), ("The practice's others", pick('other')),
+                        ('', [c for c in pick('') if c['choice'] != 'cur'])) if g[1]]
+
+
+def _information(option, figs, height) -> str:
+    text, sum_ = targets.information(option, figs), target_why.working(option, figs, height)
+    return f'{text} ({sum_})' if ' = ' in sum_ else text
 
 
 def target_rows(patient_id: int, user, flags: dict) -> list[dict]:
@@ -303,17 +320,20 @@ def target_rows(patient_id: int, user, flags: dict) -> list[dict]:
     current = targets.current_targets(patient_id)
     own = doctor_target_service.current(user.id)
     figs = targets.figures(patient_id, [o for opts in by_measure.values() for o in opts])
+    height = target_why.heights(patient_id, figs)
     rows = []
     for m in protocols.measures():
         options = by_measure.get(m.id, [])
         cur = current.get(m.id)
-        cands = _candidates(options, flags, own, m.id, figs) if m.scope == MeasureScope.protocol else []
+        cands = _candidates(options, flags, own, m.id, figs, version) if m.scope == MeasureScope.protocol else []
         choices = []
         if cur:
             choices.append({'choice': 'cur', 'label': f'{cur.value_text} (current)', 'needs_value': False})
         choices += [{'choice': c['choice'], 'label': f"{c['value']} (your default)", 'needs_value': False}
                     for c in cands if c['own']]
-        for o in targets.one_per_label(options, cands[0]['option'] if cands else None, cur):
+        listed = targets.one_per_label(options, [c['option'] for c in cands], cur)
+        offered = {c['choice'] for c in cands}
+        for o in sorted(listed, key=lambda o: f'o{o.id}' not in offered):          # those for this record first
             if cur and cur.option_id == o.id:
                 continue
             choices.append({'choice': f'o{o.id}', 'label': protocols.shown(o.label, figs) + (' (practice)' if not o.gp_sets else ''),
@@ -336,15 +356,23 @@ def target_rows(patient_id: int, user, flags: dict) -> list[dict]:
             if values and cur.value_text not in values:
                 flag = 'The default is now: ' + ' or '.join(values)
         elif len(cands) == 1:
-            default = cands[0]['choice']
-            layer = 'your default' if cands[0]['own'] else 'practice target'
+            one, standing = cands[0], cands[0]['standing']
+            default = one['choice'] if standing else ''          # filled in only from this doctor's own standing choice
+            layer = 'your default' if one['own'] else 'practice target'
+            if standing:
+                layer += f", {'set' if one['own'] else 'affirmed'} by you {_local(standing.set_at, '%d/%m/%Y')}"
+            elif own.get((m.id, one['option'].code)):
+                flag = 'The practice target has changed since you chose it for all patients: choose here, and look at My default targets'
         elif cands:
-            default = ''                     # two targets apply: the doctor chooses
-            flag = 'More than one target applies: choose one'
+            default = ''
+            flag = 'More than one target matches the record: choose one'
         why = protocols.flag_words(sorted({w for c in cands for w in c['why']}), targets.FLAG_LABELS)
         rows.append({'id': m.id, 'label': m.label, 'unit': m.unit or '', 'current': cur, 'choices': choices,
                      'default': default, 'layer': layer, 'flag': flag, 'why': why, 'new': not cur,
-                     'shown': bool(cur or cands)})
+                     'shown': bool(cur or cands), 'groups': _grouped(choices, offered),
+                     'info': [_information(o, figs, height) for o in protocols.matching_options(options, flags)
+                              if protocols.is_information(o) and targets.information(o, figs)],
+                     'whys': target_why.for_row(listed, cands, cur, version, flags, figs, height)})
     return rows
 
 

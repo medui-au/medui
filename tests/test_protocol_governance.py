@@ -12,8 +12,8 @@ from app.services import protocol_service as svc
 
 def test_rules_in_words():
     assert svc.rule_text({'any': ['isIHD', 'isCVA']}) == 'any of IHD, stroke/TIA coded'
-    assert svc.rule_text({'always': True}) == 'the default for everyone else'
-    assert svc.rule_text(None).startswith('never preselected')
+    assert svc.rule_text({'always': True}) == 'everyone else'
+    assert svc.rule_text(None).startswith('no rule')
     assert svc.rule_text({'any': ['isDiabetes'], 'none': ['isIHD']}) == 'any of diabetes coded; none of IHD coded'
     assert svc.prevention_rule_text({'sex': 'F', 'age_min': 50, 'age_max': 74}) == 'women, aged 50–74'
     assert svc.prevention_rule_text({'age_min': 50, 'age_max': 70, 'needs': 'smoking_history'}) == \
@@ -26,7 +26,7 @@ def test_the_policy_template_has_the_practice_protocol_paragraph():
     text = (Path(__file__).resolve().parent.parent / 'app' / 'templates' / 'governance' / 'ai_policy'
             / 'policy_template.md').read_text()
     assert '**Practice protocols for care plans.**' in text
-    assert 'the doctor confirms or changes\nevery target' in text and 'it does not choose targets' in text
+    assert 'the doctor chooses\nevery target' in text and 'confirms it for each patient' in text and 'it does not choose targets' in text
 
 
 DB_URL = os.environ.get('MEDUI_TEST_DATABASE_URL', '')

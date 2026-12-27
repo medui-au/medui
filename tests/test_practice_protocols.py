@@ -49,12 +49,12 @@ def _opt(i, rule, priority):
     return SimpleNamespace(id=i, default_rule=rule, priority=priority)
 
 
-def test_default_option_is_the_first_match_by_priority():
+def test_every_match_is_listed_and_the_fallback_only_without_one():
     opts = [_opt(3, {'always': True}, 90), _opt(1, {'any': ['isIHD']}, 10), _opt(2, {'any': ['isDiabetes']}, 20)]
-    assert svc.default_option(opts, {'isIHD': 1, 'isDiabetes': 1}).id == 1
-    assert svc.default_option(opts, {'isDiabetes': 1}).id == 2
-    assert svc.default_option(opts, {}).id == 3
-    assert svc.default_option([_opt(1, None, 10)], {'isIHD': 1}) is None
+    ids = lambda o, flags: [x.id for x in svc.matching_options(o, flags)]            # noqa: E731
+    assert ids(opts, {'isIHD': 1, 'isDiabetes': 1}) == [1, 2]                        # none is picked over the other
+    assert ids(opts, {'isDiabetes': 1}) == [2] and ids(opts, {}) == [3]
+    assert ids([_opt(1, None, 10)], {'isIHD': 1}) == []
     assert svc.matching_flags({'any': ['isIHD', 'isCVA']}, {'isIHD': 1, 'isCVA': 0, 'isHT': 1}) == ['isIHD']
 
 
@@ -74,11 +74,11 @@ def test_seed_matches_the_decisions():
     assert '10 standard drinks' in labels['alcohol_nhmrc']
     scopes = {k: s for k, _l, _u, _t, s, _o in seed.MEASURES}
     assert {k for k, s in scopes.items() if s == 'individual'} == {'uacr', 'urate', 'waist', 'weight'}
-    # ASCVD beats diabetes for LDL; diabetes beats the fallback.
+    # LDL: what each record lists; the fallback only where nothing specific fits.
     ldl = [SimpleNamespace(id=i, **{k: o.get(k) for k in ('default_rule', 'priority')}) for i, o in enumerate(seed.OPTIONS['ldl'])]
-    assert seed.OPTIONS['ldl'][svc.default_option(ldl, {'isDiabetes': 1, 'isIHD': 1}).id]['code'] == 'ldl_ascvd'
-    assert seed.OPTIONS['ldl'][svc.default_option(ldl, {'isDiabetes': 1}).id]['code'] == 'ldl_high'
-    assert seed.OPTIONS['ldl'][svc.default_option(ldl, {}).id]['code'] == 'ldl_aspirational'
+    codes = lambda flags: [seed.OPTIONS['ldl'][o.id]['code'] for o in svc.matching_options(ldl, flags)]        # noqa: E731
+    assert codes({'isDiabetes': 1, 'isIHD': 1})[0] == 'ldl_ascvd'
+    assert codes({'isDiabetes': 1}) == ['ldl_high'] and codes({}) == ['ldl_aspirational']
 
 
 def test_seed_patient_text_names_no_medicines_or_doses():

@@ -1,0 +1,17 @@
+{# Why a target is offered or stands (ADR-283): one block per choice in the row's list; decision_page.js shows the one chosen,
+   or every offered one while the doctor has yet to choose. Read only, nothing here is posted. #}
+<details class="dp-why" data-whys><summary>Why this target</summary>
+{% for w in r.whys %}<div class="dp-why-one dp-hidden" data-why="{{ w.choice }}"{% if w.offered %} data-why-offered{% endif %}>
+  <b data-why-name></b>
+  {% for step in w.chain or [] %}<div>{{ step }}.</div>{% endfor %}
+  {% if w.how %}<div>{{ w.how }}</div>{% endif %}
+  {% if w.reason %}<div>Reason given: {{ w.reason }}</div>{% endif %}
+  {% if w.from %}<div>{{ w.from }}{% if w.group %}, for: {{ w.group }}{% endif %}</div>
+  <div>Rule: {{ w.rule }}.</div>
+  {% if w.record %}<div>In this record now, {{ w.record }}.</div>{% endif %}
+  {% if w.working %}<div>Working: {{ w.working }}.</div>{% endif %}
+  {% for c in w.sources %}<div>Source: {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener">{{ c.title }}</a>{% else %}{{ c.title }}{% endif %}{% if c.edition %}, {{ c.edition }}{% endif %}{% if c.section %} · {{ c.section }}{% endif %}{% if c.quote %}: <q>{{ c.quote }}</q>{% endif %}{% if c.superseded %} (superseded){% endif %}</div>{% endfor %}
+  {% if w.uncited %}<div>Source: no guideline cited. This is the practice's own choice.</div>{% endif %}
+  {% if w.note %}<div>Practice's note: {{ w.note }}</div>{% endif %}{% endif %}
+</div>{% endfor %}
+</details>

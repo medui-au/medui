@@ -161,15 +161,15 @@ def build_draft(user, answers: dict, note: str = '') -> ProtocolVersion:
         if per == LEAVE:
             continue
         specs = {o['code']: o for o in cat.OPTIONS[mkey]}
-        gp_preselected = False
+        gp_ruled = False
         for i, g in enumerate(groups):
             a, pr = per[g['key']], (i + 1) * 10
             if a == GP_SETS:
                 add(mkey, gp_spec(mkey), f'{mkey}_gp__{g["key"]}', g['rule'], pr, g['label'], gp_sets=True)
-                gp_preselected = True
+                gp_ruled = True
             else:
                 add(mkey, specs[a], f'{a}__{g["key"]}', g['rule'], pr, g['label'])
-        if not gp_preselected:   # always offered, never preselected
+        if not gp_ruled:   # always offered, with no rule
             add(mkey, gp_spec(mkey), f'{mkey}_gp', None, 100, None, gp_sets=True)
 
     for mkey, a in answers['individual'].items():

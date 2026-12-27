@@ -137,7 +137,7 @@ OPTIONS = {
              patient_group='Only where the GP has asked the patient to check their glucose at home',
              plan_wording='If you check your blood glucose at home, aim for 4.0–7.0 mmol/L fasting or before meals and '
                           '5.0–10.0 mmol/L two hours after meals.',
-             rationale='Decision 3. RACGP figures; not preselected, because home monitoring is the GP\'s decision.',
+             rationale='Decision 3. RACGP figures; no rule, because home monitoring is the GP\'s decision.',
              citations=[('racgp_t2d', 'Self-monitoring of blood glucose', 'fasting and preprandial 4.0–7.0 mmol/L; 2-hour postprandial 5.0–10.0')]),
     ],
     'alcohol': [

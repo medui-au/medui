@@ -33,7 +33,7 @@
 <p class="wz-muted">Each question offers options supported by Australian guidelines, with the passage each one rests on.
 Nothing is chosen for you: answer every question. Your answers become a <b>draft</b> version, which changes nothing
 until an administrator has read it through on the Practice Protocols screen, edited what the practice wants changed,
-and approved it. A GP still chooses every patient's target; the protocol only decides which option is preselected.</p>
+and approved it. A GP still chooses every patient's target; the protocol only decides which options are listed for them.</p>
 
 {% if draft %}
 <div class="wz-missing">There is already a draft (version {{ draft.version }}). Approve or discard it on the
@@ -53,7 +53,7 @@ and approved it. A GP still chooses every patient's target; the protocol only de
 
 <h3 class="wz-section">1. Practice targets</h3>
 <p class="wz-muted">For each measure: use it in the protocol or leave it out. If you use it, choose the target for each patient
-group. MedUI preselects the first group's choice whose conditions are coded in the patient's record.</p>
+group. MedUI lists the choice for each group whose conditions are coded in the patient's record; the doctor chooses.</p>
 {% for m in q.protocol %}
 <div class="wz-card" id="wz-m-{{ m.key }}">
   <h3>{{ m.label }}</h3>
@@ -73,7 +73,7 @@ group. MedUI preselects the first group's choice whose conditions are coded in t
       {% if g.rule is not none %}
         <div class="wz-opt"><label><input type="radio" name="{{ name }}" value="{{ GP_SETS }}" {{ chk(name, GP_SETS) }}> GP sets individually (no practice target for this group)</label></div>
       {% else %}
-        <div class="wz-muted">Offered to the GP but never preselected.</div>
+        <div class="wz-muted">Offered to the GP, with no rule.</div>
       {% endif %}
     </div>
   {% endfor %}
@@ -82,7 +82,7 @@ group. MedUI preselects the first group's choice whose conditions are coded in t
 {% endfor %}
 
 <h3 class="wz-section">2. Measures a GP may set for an individual patient</h3>
-<p class="wz-muted">Not part of the protocol and never preselected: offered on a patient's targets screen when the GP adds the measure.</p>
+<p class="wz-muted">Not part of the protocol: offered on a patient's targets screen when the GP adds the measure.</p>
 <div class="wz-card">
 {% for m in q.individual %}
   <div class="wz-row">

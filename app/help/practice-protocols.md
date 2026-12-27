@@ -8,10 +8,9 @@ related: [care-plans, patient-record, patient-targets]
 
 **Admin → Practice Protocols** holds the practice's own protocol for GP Chronic Condition
 Management Plans: the target options for each measure, the guidelines behind them, the wording
-for each condition, and the prevention lines. It is the practice's content, not MedUI's. A GP
-sees these options for each patient and makes every choice; MedUI only preselects an option where
-the protocol's rule matches a condition coded in the patient's record, and the GP confirms or
-changes it.
+for each condition, and the prevention lines. It is the practice's content, not MedUI's. MedUI lists the targets the practice has approved beside the conditions coded in the record,
+and the doctor chooses each one. When a version is approved, ask each doctor to open **User Data → My Default Targets** and affirm its targets, or put their
+own in place ([how that works](help:patient-targets.my-defaults)). Until they do, each new target waits for them to choose on every plan.
 
 ## What the screen shows {#overview}
 
@@ -22,9 +21,9 @@ draft, approve it, or edit the guideline library.
 - **Measures and targets**: one card per measure (blood pressure, LDL cholesterol, HbA1c and so
   on), each with its options. An option has its label, the patient group it suits, the wording a
   plan uses, why the practice chose it, the guidelines it cites (section and a short quote), and
-  its **preselect rule**, in words. Measures marked *Individual patients only* (such as uACR, urate and
+  its **rule**: whose record it is listed for. Measures marked *Individual patients only* (such as uACR, urate and
   waist) aren't part of the GPCCMP protocol: a GP sets them for one patient, and none of their
-  options is preselected. **Edit measure → Part of** moves a measure into the protocol or out of it.
+  options has a rule. **Edit measure → Part of** moves a measure into the protocol or out of it.
 - **Condition modules**: the practice's wording for each condition (goals, measures, monitoring,
   standard services, patient information, safety-netting and "For the GP" reference text). No
   targets here, and no named medicines or doses in patient text.
@@ -42,8 +41,8 @@ that measure the same thing are offered:
   that test, in the same unit;
 - a measure with no known codes takes no token.
 
-**Total cholesterol** has no target from a guideline. The starter protocol has a practice choice for it; the wizard has none. To set one, start a draft, add an option to its card with a preselect rule,
-and approve the draft. Once a doctor confirms it for a patient, care plans show the result beside that target, without
+**Total cholesterol** has no target from a guideline. The starter protocol has a practice choice for it; the wizard has none. To set one, start a draft, add an option to its card with a rule,
+and approve the draft. Once a doctor chooses it for a patient, care plans show the result beside that target, without
 the laboratory's range. Its token must not hold codes for cholesterol in other body fluids (such as 29765-5), or the
 link is flagged and no result is shown.
 
@@ -100,9 +99,9 @@ Names show how many active patients have each code, added up, so someone with tw
 patients' current lists. Both start with the most used. Below the table are the common codes or medicines with no row yet,
 and **Changes**: who changed what, when, and the old wording. Changes made in **Mapping Tables** aren't recorded there.
 
-## Preselect rules {#rules}
+## Rules {#rules}
 
-A rule says when an option is preselected for a patient, using the Disease Profile's coded
+A rule says whose record an option is listed for, using the Disease Profile's coded
 conditions (for example `isDiabetes`, `isIHD`, `isCVA`, `isVasculopathy`, `isRevascularisation`,
 `isCKDRecorded`, `isFH`, `isHT`). It is written as a short JSON object:
 
@@ -110,8 +109,8 @@ conditions (for example `isDiabetes`, `isIHD`, `isCVA`, `isVasculopathy`, `isRev
 - `{"all": [...]}`: all are coded; `{"none": [...]}`: none is coded (parts combine);
 - `{"always": true}`: the fallback for everyone else.
 
-**When two rules fit.** The fallback is used only when no other option of that measure fits. If two others fit, MedUI
-doesn't pick: the decisions page says *More than one target applies: choose one*. To give one group the stricter target,
+**When two rules fit.** The fallback is used only when no other option of that measure fits. If two others fit, both are
+listed: the decisions page says *More than one target matches the record: choose one*. To give one group the stricter target,
 leave its conditions out of the other rule with `none`, as in [the example](help:practice-protocols.example).
 
 Four flags come from elsewhere in the record, not coded conditions: `isBMI25plus` (BMI 25 or over,
@@ -120,31 +119,29 @@ token allows doesn't count),
 `isAge70plus`, `isNonDrinker` (alcohol status recorded as Nil in Best Practice, with no drinks entered; a patient
 with no alcohol status recorded isn't counted), and `isATSI` (recorded in Best Practice as Aboriginal, Torres Strait
 Islander, or both). Many patients may have nothing recorded for this, and `isATSI` is then off, so check that it is
-recorded. MedUI doesn't give the AI this flag. For example, `{"all": ["isBMI25plus"], "none": ["isAge70plus"]}` preselects an
+recorded. MedUI doesn't give the AI this flag. For example, `{"all": ["isBMI25plus"], "none": ["isAge70plus"]}` lists an
 option for people with a BMI of 25 or over who are under 70. With no weight or height recorded,
-the option isn't preselected.
+the option isn't listed.
 
 An option's label can hold a result token in braces, such as
-`{weight_bmi25} kg or less (the weight at a BMI of 25)`. The GP sees the patient's own figure,
-and when they confirm it MedUI stores the label with the figure filled in, so the target stays as
-agreed even if the height is later changed. If the patient has no value for the token, the GP
-sets an individual target instead.
+`{weight_bmi25} kg or less (the weight at a BMI of 25)`. MedUI works out the patient's own figure and shows it
+beside the measure *for information*. It isn't offered as a target: the GP enters their own. A target set from such a
+label before this change stands as it is.
 
-Options are tried in order of priority (lowest number first); the first whose rule matches is
-preselected. An option with no rule is never preselected: the GP chooses it. Which Best Practice
+The order number only sets the order of the list (lowest first). An option with no rule can still be chosen from the list. Which Best Practice
 codes count as each condition is **Admin → Mapping Tables → condition_codes**.
 
-The rule only chooses what is shown first. The GP confirms or changes every target, and MedUI
-records which they did.
+A rule never chooses a target. The GP chooses every one, and MedUI records whether it was one listed for the record,
+another of the practice's, or their own.
 
 ## Example: three levels of target {#example}
 
-This shows how groups, rules and priorities fit together. It is an illustration, not a recommended protocol: your practice
+This shows how groups and rules fit together. It is an illustration, not a recommended protocol: your practice
 decides its own groups and targets. The wizard writes rules like these for you from your answers.
 
 **LDL cholesterol**, with three options:
 
-| Patient group | Example target | Priority | Preselect rule |
+| Patient group | Example target | Order | Rule |
 |---|---|---|---|
 | Established vascular disease | < 1.4 mmol/L | 10 | `{"any": ["isIHD", "isCVA", "isVasculopathy", "isRevascularisation"]}` |
 | Diabetes, CKD or familial hypercholesterolaemia, without vascular disease | < 2.0 mmol/L | 20 | `{"any": ["isDiabetes", "isCKDRecorded", "isFH"], "none": ["isIHD", "isCVA", "isVasculopathy", "isRevascularisation"]}` |
@@ -234,7 +231,7 @@ guideline superseded on the Guidelines tab, then update the options that cite it
 ## Decision record {#record}
 
 **Versions → Decision record (print)** shows a version as a printable record: each measure's
-options, who each suits, when it is preselected (in words), why the practice chose it and the
+options, who each suits, whose record it is listed for (in words), why the practice chose it and the
 guidelines it cites; the condition modules with the wording a plan prints; the prevention lines and who they apply to; and the
 guidelines cited. MedUI builds it from the protocol itself, so it always matches what MedUI uses.
 Keep a printed or saved copy with each approved version for the practice's records.

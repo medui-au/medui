@@ -8,6 +8,7 @@ from app.services import decision_layouts as layouts
 from app.services import decision_page_service as pages
 from app.services import plan_phrases as pp
 from app.services import plan_letter_seed as seed
+from tests.test_decisions_step import first_choice
 from tests.test_patient_targets import PID, ctx, needs_db  # noqa: F401
 
 S = [{'ref': 'S1', 'label': 'You have angina. Not smoking helps.'}, {'ref': 'S2', 'label': 'We will arrange scans.'}]
@@ -100,7 +101,7 @@ def _post(trial, conditions, pick):
             for r in p['rows']:
                 d[f"t_{r['id']}"], d[f"tc_{r['id']}"] = 'cur' if r['current'] else 'none', str(r['current'].id) if r['current'] else ''
                 if not r['current'] and 'none' not in {c['choice'] for c in r['choices']}:
-                    d[f"t_{r['id']}"] = r['default']
+                    d[f"t_{r['id']}"] = first_choice(r)
     pages.affirm(rec.id, trial.doc, {}, d)
     return rec
 

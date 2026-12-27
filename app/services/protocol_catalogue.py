@@ -1,6 +1,6 @@
 """The protocol catalogue (ADR-182): what the setup wizard offers a practice building its own
 protocol. Guideline-supported options per measure, each with its citations, and patient groups whose
-rules decide which option a GP sees preselected, but no choices: the practice makes every one in the
+rules decide which option a GP sees listed for a patient, but no choices: the practice makes every one in the
 wizard. Also example condition wording (from a general practice's care-plan library, de-identified)
 and prevention lines, for the practice to keep, edit or drop. Australian guidelines only.
 
@@ -376,7 +376,7 @@ PREVENTION = [('bowel',
   'Red Book diabetes topic.')]
 
 # measure → the questions the wizard asks: patient groups in order, each with the rule that
-# preselects the practice's chosen option for it. No two specific groups of a measure may match the same patient:
+# lists the practice's chosen option for it. No two specific groups of a measure may match the same patient:
 # the decisions page would ask the doctor to choose (ADR-250). codes: the only options offered to that group.
 GROUPS = {
     'bp': [
@@ -392,7 +392,7 @@ GROUPS = {
         dict(key='general', label='Everyone else (primary prevention)', rule={'always': True}),
     ],
     'hba1c': [dict(key='diabetes', label='Type 2 diabetes', rule={'any': ['isDiabetes']})],
-    'home_bgl': [dict(key='monitoring', label='Patients the GP asks to check their glucose at home (never preselected)', rule=None)],
+    'home_bgl': [dict(key='monitoring', label='Patients the GP asks to check their glucose at home (no rule)', rule=None)],
     'alcohol': [
         dict(key='non_drinker', label='Recorded as a non-drinker', rule={'all': ['isNonDrinker']}),
         dict(key='adults', label='Other adults', rule={'always': True}, codes=['alcohol_nhmrc']),
@@ -455,7 +455,7 @@ OPTIONS = {
                           'plus muscle-strengthening activity on at least 2 days. From 65, include balance activities on 3 or more days.',
              citations=[('redbook', 'Physical activity', 'at least 150-300 minutes a week of moderate activity; muscle strengthening on 2 or more days')]),
     ],
-    # Individual patients only: offered to the GP, never preselected, no wizard question.
+    # Individual patients only: offered to the GP, no rule, no wizard question.
     'uacr': [dict(code='uacr_racgp', label='Women < 3.5 mg/mmol; men < 2.5 mg/mmol', plan_wording='Your target urine albumin-to-creatinine ratio is below {value}.',
                   citations=[('racgp_t2d', 'Goals for optimum management', 'women <3.5 mg/mmol; men <2.5 mg/mmol')])],
     'urate': [dict(code='urate_treat_to_target', label='< 0.36 mmol/L (< 0.30 mmol/L with tophi)', plan_wording='Your target serum urate is below {value}.',
@@ -466,5 +466,5 @@ OPTIONS = {
                     citations=[('racgp_t2d', 'Goals for optimum management', '5–10% weight loss for people who are overweight or obese')])],
 }
 
-# Every protocol measure also gets a "GP sets individually" option (never preselected).
+# Every protocol measure also gets a "GP sets individually" option (no rule).
 GP_SETS_LABEL = 'GP sets individually'

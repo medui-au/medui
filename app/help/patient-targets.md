@@ -2,7 +2,7 @@
 title: Patient targets
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-12-19
+reviewed: 2026-12-27
 related: [decisions, practice-protocols, care-plans, patient-record]
 ---
 
@@ -16,37 +16,44 @@ change them. MedUI never sets a target itself and never says whether one has bee
 Each measure shows the patient's current target, who set it and when, with the latest result
 from Best Practice beside it for reference. A doctor presses **Change** to choose again.
 
-Where a measure has no target yet, the options come from the practice protocol (Admin →
-Practice Protocols). If the protocol has a rule for a condition **coded** in the patient's record,
-that option is **preselected** and the reason is shown, for example *Practice protocol v1: IHD
-coded*. A rule can also use BMI 25 or over, aged 70 or over and recorded as a non-drinker, shown
-under *Also from the record*. Where a target holds a figure worked out for this patient,
-such as the weight at a BMI of 25, you see the patient's own figure, and it is saved as shown. You can:
+MedUI lists the targets the practice has approved beside the conditions coded in the record.
+You choose each one: nothing is chosen for you. An option from the practice protocol (Admin → Practice Protocols)
+whose rule fits the record is marked *For this record*, with the reason, for example *Practice protocol v1: IHD coded*.
+If more than one fits, each is marked. A rule can also use BMI 25 or over, aged 70 or over and recorded as a non-drinker, shown
+under *Also from the record*. A figure MedUI works out for this patient, such as the weight at a BMI of 25, is shown *for information* and
+isn't offered as a target: enter your own if you want one. You can:
 
-- keep the preselected option;
+- choose an option marked for this record;
 - choose another option;
 - set an **individual target** for this patient, with an optional reason;
-- choose **No target for now**.
+- leave it at **No target for now**.
 
 **Background** under each option shows the guidelines and the practice's reason for it. Some
 options are marked as targets the GP sets: you enter the value.
 
-**Add a measure** brings in measures that aren't preselected for this patient, including
+**Add a measure** brings in measures with nothing marked for this patient's record, including
 measures that are for individual patients only (such as uACR, urate and waist).
 
 Nothing is saved until you press **Save targets**. Only
-new and changed targets are saved. A measure showing a preselected option is saved with it; choose
-**No target for now** to leave it unset. If you try to leave the page another way with changes not
+new and changed targets are saved. If you try to leave the page another way with changes not
 saved, the browser asks first. To write a care plan with these targets, see
 [Decisions pages](help:decisions.overview).
 
 ## My default targets {#my-defaults}
 
-**User Data → My Default Targets** is for doctors whose usual target differs from the practice's. Enter your
-own target and a short reason; leave a line empty to use the practice's. Your default is offered to
-you on a decisions page for a target the patient doesn't have yet. It changes no patient's
-target, and other doctors aren't offered it. If you change it later, patients whose target came
-from it are flagged to you at their next plan; their target stands until you change it. Administrators can see every doctor's defaults.
+Three choices lead to a patient's target:
+
+1. **The practice** approves its protocol, with a target for each patient group.
+2. **You**, once, in **User Data → My Default Targets**: for each practice target, **Affirm practice's**, or type your own with a short reason and press
+   **Save my own**. *Rule and source* shows who it is for and the guideline behind it. A button at the top affirms all those you haven't chosen yet; read them first.
+3. **For each patient**, a decisions page fills in what you chose where it fits the record, and you confirm it, change it or set one for that patient.
+
+A target you haven't chosen in step 2 isn't filled in: you choose it for each patient. Nor is it filled in where more than one fits the record.
+**Clear** goes back to choosing each time. If the practice later changes a target or who it is for, your choice is flagged and stops being filled in until you
+choose again. Nothing here changes a target a patient already has, and other doctors aren't offered your choices. If you change your own target later, patients
+whose target came from it are flagged to you at their next plan. Administrators can see every doctor's choices.
+
+*Why this target* on the decisions page shows who made each choice, and when. The Targets page doesn't fill anything in.
 
 ## The protocol and guidelines behind them {#protocol}
 

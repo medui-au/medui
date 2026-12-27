@@ -62,9 +62,10 @@ class DecisionRecord(db.Model):
 
 
 class DoctorTarget(db.Model):
-    """A doctor's own default in place of one practice protocol option. Only differences are stored;
-    no row means the practice target applies. Append-only, as patient_targets. The option is kept
-    by code because codes carry over when a protocol version is copied."""
+    """A doctor's own standing choice for one practice protocol option (ADR-224, ADR-285): the practice's
+    target affirmed (value_text is the practice's label), or their own in its place, with a reason. No
+    row means they haven't chosen, and nothing is filled in. Append-only, as patient_targets. The option
+    is kept by code because codes carry over when a protocol version is copied."""
     __tablename__ = 'doctor_targets'
 
     id                  = db.Column(db.Integer, primary_key=True)
@@ -82,6 +83,11 @@ class DoctorTarget(db.Model):
     user             = db.relationship('User')
     measure          = db.relationship('ProtocolMeasure')
     protocol_version = db.relationship('ProtocolVersion')
+
+    @property
+    def affirms(self) -> bool:
+        """The practice's own target, affirmed; not one of the doctor's in its place."""
+        return self.value_text == self.practice_label
 
     # One current row per doctor and option, whatever two requests do at once.
     __table_args__ = (db.Index('uq_doctor_targets_current', 'user_id', 'measure_id', 'option_code', unique=True,

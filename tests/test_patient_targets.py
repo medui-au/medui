@@ -21,8 +21,7 @@ def test_why_text_names_the_coded_conditions():
     o = SimpleNamespace(default_rule={'any': ['isIHD', 'isCVA', 'isDiabetes']})
     assert svc.why_text(o, {'isIHD': 1, 'isDiabetes': 1, 'isCVA': 0}, v) == 'Practice protocol v3: diabetes, IHD coded'
     assert svc.why_text(SimpleNamespace(default_rule={'always': True}), {}, v) == \
-        'Practice protocol v3: the default for everyone else'
-    assert svc.why_text(None, {}, v) == ''
+        'Practice protocol v3: everyone else'
 
 
 def test_every_profile_flag_has_a_label():
@@ -130,22 +129,22 @@ FLAGS = {'isDiabetes': 1, 'isIHD': 1}
 
 
 @needs_db
-def test_rows_show_relevant_measures_with_the_preselected_option(ctx):
+def test_rows_show_relevant_measures_with_the_matching_options(ctx):
     data = svc.build_rows(PID, FLAGS)
     rows = {r['measure'].key: r for r in data['rows']}
-    assert rows['ldl']['default'].code == 'ldl_ascvd' and 'IHD' in rows['ldl']['why']
-    assert rows['bp']['default'].code == 'bp_high_risk'
-    assert rows['hba1c']['default'].code == 'hba1c_general'
+    codes = lambda k: {o.code for o in rows[k]['options'] if o.id in rows[k]['matched']}        # noqa: E731
+    assert 'ldl_ascvd' in codes('ldl') and 'IHD' in rows['ldl']['matched'][_option('ldl_ascvd').id]
+    assert codes('bp') == {'bp_high_risk'} and codes('hba1c') == {'hba1c_general'}
     assert {'uacr', 'urate', 'waist', 'weight', 'home_bgl'} <= {r['measure'].key for r in data['addable']}
     no_dm = {r['measure'].key for r in svc.build_rows(PID, {})['rows']}
-    assert 'hba1c' not in no_dm and 'bp' in no_dm          # BP and LDL have an "everyone else" default
+    assert 'hba1c' not in no_dm and 'bp' in no_dm          # BP and LDL have an option for everyone else
 
 
 @needs_db
 def test_confirm_records_the_basis_and_keeps_history(ctx):
     bp, ldl, uacr = _measure('bp'), _measure('ldl'), _measure('uacr')
     saved = svc.confirm(PID, ctx.doc, [
-        {'measure_id': ldl.id, 'option_id': _option('ldl_ascvd').id},           # the preselected one
+        {'measure_id': ldl.id, 'option_id': _option('ldl_ascvd').id},           # one listed for this record
         {'measure_id': bp.id, 'option_id': _option('bp_general').id},           # another option
         {'measure_id': uacr.id, 'option_id': None, 'value_text': '< 3.0 mg/mmol', 'reason': 'invented reason'},
     ], FLAGS)
@@ -188,14 +187,16 @@ def test_screen_nurse_reads_doctor_sets(ctx):
     assert nurse.post(url, data={}).status_code == 403
     doc = _client(ctx, ctx.doc)
     body = doc.get(url).get_data(as_text=True)
-    assert 'Save targets' in body and 'Save and continue to plan decisions' not in body and 'Preselected' in body and 'IHD' in body and 'Latest: 1.9' in body
+    assert 'Save targets' in body and 'Save and continue to plan decisions' not in body and 'For this record' in body and 'IHD' in body and 'Latest: 1.9' in body
+    import re
+    assert not re.search(r'name="choice_\d+" value="\d+"\s+checked', body)          # nothing is chosen for the doctor (ADR-284)
     ldl = _measure('ldl')
     r = doc.post(url, data={'measure': [str(ldl.id)], f'choice_{ldl.id}': str(_option('ldl_ascvd').id)})
     assert r.status_code == 302
     assert svc.current_targets(PID)[ldl.id].basis.value == 'default'
     body = nurse.get(url).get_data(as_text=True)
     from markupsafe import escape
-    assert str(escape(_option('ldl_ascvd').label)) in body and 'protocol default' in body
+    assert str(escape(_option('ldl_ascvd').label)) in body and 'practice target' in body
 
 
 @needs_db
@@ -270,9 +271,9 @@ def test_targets_block_is_blank_until_a_doctor_sets_one(ctx):
     assert {ldl.label, bp.label} <= set(rows)
     assert all(r['Target'] == '' and r['Status'] == 'not set yet' for r in rows.values())
     assert rows[ldl.label]['Latest result'] == '1.9 mmol/L on 2026-10-03'
-    # The practice's preselected wording isn't in the block anywhere.
+    # The practice's own wording isn't in the block anywhere.
     assert _option('ldl_ascvd').label not in str(out)
-    # Measures that don't apply (no preselect, no target) aren't listed.
+    # Measures that don't apply (no rule fits, no target) aren't listed.
     assert _measure('waist').label not in rows
 
     svc.confirm(PID, ctx.doc, [
@@ -282,7 +283,7 @@ def test_targets_block_is_blank_until_a_doctor_sets_one(ctx):
     rows = {r['Measure']: r for r in svc.ai_block(PID)['Targets']}
     assert rows[ldl.label]['Target'] == _option('ldl_ascvd').label
     assert rows[ldl.label]['Status'] == 'set by the doctor' and rows[ldl.label]['Set on']
-    assert 'protocol default' in rows[ldl.label]['How it was set']
+    assert "the practice's target" in rows[ldl.label]['How it was set']
     assert rows[_measure('waist').label]['Target'] == '< 94 cm'
     assert 'individually' in rows[_measure('waist').label]['How it was set']
     assert rows[bp.label]['Target'] == ''                       # still not confirmed
@@ -317,7 +318,7 @@ def test_measured_flags_in_rules():
     assert ps.rule_matches(rule, {'isBMI25plus': 1, 'isAge70plus': 0})
     assert not ps.rule_matches(rule, {'isBMI25plus': 1, 'isAge70plus': 1})
     assert not ps.rule_matches(rule, {'isBMI25plus': 0})
-    assert not ps.rule_matches(rule, {})                    # no weight or height recorded: not preselected
+    assert not ps.rule_matches(rule, {})                    # no weight or height recorded: not listed
     assert ps.rule_text(rule) == 'all of BMI 25 or over; none of aged 70 or over'
     assert ps.flag_words(['isDiabetes', 'isBMI25plus'], svc.FLAG_LABELS) == 'diabetes coded, BMI 25 or over'
     with pytest.raises(ps.ProtocolError):
@@ -335,7 +336,7 @@ BMI25_LABEL = '{weight_bmi25} kg or less (the weight at a BMI of 25)'
 
 
 def _bmi25_protocol(ctx):
-    """Weight in the protocol, with the BMI 25 option preselected for BMI 25 or over, under 70."""
+    """Weight in the protocol, with the BMI 25 option ruled for BMI 25 or over, under 70."""
     from app.services import protocol_service as ps
     weight = _measure('weight')
     ps.update_measure(weight, {'label': weight.label, 'unit': weight.unit, 'token_key': '',
@@ -348,7 +349,7 @@ def _bmi25_protocol(ctx):
 
 
 @needs_db
-def test_bmi25_weight_target_preselected_and_filled_in(ctx, monkeypatch):
+def test_the_weight_at_bmi25_is_information_and_never_a_target_to_choose(ctx, monkeypatch):
     from app.services import careplan_service
     weight = _bmi25_protocol(ctx)
     monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({
@@ -356,36 +357,38 @@ def test_bmi25_weight_target_preselected_and_filled_in(ctx, monkeypatch):
     flags = svc.coded_flags(PID)
     assert flags['isBMI25plus'] == 1 and flags['isAge70plus'] == 0
     assert 'BMI 25 or over' in svc.measured_labels(flags) and 'BMI 25 or over' not in svc.coded_labels(flags)
-    row = {r['measure'].key: r for r in svc.build_rows(PID, flags)['rows']}['weight']
-    assert row['default'].code == 'weight_bmi25' and row['why'].endswith('BMI 25 or over')
-    assert row['shown'][row['default'].id] == '77 kg or less (the weight at a BMI of 25)'
-    saved = svc.confirm(PID, ctx.doc, [{'measure_id': weight.id, 'option_id': row['default'].id}], flags)
-    assert saved[0].value_text == '77 kg or less (the weight at a BMI of 25)' and saved[0].basis.value == 'default'
-    from app.services import protocol_service as ps
-    assert ps.targets_to_review() == []                     # a filled-in label is not "worded differently"
-    # The decisions page offers the same filled-in text.
     from app.services import decision_page_service as pages
-    rows = {r['id']: r for r in pages.target_rows(PID + 1, ctx.doc, flags)}
-    assert rows[weight.id]['shown'] and any('77 kg or less' in c['label'] for c in rows[weight.id]['choices'])
+    from app.services import protocol_service as ps
+    row = {r['measure'].key: r for r in svc.build_rows(PID, flags)['addable']}['weight']
+    assert row['info'] == ['Weight at BMI 25: 77 kg'] and not row['matched'] and 'weight_bmi25' not in {o.code for o in row['options']}
+    page = {r['id']: r for r in pages.target_rows(PID, ctx.doc, flags)}[weight.id]
+    assert page['info'][0].startswith('Weight at BMI 25: 77 kg') and not page['shown'] and not any('77' in c['label'] for c in page['choices'])
+    opt = next(o for o in ps.live_version().options if o.code == 'weight_bmi25')
+    with pytest.raises(svc.TargetError, match='for information'):
+        svc.confirm(PID, ctx.doc, [{'measure_id': weight.id, 'option_id': opt.id}], flags)
+    # One set from it before ADR-284 stands, and saving the page again changes nothing.
+    old = svc.PatientTarget(patient_id=PID, measure_id=weight.id, option_id=opt.id, value_text='76 kg or less (the weight at a BMI of 25)',
+                            basis=svc.TargetBasis.default, set_by_id=ctx.doc.id, protocol_version_id=opt.version_id)
+    ctx.db.session.add(old)
+    ctx.db.session.commit()
+    assert svc.confirm(PID, ctx.doc, [{'measure_id': weight.id, 'option_id': opt.id}], flags) == []
+    assert svc.current_targets(PID)[weight.id].value_text.startswith('76 kg') and ps.targets_to_review() == []
+    page = {r['id']: r for r in pages.target_rows(PID, ctx.doc, flags)}[weight.id]
+    assert page['default'] == 'cur' and page['shown'] and page['flag'] == ''
 
 
 @needs_db
-def test_bmi25_not_preselected_at_70_or_without_a_height(ctx, monkeypatch):
+def test_bmi25_is_not_shown_at_70_or_without_a_height(ctx, monkeypatch):
     from app.services import careplan_service
-    weight = _bmi25_protocol(ctx)
+    _bmi25_protocol(ctx)
     monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({
         'bmi': ('29.4', 'kg/m2', 'found'), 'age': ('74', 'years', 'found'), 'weight_bmi25': ('77', 'kg', 'found')}))
     flags = svc.coded_flags(PID)
     assert flags['isAge70plus'] == 1
-    assert {r['measure'].key: r for r in svc.build_rows(PID, flags)['rows']}.get('weight') is None
-    # No height: nothing to fill in, so the option can't be confirmed.
+    assert {r['measure'].key: r for r in svc.build_rows(PID, flags)['addable']}['weight']['info'] == []
     monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({'age': ('58', 'years', 'found')}))
     flags = svc.coded_flags(PID)
     assert 'isBMI25plus' not in flags
-    opt = next(o for o in __import__('app.services.protocol_service', fromlist=['x']).live_version().options
-               if o.code == 'weight_bmi25')
-    with pytest.raises(svc.TargetError, match='no record of'):
-        svc.confirm(PID, ctx.doc, [{'measure_id': weight.id, 'option_id': opt.id}], flags)
     # A child's BMI isn't read against the adult cut-off.
     monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({
         'bmi': ('26.0', 'kg/m2', 'found'), 'age': ('12', 'years', 'found')}))
@@ -451,6 +454,7 @@ def test_non_drinker_target_comes_before_the_general_one(ctx):
     ps.approve(ctx.admin, date.today() + timedelta(days=365))
     for flags, code in (({'isNonDrinker': 1}, 'alcohol_nil'), ({'isNonDrinker': 0}, 'alcohol_nhmrc'), ({}, 'alcohol_nhmrc')):
         row = {r['measure'].key: r for r in svc.build_rows(PID, flags)['rows']}['alcohol']
-        assert row['default'].code == code
+        matched = [o for o in row['options'] if o.id in row['matched']]
+        assert [o.code for o in matched] == [code]
         page = {r['id']: r for r in pages.target_rows(PID, ctx.doc, flags)}[alcohol.id]
-        assert page['default'] == f"o{row['default'].id}" and not page['flag']
+        assert page['default'] == '' and not page['flag'] and [w['choice'] for w in page['whys'] if w['offered']] == [f'o{matched[0].id}']

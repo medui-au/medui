@@ -25,6 +25,10 @@
 .dp-targets th { font-size:0.72rem; color:var(--text-muted); border-top:none; }
 .dp-targets select, .dp-targets input { font-size:0.82rem; max-width:100%; box-sizing:border-box; }
 .dp-targets td:nth-child(2) select, .dp-targets td:nth-child(2) input { width:100%; }
+.dp-why { font-size:0.76rem; color:var(--text-secondary); margin-top:0.2rem; }
+.dp-why > summary { cursor:pointer; color:var(--accent); }
+.dp-why-one { border-left:2px solid var(--border-color); padding-left:0.5rem; margin:0.25rem 0; overflow-wrap:anywhere; }
+.dp-why q { font-style:italic; }
 .dp-flag { color:var(--warning); font-size:0.76rem; }
 .dp-new { font-size:0.66rem; font-weight:700; color:var(--accent); border:1px solid var(--accent); border-radius:0.5rem; padding:0 0.3rem; }
 .dp-part textarea { width:100%; box-sizing:border-box; min-height:6.5rem; font-size:0.86rem; }
@@ -124,19 +128,21 @@
       <div class="dp-part"><div class="dp-bar"><h3 style="margin:0; font-size:0.92rem;">{{ p.label }}</h3>
           <label style="font-size:0.8rem;"><input type="checkbox" id="dp-all-discussed"> All discussed with the patient already</label>
           <a href="{{ url_for('gpccmp.my_targets') }}" class="dp-muted" target="_blank">My default targets</a></div>
-        <div class="dp-muted">{{ p.hint }}</div>
+        <div class="dp-muted">{{ p.hint }} MedUI lists the targets the practice has approved beside the conditions coded in the record. You choose each one: for all your patients in My default targets, where it is then filled in for you to confirm or change, or here for this patient.</div>
         <div style="overflow-x:auto;"><table class="dp-targets">
           <colgroup><col style="width:22%"><col style="width:42%"><col style="width:18%"><col></colgroup>
           <thead><tr><th>Measure</th><th>Target</th><th>With the patient</th><th>Where it comes from</th></tr></thead>
           <tbody>{% for r in p.rows %}
           <tr data-target {% if not r.shown %}class="dp-hidden"{% endif %}>
             <td><strong>{{ r.label }}</strong>{% if r.new and r.shown %} <span class="dp-new">NEW</span>{% endif %}<input type="hidden" name="tc_{{ r.id }}" value="{{ r.current.id if r.current else '' }}"></td>
-            <td><select name="t_{{ r.id }}" aria-label="Target for {{ r.label }}" data-choice data-offered="{{ r.default }}">
+            <td><select name="t_{{ r.id }}" aria-label="Target for {{ r.label }}" data-choice>
                 {% if not r.default %}<option value="" selected>Choose…</option>{% endif %}
-                {% for c in r.choices %}<option value="{{ c.choice }}" {% if c.needs_value %}data-needs-value{% endif %} {% if c.choice == r.default %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+                {% for g, items in r.groups %}{% if g %}<optgroup label="{{ g }}">{% endif %}{% for c in items %}<option value="{{ c.choice }}" {% if c.needs_value %}data-needs-value{% endif %} {% if c.choice == r.default %}selected{% endif %}>{{ c.label }}</option>{% endfor %}{% if g %}</optgroup>{% endif %}{% endfor %}</select>
               <input type="text" name="tv_{{ r.id }}" maxlength="300" value="{{ r.value or '' }}" placeholder="The target{{ ', ' ~ r.unit if r.unit }}" aria-label="Own target for {{ r.label }}" class="dp-hidden" data-value>
               <input type="text" name="tr_{{ r.id }}" maxlength="500" value="{{ r.reason or '' }}" placeholder="Reason (optional, not sent to the AI)" aria-label="Reason" class="dp-hidden" data-reason>
-              {% if r.flag %}<div class="dp-flag">{{ r.flag }}</div>{% endif %}</td>
+              {% if r.flag %}<div class="dp-flag">{{ r.flag }}</div>{% endif %}
+              {% for t in r.info %}<div class="dp-muted">For information: {{ t }}</div>{% endfor %}
+              {% include 'decisions/_why.html' %}</td>
             <td><select name="ts_{{ r.id }}" aria-label="{{ r.label }}: discussed?" data-status>{% for k, v in statuses.items() | reverse %}<option value="{{ k }}" {% if k == (r.status or 'discuss') %}selected{% endif %}>{{ v | capitalize }}</option>{% endfor %}</select><span class="dp-muted dp-hidden" data-stands>Stands</span></td>
             <td class="dp-muted">{{ r.layer }}{% if r.why and not r.current %}{% if r.layer %}<br>{% endif %}{{ r.why }}{% endif %}</td>
           </tr>{% endfor %}</tbody></table></div>

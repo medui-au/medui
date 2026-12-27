@@ -71,10 +71,10 @@ class ProtocolVersion(db.Model):
 class ProtocolOption(db.Model):
     """One selectable target for a measure, e.g. LDL-C '< 1.4 mmol/L and ≥ 50% reduction'.
 
-    default_rule (JSON) over the Disease Profile flags decides which option a GP sees
-    preselected: {"any": [flags]}, {"all": [flags]}, {"none": [flags]} (combined with AND), or
-    {"always": true} for a fallback. Null: never preselected. Options are tried by priority; the
-    first whose rule matches is the default. gp_sets: the target is left for the GP to set."""
+    default_rule (JSON) over the Disease Profile flags decides which options are listed
+    for a patient's record: {"any": [flags]}, {"all": [flags]}, {"none": [flags]} (combined with AND), or
+    {"always": true} for a fallback. Null: no rule. Every option whose rule matches is
+    listed, in priority order, and the GP chooses (ADR-284). gp_sets: the target is left for the GP to set."""
     __tablename__ = 'protocol_options'
 
     id            = db.Column(db.Integer, primary_key=True)
@@ -150,7 +150,7 @@ class ProtocolPreventionRule(db.Model):
 
 
 class TargetBasis(str, enum.Enum):
-    default = 'default'          # the GP confirmed the option the protocol preselected
+    default = 'default'          # the GP chose an option whose rule matched the record (before ADR-284: confirmed the preselected one)
     option = 'option'            # the GP chose another protocol option
     individual = 'individual'    # the GP set the value themselves
     doctor_default = 'doctor_default'   # the GP affirmed their own default (doctor_targets, ADR-224)
@@ -179,10 +179,13 @@ class PatientTarget(db.Model):
     superseded_by_id    = db.Column(db.Integer, db.ForeignKey('patient_targets.id'))
     # The affirmed Decisions page it was set on (ADR-224); None for the targets screen.
     decision_record_id  = db.Column(db.Integer, db.ForeignKey('decision_records.id'))
+    # The doctor's own standing choice it came from (ADR-285); None if chosen on the day.
+    doctor_target_id    = db.Column(db.Integer, db.ForeignKey('doctor_targets.id'))
 
     measure          = db.relationship('ProtocolMeasure')
     option           = db.relationship('ProtocolOption')
     set_by           = db.relationship('User', foreign_keys=[set_by_id])
     protocol_version = db.relationship('ProtocolVersion')
+    doctor_target    = db.relationship('DoctorTarget', foreign_keys=[doctor_target_id])
 
     __table_args__ = (db.Index('ix_patient_targets_current', 'patient_id', 'measure_id', 'superseded_at'),)

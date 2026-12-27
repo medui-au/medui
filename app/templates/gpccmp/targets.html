@@ -41,9 +41,8 @@ details.tg-more > summary { cursor:pointer; font-size:0.74rem; color:var(--accen
       {{ protocol_links(version) }}
     </div>
     <p class="tg-muted">
-      {% if can_set %}This patient's targets. You choose each one: an option from the practice protocol, or your own
-      individual target. Where the protocol has a rule for a condition coded in the record, that option is preselected
-      and the reason is shown; nothing is saved until you press <b>Save targets</b>{% if config.GRID_CARE_PLANS_ENABLED %} (or <b>Save and continue</b>){% endif %}.
+      {% if can_set %}MedUI lists the targets the practice has approved beside the conditions coded in the record. You choose each one, or
+      set your own for this patient. Nothing is chosen for you, and nothing is saved until you press <b>Save targets</b>{% if config.GRID_CARE_PLANS_ENABLED %} (or <b>Save and continue</b>){% endif %}.
       {% else %}This patient's targets, set by their doctor. Only a doctor can change them.{% endif %}
       {% if coded %}<br>Coded in the record: {{ coded | join(', ') }}.{% endif %}{% if measured %}<br>Also from the record: {{ measured | join(', ') }}.{% endif %}
     </p>
@@ -65,7 +64,7 @@ details.tg-more > summary { cursor:pointer; font-size:0.74rem; color:var(--accen
           {% endif %}
           {% if cur %}
             <div class="tg-current">Target: <b>{{ cur.value_text }}</b>
-              <span class="tg-basis">{{ {'default': 'protocol default', 'option': 'protocol option', 'individual': 'individual', 'doctor_default': "doctor's default"}[cur.basis.value] }}</span>
+              <span class="tg-basis">{{ {'default': 'practice target', 'option': 'other practice option', 'individual': 'individual', 'doctor_default': "doctor's default"}[cur.basis.value] }}</span>
               <span class="tg-muted">set by {{ cur.set_by.display_name or cur.set_by.username }} {{ cur.set_at | localdt('%d/%m/%Y') }}{% if cur.protocol_version %} · protocol v{{ cur.protocol_version.version }}{% endif %}</span>
               {% if cur.reason %}<div class="tg-muted">Reason: {{ cur.reason }}</div>{% endif %}
             </div>
@@ -74,12 +73,13 @@ details.tg-more > summary { cursor:pointer; font-size:0.74rem; color:var(--accen
           {% if can_set %}
           <div class="tg-choose{{ ' tg-hidden' if cur }}" id="tg-c{{ m.id }}">
             <input type="hidden" name="measure" value="{{ m.id }}" {{ 'disabled' if cur }}>
+            {% for t in r.info if t %}<div class="tg-bg">For information: {{ t }}</div>{% endfor %}
             {% for o in r.options %}
-              {% set checked = (cur and cur.option_id == o.id) or (not cur and r.default and r.default.id == o.id) %}
+              {% set checked = cur and cur.option_id == o.id %}
               <div class="tg-opt">
                 <label><input type="radio" name="choice_{{ m.id }}" value="{{ o.id }}" {{ 'checked' if checked }} {{ 'disabled' if cur }}
                        onchange="tgPick({{ m.id }}, {{ 'true' if o.gp_sets else 'false' }})"> {{ r.shown.get(o.id, o.label) }}</label>
-                {% if r.default and r.default.id == o.id %}<span class="tg-why">Preselected · {{ r.why }}</span>{% endif %}
+                {% if o.id in r.matched %}<span class="tg-why">For this record · {{ r.matched[o.id] }}</span>{% endif %}
                 {% if o.patient_group %}<div class="tg-bg">For: {{ o.patient_group }}</div>{% endif %}
                 {% if o.rationale or o.citations %}
                 <details class="tg-more"><summary>Background</summary>
@@ -97,7 +97,7 @@ details.tg-more > summary { cursor:pointer; font-size:0.74rem; color:var(--accen
                      onchange="tgPick({{ m.id }}, true)"> Individual target for this patient</label>
             </div>
             {% if not cur %}
-            <div class="tg-opt"><label><input type="radio" name="choice_{{ m.id }}" value="" {{ 'checked' if not r.default and r.options }}> No target for now</label></div>
+            <div class="tg-opt"><label><input type="radio" name="choice_{{ m.id }}" value="" {{ 'checked' if r.options }}> No target for now</label></div>
             {% endif %}
             <div class="tg-ind" id="tg-i{{ m.id }}">
               <input class="form-control" name="value_{{ m.id }}" placeholder="Target, e.g. &lt; 150/90 mmHg" style="max-width:16rem;"

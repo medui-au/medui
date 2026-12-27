@@ -3,6 +3,26 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.82.0 — public pre-release (December 2026)
+
+**Upgrade from 0.81.0**: `./upgrade.sh`. One database change (a new column). Refresh any MedUI page left open during the upgrade.
+
+**What each doctor needs to do once**: open **User Data → My Default Targets** and affirm each practice target, or put their own in its place. Until they do, a new
+target on a care plan waits at "Choose…" instead of being filled in, and the plan can't be written until it is chosen. Targets patients already have don't change.
+
+- **MedUI no longer fills in a target of its own.** It lists the targets your practice has approved beside the conditions coded in the record, and the doctor chooses
+  each one (upstream ADR-284). The weight at a BMI of 25 is now shown for information, not offered as a target.
+- **Three choices lead to a patient's target, and each is on record** (upstream ADR-285):
+  1. The practice approves its protocol.
+  2. Each doctor, once, affirms each practice target or replaces it with their own and a reason.
+  3. For each patient, what the doctor chose is filled in where it fits the record, and the doctor confirms it, changes it or sets one for that patient.
+
+  A doctor's choice stops being filled in if the practice later changes that target or who it is for, until the doctor chooses again. One doctor's choice is never used
+  for another, and where two targets fit, the doctor chooses. Doctors who had already set their own default targets keep them.
+- **Why this target** (upstream ADR-283). Under each target on the care plan's decisions page: who made each choice and when, the protocol's rule, what was found in the record, the
+  guideline cited (or that none is), and the sum behind a weight MedUI worked out.
+- The care plan section of the AI-use policy template is reworded to match. If your practice adopted the earlier wording, compare the two.
+
 ## 0.81.0 — public pre-release (December 2026)
 
 **Upgrade from 0.80.1**: `./upgrade.sh`. One database change (a new column) and the redaction core 0.2.24. **Recommended for every practice that uses a

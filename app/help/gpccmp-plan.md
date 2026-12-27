@@ -2,7 +2,7 @@
 title: GPCCMP plan decisions
 area: Patients
 roles: [doctor]
-reviewed: 2026-12-13
+reviewed: 2026-12-27
 related: [patient-targets, care-plans, practice-protocols]
 ---
 
@@ -38,8 +38,7 @@ words the plan from it and from the record, and may not change or add to it.
 
 **Every button saves first**, so nothing typed on a page is lost by moving on with a button. If you
 try to leave a page another way (a menu, a link, closing the tab) with changes not yet saved, the
-browser asks whether to leave. On the Targets page, a measure showing a preselected option is saved
-with it when you press either Save button; choose **No target for now** to leave one unset.
+browser asks whether to leave.
 
 ## Recording the decisions {#overview}
 

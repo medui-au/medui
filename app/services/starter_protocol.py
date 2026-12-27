@@ -25,7 +25,7 @@ _HIGH = ['isDiabetes', 'isCKDRecorded']
 # Targets that are one practice's decision, or go further than the guideline passage cited: each is accepted on its own.
 PRACTICE_CHOICES = {'bp_high_risk', 'ldl_high', 'ldl_aspirational', 'tc_high_risk', 'tc_aspirational', 'weight_bmi25'}
 
-# (measure, code, label, plan wording, patient group, preselect rule, priority, GP sets, why, citations: guideline, section, quote)
+# (measure, code, label, plan wording, patient group, rule, order, GP sets, why, citations: guideline, section, quote)
 OPTIONS = (
     ('bp', 'bp_high_risk', '< 130/80 mmHg', 'The practice target for your blood pressure is below 130/80.',
      'Diabetes, CKD, or established cardiovascular disease (coronary disease, stroke/TIA, PVD)',
@@ -84,7 +84,7 @@ OPTIONS = (
     ('home_bgl', 'bgl_racgp', 'Fasting / before meals 4.0–7.0; 2 hours after meals 5.0–10.0 mmol/L',
      'If you check your blood glucose at home, aim for 4.0–7.0 mmol/L fasting or before meals and 5.0–10.0 mmol/L two hours after meals.',
      'Only where the GP has asked the patient to check their glucose at home', None, 10, False,
-     "Not preselected: home monitoring is the GP's decision.",
+     "No rule: home monitoring is the GP's decision.",
      [('racgp_t2d', 'Self-monitoring of blood glucose', 'fasting and preprandial 4.0–7.0 mmol/L; 2-hour postprandial 5.0–10.0')]),
     ('alcohol', 'alcohol_nil', 'Maintain non-drinking status', 'Your goal is to maintain your non-drinking status.',
      'Recorded as a non-drinker', {'all': ['isNonDrinker']}, 5, False, None,
@@ -104,7 +104,7 @@ OPTIONS = (
     ('weight', 'weight_bmi25', '{weight_bmi25} kg or less (the weight at a BMI of 25)',
      'Weight reduction towards ideal range is the most impactful intervention that you can make in setting the trajectory of your future health.',
      'BMI 25 or over, under 70', {'all': ['isBMI25plus'], 'none': ['isAge70plus']}, 5, False,
-     "Practice choice: no guideline cited sets this figure as a patient's goal weight. MedUI works it out from the latest recorded height.", []),
+     "Practice choice: no guideline cited sets this figure as a patient's goal weight. MedUI works it out from the latest recorded height and shows it for information, not as a target to choose.", []),
     ('weight', 'weight_5_10', '5–10% weight loss', 'Your goal is to lose 5 to 10% of your body weight.',
      'Individual patients who are overweight (set by the GP)', None, 10, False, 'An individual goal the GP may set.',
      [('racgp_t2d', 'Goals for optimum management', '5–10% weight loss for people who are overweight or obese')]),
@@ -148,7 +148,7 @@ def load(user_id: int | None = None) -> ProtocolVersion:
     had_weight = ProtocolMeasure.query.filter_by(key='weight').first() is not None
     measures = wiz._measures()
     if not had_weight:
-        measures['weight'].scope = MeasureScope.protocol      # its first option is preselected; the wizard's never are
+        measures['weight'].scope = MeasureScope.protocol      # its first option has a rule; the wizard's never do
     version = ProtocolVersion(version=svc._next_number(), status=ProtocolStatus.draft, created_by_id=user_id,
                               change_note=NOTE, sections_read={})
     db.session.add(version)

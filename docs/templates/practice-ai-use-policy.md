@@ -48,9 +48,10 @@ intended purpose, and may make the practice the manufacturer of a medical device
 its target options, its wording for each condition and its prevention lines, with the guidelines
 behind them. It may have started from MedUI's starter protocol (published guideline targets, and marked choices of one practice), which is used only after an administrator
 has accepted, changed or left out each part and approved it. It is the practice's content: an administrator approves each version, and it is
-reviewed at least every 12 months and whenever a guideline it cites changes. Where a condition is
-coded in the record, MedUI preselects the protocol's option for it; the doctor confirms or changes
-every target and makes every decision in the plan. AI only words the care plan from those
+reviewed at least every 12 months and whenever a guideline it cites changes. MedUI lists
+the targets the practice has approved beside the conditions coded in the record; the doctor chooses
+every target, once for all their patients or for each patient, confirms it for each patient, and makes
+every decision in the plan. AI only words the care plan from those
 decisions: it does not choose targets, issues, services or treatment, and MedUI checks its draft
 against the decisions before the doctor sees it.
 
