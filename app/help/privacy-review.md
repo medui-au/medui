@@ -3,7 +3,7 @@ title: Privacy Review
 area: Administration
 roles: [admin]
 requires_ai: true
-reviewed: 2026-12-27
+reviewed: 2026-12-28
 related: [flagged-requests, ai-drafts, setup]
 ---
 
@@ -34,7 +34,12 @@ Some things are told by what stands beside them. The patient's date of birth is 
 wording, even run into the next word ("Birthdate:01/02/1950Sex:F") or spoken in a recording. A name
 is removed after a title, role or sign-off, over a line end or a wide gap; after a relationship
 ("grandson Zephyrino"); beside a name already removed; and near talk of an email address or a spelling in a
-recording. So is a number after an ID label. This can take a word that was not a name, and a name
+recording. So is a number after an ID label, a reference code of capitals and digits, a clinician's name
+beside their qualifications or signature, and a name one letter away from the patient's. So is a date
+one slip away from the patient's date of birth, near their name. From a patient's record, clinic websites, phone
+numbers (1300 numbers and help lines too), ABNs and laboratory, order and claim numbers are also removed. Phone numbers
+are put back in the AI's reply; websites and the other numbers are not, so a letter shows "[Link removed]" or
+"[ID Removed]" in their place. This can take a word that was not a name, and a name
 with nothing beside it to show what it is can still be left, most often in a recording. Read what is
 sent when it matters.
 

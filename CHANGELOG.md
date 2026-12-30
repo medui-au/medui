@@ -3,6 +3,20 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.82.1 — public pre-release (December 2026)
+
+**Upgrade from 0.82.0**: `./upgrade.sh`. No database change: it brings the redaction core 0.2.26. **Recommended for every practice that uses a cloud model.**
+
+- **More is removed before text goes to a cloud model** (upstream ADR-289 and ADR-290). The rules come from reading the redacted text of real records for what was left:
+  - numbers after a label: patient, laboratory, order, claim and reference numbers, health identifiers, and ABNs;
+  - reference codes that mix capitals and digits;
+  - clinicians' names beside their qualifications, a signature, "Author" or "Dr", even when they are on no list;
+  - a name one letter away from the patient's or next of kin's, and a date one slip away from the patient's date of birth when it is near their name;
+  - from the patient's record, clinic websites, 1300 and help line numbers, and phone numbers and email addresses that were spaced out or split.
+- **What you may notice.** Phone numbers are put back in the AI's reply. Websites and the other numbers are not, so a letter can show "[Link removed]" or "[ID Removed]" in their place. A few
+  more ordinary words are replaced as well. **Admin → Privacy Review** help says what is removed.
+- Redaction is rule-based and not perfect. A name on no list with nothing beside it, such as a friend's first name, can still get through.
+
 ## 0.82.0 — public pre-release (December 2026)
 
 **Upgrade from 0.81.0**: `./upgrade.sh`. One database change (a new column). Refresh any MedUI page left open during the upgrade.
