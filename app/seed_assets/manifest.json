@@ -3,9 +3,9 @@
   "source": "Legacy MedUI reference configuration, read-only extraction 2026-10-01; no patient records or accounts.",
   "files": {
     "reference.json": "868b0f8ab9f35d66a791dfa46f69f79f7071d8bd29ccf855502e24d5d3e8db87",
-    "starter.json": "facebe002694088d5837a0a1245ecf60d6e3ed77198b561be10d070c50732438",
+    "starter.json": "fc0aa13dd5bdce02a732904e7fb3f48cf64d025690f7a08cb05c720b0c54724a",
     "admin_lists.json": "135aa81814adca5d5132f70aa2d87aed0b2e75a0f0505fdbd7a10490f596c582",
-    "seed_history.json": "757ee80a754d2cc822ce1916d090d38fcdef5609a055fd17ca9060dbc62ff7d2"
+    "seed_history.json": "7dc290692f8e018f953a6f21d63b0f0cd2e13bb4a928eb2863eb0cf720f88c43"
   },
   "counts": {
     "system_prompts": 14,

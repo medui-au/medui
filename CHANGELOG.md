@@ -3,6 +3,16 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.83.0 — public pre-release (January 2027)
+
+**Upgrade from 0.82.2**: `./upgrade.sh`. No database change. The upgrade lists two updated prompts, *Chatbot System Prompt* and *Chatbot Generic*, and asks before it applies them. A prompt your
+practice has changed is left as it is.
+
+- **HTML replies open as a page** (upstream ADR-300). Ask a chatbot for HTML and the reply should now have its **Open** button. Before, a reply often came as a loose piece of HTML that MedUI
+  showed as plain text:
+  - both chatbot prompts now allow two formats, formatted text (Markdown) or one complete web page with no scripts or outside files;
+  - in the patient chatbot, a reply that still comes as a piece is made into a page, so **Open**, **Rendered** and **Print** work. This includes replies already in past chats.
+
 ## 0.82.2 — public pre-release (January 2027)
 
 **Upgrade from 0.82.1**: `./upgrade.sh`. No database change.

@@ -894,7 +894,37 @@
       }
     }
     const bare = text.match(/<!DOCTYPE html[\s\S]*<\/html>/i) || text.match(/<html[\s>][\s\S]*<\/html>/i);
-    return bare ? bare[0] : null;
+    if (bare) return bare[0];
+    const piece = extractHtmlPiece(text);
+    return piece ? wrapHtmlPiece(piece) : null;
+  }
+
+  // A reply that is HTML but not a whole page (ADR-300): a loose <div> or
+  // <table>, in a ```html fence or on its own. It counts only when it is most
+  // of the reply and both begins and ends with a tag, so a code sample in a
+  // Markdown answer, or Markdown under one <h3>, stays Markdown.
+  function extractHtmlPiece(text) {
+    const isPiece = s =>
+      /^(?:<!--[\s\S]*?-->\s*)*<(?:style|div|section|article|header|main|table|h[1-6]|p|ul|ol)[\s>]/i.test(s) &&
+      /<\/(?:style|div|section|article|header|footer|main|table|h[1-6]|p|ul|ol)>$/i.test(s);
+    const whole = text.trim();
+    const fence = /```html[ \t]*\r?\n([\s\S]*?)```/i.exec(whole);
+    if (fence) {
+      const body = fence[1].trim();
+      return body.length * 2 >= whole.length && isPiece(body) ? body : null;
+    }
+    return isPiece(whole) ? whole : null;
+  }
+
+  // The piece as a page of its own. The policy line stops scripts and outside
+  // files; a piece with no styling gets the same plain look as a printed reply.
+  function wrapHtmlPiece(piece) {
+    const styled = /<style[\s>]|\sstyle\s*=/i.test(piece);
+    return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">' +
+      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:">' +
+      '<title>Chatbot reply</title>' +
+      (styled ? '<style>body{font-family:sans-serif;line-height:1.5;margin:1.5rem auto;padding:0 1rem;max-width:960px;}</style>' : PRINT_STYLE) +
+      '</head><body>\n' + piece + '\n</body></html>';
   }
 
   function openHtmlReply(html) {

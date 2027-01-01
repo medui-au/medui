@@ -17,6 +17,7 @@ set up to answer only from the record. It doesn't give clinical advice, and a re
 to check against the record.
 
 - Each reply has **Raw**, **Rendered** and **Edit** views; edit before you use it.
+- Replies come as formatted text. Ask for HTML, or for a web page, and the reply also has an **Open** button, which shows it as a page in a new tab.
 - **Copy**, **Download**, **Print**, **BP →** (file in the patient's record), **SMS** and
   **Email** (open Comms for this patient). **BP →** asks for a title, date and format: rich text to
   start with, which keeps tables.
