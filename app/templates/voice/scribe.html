@@ -895,7 +895,7 @@ window.debugLogComplete = function (data) {
     if (!pc) text = 'Not checked — the pre-send check didn\'t run or failed.';
     else if (pc.skipped) text = 'Not needed — local model; nothing was sent outside the practice.';
     else if (pc.top_tier === null || pc.top_tier === undefined)
-        text = 'Clear — nothing found in the prompt as sent.\n\nDetector ' + pc.detector_version + ' · ' + pc.scanned_ms + 'ms';
+        text = 'Clear — nothing found in the prompt as sent.\n\n' + (pc.core_version ? 'Redaction ' + pc.core_version + ' · ' : '') + 'Detector ' + pc.detector_version + ' · ' + pc.scanned_ms + 'ms';
     else {
         var total = (pc.findings || []).reduce(function (n, f) { return n + f.count; }, 0);
         text = (pc.top_tier <= 1 ? 'CONFIRMED identifier present (tier ' + pc.top_tier + ').'
@@ -904,7 +904,7 @@ window.debugLogComplete = function (data) {
                    return '  tier ' + f.tier + '  ' + f.type.replace(/_/g, ' ') + ' ×' + f.count +
                           (f.coverage === 'outside_rules' ? '  (rendering not covered by redaction rules)' : '');
                }).join('\n') +
-               '\n\nDetector ' + pc.detector_version + ' · ' + pc.scanned_ms + 'ms';
+               '\n\n' + (pc.core_version ? 'Redaction ' + pc.core_version + ' · ' : '') + 'Detector ' + pc.detector_version + ' · ' + pc.scanned_ms + 'ms';
     }
     var card = document.getElementById('debug-privacy-card');
     if (!card) {

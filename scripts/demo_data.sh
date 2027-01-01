@@ -12,8 +12,8 @@
 #
 # Run from the MedUI folder, by install.sh and ./medui.sh. It works only on a demo installation
 # (MEDUI_INSTANCE=demo in .env) and only on its own bpsql container: never on Best Practice.
-# Passwords travel in the environment or a mode-600 file that is deleted afterwards, never on
-# a command line. MEDUI_GIT_TOKEN, when set, is used for a private medui_demodata.
+# Passwords travel in a mode-600 file that is deleted afterwards, never on a command
+# line. MEDUI_GIT_TOKEN, when set, is used for a private medui_demodata.
 if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 set -euo pipefail
 
@@ -40,10 +40,16 @@ if ! docker info >/dev/null 2>&1; then
   DOCKER=(sudo docker)
 fi
 container() { "${DOCKER[@]}" compose -p "$PROJECT" --profile demo ps -q bpsql 2>/dev/null | head -1; }
-sqlcmd() {   # sqlcmd as sa inside the bpsql container; SQL on stdin
-  local c; c="$(container)"; [ -n "$c" ] || die "The demo SQL Server isn't running: docker compose -p $PROJECT --profile demo up -d --wait bpsql"
-  SQLCMDPASSWORD="$SA_PASSWORD" "${DOCKER[@]}" exec -i -e SQLCMDPASSWORD "$@" "$c" \
-    /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -h -1 -W
+sqlcmd() {   # sqlcmd [NAME...]: as sa inside the bpsql container; SQL on stdin. NAMEs are variables it may use.
+  # The passwords go in a mode-600 file, deleted afterwards, not in Docker's own environment: with
+  # DOCKER=(sudo docker), as in a first installation, sudo drops the variables and sa is refused.
+  local c secrets name rc=0; c="$(container)"; [ -n "$c" ] || die "The demo SQL Server isn't running: docker compose -p $PROJECT --profile demo up -d --wait bpsql"
+  secrets="$(mktemp)"; chmod 600 "$secrets"
+  { printf 'SQLCMDPASSWORD=%s\n' "$SA_PASSWORD"; for name in "$@"; do printf '%s=%s\n' "$name" "${!name}"; done; } > "$secrets"
+  "${DOCKER[@]}" exec -i --env-file "$secrets" "$c" \
+    /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -h -1 -W || rc=$?
+  rm -f "$secrets"
+  return $rc
 }
 present() {   # how many of the three databases exist
   printf 'SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name IN (%s);\n' \
@@ -105,9 +111,8 @@ cmd_restore() {
   # The read-only login MedUI uses, with the password in .env (kept in step with it on every run).
   READER_USER="$(env_get BPSDB_USER)" READER_PASSWORD="$(env_get BPSDB_PASSWORD)"
   [ -n "$READER_USER" ] && [ -n "$READER_PASSWORD" ] || die "BPSDB_USER or BPSDB_PASSWORD is missing from .env."
-  export READER_USER READER_PASSWORD
-  sqlcmd -e READER_USER -e READER_PASSWORD < "$DEMO_DIR/restore/create_reader.sql" >/dev/null
-  printf "ALTER LOGIN [\$(READER_USER)] WITH PASSWORD = '\$(READER_PASSWORD)';\n" | sqlcmd -e READER_USER -e READER_PASSWORD >/dev/null
+  sqlcmd READER_USER READER_PASSWORD < "$DEMO_DIR/restore/create_reader.sql" >/dev/null
+  printf "ALTER LOGIN [\$(READER_USER)] WITH PASSWORD = '\$(READER_PASSWORD)';\n" | sqlcmd READER_USER READER_PASSWORD >/dev/null
   ok "Read-only login '$READER_USER' in the three databases"
 }
 

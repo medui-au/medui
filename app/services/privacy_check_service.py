@@ -17,6 +17,7 @@ def card_from_precheck(precheck: dict | None) -> dict | None:
     findings = [{'tier': t, 'type': ty or 'unknown', 'coverage': c, 'count': n}
                 for (t, ty, c), n in sorted(counts.items(), key=lambda kv: (kv[0][0] is None, kv[0][0] or 0, str(kv[0][1])))]
     return {'top_tier': precheck.get('top_tier'), 'hits': hits, 'findings': findings,
+            'core_version': precheck.get('core_version'),      # None on runs stored before it was recorded
             'detector_version': precheck.get('detector_version'), 'scanned_ms': precheck.get('scanned_ms'),
             'patient_identifiers': precheck.get('patient_identifiers')}
 

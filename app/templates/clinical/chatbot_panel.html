@@ -696,7 +696,7 @@
                   (f.coverage === 'outside_rules' ? '  (rendering not covered by redaction rules)' : ''))
         .join('\n');
       addBlock('Privacy check',
-        `${headline}\n${detail}\n\nDetector ${pc.detector_version} · ${pc.scanned_ms}ms`);
+        `${headline}\n${detail}\n\n${pc.core_version ? `Redaction ${pc.core_version} · ` : ''}Detector ${pc.detector_version} · ${pc.scanned_ms}ms`);
       // Each hit can become a future redaction (ADR-049).
       const runId = d.run_id || d.run_db_id;
       if ((pc.hits || []).length && runId) {

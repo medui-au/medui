@@ -189,6 +189,7 @@ def test_admin_bootstrap_and_core_pages(installed_app):
         about = c.get('/about')
         assert about.status_code == 200
         assert 'MedUI does not diagnose' in about.get_data(as_text=True)
+        assert f'Redaction core {__import__("bps_redaction").__version__}' in about.get_data(as_text=True)
     assert 'href="/about"' in home
     # In-app help (upstream ADR-102): the help centre and a topic, for an administrator.
     assert client.get('/help/').status_code == 200

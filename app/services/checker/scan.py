@@ -14,20 +14,22 @@ Findings carry offsets into the text and types, never the matched text.
 """
 from __future__ import annotations
 
+from bps_redaction import __version__ as CORE_VERSION
 from bps_redaction.checker.patterns import DETECTOR_VERSION
 
 from app.services.redaction_core import redactor
 
-__all__ = ['DETECTOR_VERSION', 'scan']
+__all__ = ['CORE_VERSION', 'DETECTOR_VERSION', 'scan']
 
 
 def scan(text: str, patient_id: int | None) -> dict:
     """The checker's verdict on text about to be sent.
 
-    Returns {detector_version, lists, scanned_ms, top_tier, hits, patient_identifiers}.
+    Returns {core_version, detector_version, lists, scanned_ms, top_tier, hits, patient_identifiers}.
     hits: one per span, by position: {tier, type, kind, coverage, start, end}.
+    core_version is the redaction core's release, whose rules redacted the text.
     lists is the fingerprint of the practice's lists in use. patient_identifiers is
     'loaded', 'unavailable' (a patient run whose identifiers couldn't be read: tier 0
     was not searched, so the verdict is not clean), or 'none' (no patient).
     """
-    return redactor().verdict(text or '', patient_id)
+    return {**redactor().verdict(text or '', patient_id), 'core_version': CORE_VERSION}

@@ -3,7 +3,7 @@ title: Privacy Review
 area: Administration
 roles: [admin]
 requires_ai: true
-reviewed: 2026-12-28
+reviewed: 2026-12-30
 related: [flagged-requests, ai-drafts, setup]
 ---
 
@@ -90,6 +90,10 @@ Every hit has a tier. The lower the number, the more certain it is to identify s
   number or titled name (Dr, Mrs…) that isn't on any list, so it may be anyone's, or nobody's (a
   drug name after "Dr" can look like a name). Tier 2 doesn't stop the request; it is recorded so
   it can be looked at here. Many tier 2 hits are harmless.
+
+**Which rules a request had.** The *Privacy check* card on a request's Debug tab ends with two versions, for example
+"Redaction 0.2.26 · Detector pattern-v36": the rules that removed identifiers, and the check that then read the text. Requests
+sent before MedUI recorded the first show only the detector. **Help → About** shows the versions in use now.
 
 ## Reading the list {#reading}
 

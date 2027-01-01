@@ -1120,7 +1120,7 @@ function subscribeSSE(runId) {
                         body = 'Not needed — local model; nothing was sent outside the practice.';
                     } else if (pc.top_tier === null || pc.top_tier === undefined) {
                         body = 'Clear — nothing found in the prompt as sent.\n\n' +
-                               `Detector ${pc.detector_version} · ${pc.scanned_ms}ms`;
+                               `${pc.core_version ? `Redaction ${pc.core_version} · ` : ''}Detector ${pc.detector_version} · ${pc.scanned_ms}ms`;
                     } else {
                         const total = (pc.findings || []).reduce((n, f) => n + f.count, 0);
                         const head = pc.top_tier <= 1
@@ -1130,7 +1130,7 @@ function subscribeSSE(runId) {
                             `  tier ${f.tier}  ${f.type.replace(/_/g, ' ')} ×${f.count}` +
                             (f.coverage === 'outside_rules'
                                 ? '  (rendering not covered by redaction rules)' : '')).join('\n');
-                        body = `${head}\n${lines}\n\nDetector ${pc.detector_version} · ` +
+                        body = `${head}\n${lines}\n\n${pc.core_version ? `Redaction ${pc.core_version} · ` : ''}Detector ${pc.detector_version} · ` +
                                `${pc.scanned_ms}ms`;
                     }
                     payloadWrap.appendChild(_debugCard('Privacy check', body));

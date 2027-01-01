@@ -33,4 +33,5 @@ def about():
     path = Path(current_app.root_path).parent / 'docs' / 'intended_purpose.md'
     text = path.read_text(encoding='utf-8')
     body = text[text.index('## Statement'):]
-    return render_template('about.html', body=Markup(md_lib.markdown(body)))
+    from app.services.checker import scan
+    return render_template('about.html', body=Markup(md_lib.markdown(body)), core_version=scan.CORE_VERSION, detector_version=scan.DETECTOR_VERSION)

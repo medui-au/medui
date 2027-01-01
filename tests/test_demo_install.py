@@ -40,11 +40,42 @@ def test_demo_data_folder_is_not_committed():
 
 def test_demo_scripts_keep_passwords_off_command_lines():
     text = (ROOT / 'scripts' / 'demo_data.sh').read_text()
-    assert 'SQLCMDPASSWORD="$SA_PASSWORD" "${DOCKER[@]}" exec -i -e SQLCMDPASSWORD' in text
     assert '-P ' not in text and '--password' not in text
     assert 'chmod 600 "$secrets"' in text and 'rm -f "$secrets"' in text
     # It works only on a demo installation, against its own bpsql.
     assert 'MEDUI_INSTANCE)" = demo ]' in text and 'BPSDB_HOST)" = bpsql ]' in text
+
+
+def test_demo_passwords_survive_sudo(tmp_path):
+    """A first installation runs Docker through sudo, which drops the caller's variables (0.82.2): the
+    sa and reader passwords must still reach sqlcmd, and not by the command line or a file left behind."""
+    d, bin_, tmp, log = tmp_path / 'demo', tmp_path / 'bin', tmp_path / 'tmp', tmp_path / 'log'
+    for p in (d / 'scripts', d / 'demodata' / 'backups', d / 'demodata' / 'restore', bin_, tmp, log):
+        p.mkdir(parents=True)
+    shutil.copy2(ROOT / 'scripts' / 'demo_data.sh', d / 'scripts')
+    (d / 'demodata' / 'restore' / 'create_reader.sql').write_text('SELECT 1;\n')
+    (d / '.env').write_text('MEDUI_INSTANCE=demo\nBPSDB_HOST=bpsql\nCOMPOSE_PROJECT_NAME=invented\n'
+                            'DEMO_SQL_SA_PASSWORD=Invented-sa-1\nBPSDB_USER=invented_reader\nBPSDB_PASSWORD=Invented-rd-2\n')
+    (bin_ / 'sudo').write_text('#!/bin/bash\nexec env -i PATH="$PATH" VIA_SUDO=1 "$@"\n')
+    (bin_ / 'docker').write_text(f"""#!/bin/bash
+[ -n "${{VIA_SUDO:-}}" ] || exit 1
+case "$1" in
+  compose) echo invented-container ;;
+  exec) n=$(ls {log} | wc -l); echo "$*" > {log}/$n.args
+    while [ $# -gt 0 ]; do [ "$1" = --env-file ] && {{ cat "$2"; stat -c 'mode %a' "$2"; }} > {log}/$n.env; shift; done
+    cat >/dev/null; echo 3 ;;
+esac
+""")
+    for f in ('sudo', 'docker'):
+        (bin_ / f).chmod(0o755)
+    r = subprocess.run(['bash', str(d / 'scripts' / 'demo_data.sh'), 'restore'], capture_output=True, text=True, timeout=60,
+                       env={'PATH': f'{bin_}:{os.environ["PATH"]}', 'TMPDIR': str(tmp)}, stdin=subprocess.DEVNULL)
+    assert r.returncode == 0, r.stdout + r.stderr
+    sent = [p.read_text() for p in sorted(log.glob('*.env'))]
+    assert len(sent) == 3 and all('SQLCMDPASSWORD=Invented-sa-1\n' in s and 'mode 600' in s for s in sent)
+    assert sum('READER_USER=invented_reader\nREADER_PASSWORD=Invented-rd-2\n' in s for s in sent) == 2
+    assert not any('Invented-' in p.read_text() for p in log.glob('*.args'))
+    assert not list(tmp.iterdir())
 
 
 def test_menu_refuses_bp_settings_on_a_demo():

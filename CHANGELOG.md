@@ -3,6 +3,16 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.82.2 — public pre-release (January 2027)
+
+**Upgrade from 0.82.1**: `./upgrade.sh`. No database change.
+
+- **A demo installs first time on a new Ubuntu computer.** Where Docker had only just been installed, the installer stopped at step 5b with "Login failed for user 'sa'". Docker was being run
+  through `sudo` until the next login, and `sudo` dropped the demo SQL Server's password. If it happened to you on an earlier version: log out of Ubuntu, log in again, and run
+  `./install.sh --demo` again. Only demo installations were affected.
+- **The redaction core's version is shown**: on the About page, and beside the detector on a request's *Privacy check* card (Debug tab). Requests sent before this
+  show only the detector.
+
 ## 0.82.1 — public pre-release (December 2026)
 
 **Upgrade from 0.82.0**: `./upgrade.sh`. No database change: it brings the redaction core 0.2.26. **Recommended for every practice that uses a cloud model.**
