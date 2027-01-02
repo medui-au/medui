@@ -110,7 +110,7 @@ def carry_forward(patient_id: int, version, flags: dict) -> dict | None:
         issues.append(iss)
     have = {i['key'] for i in issues}
     for key, m in modules.items():
-        if key not in have and protocols.rule_matches(m.applies_when, flags):
+        if key not in have and protocols.rule_matches(m.applies_when, protocols.active_only(flags)):
             issues.append({'key': key, 'label': m.label, 'source': 'protocol', 'goal': '', 'directions': '',
                            'services': [], 'new_since_last': True})
     who = (prev.user.display_name or prev.user.username) if prev.user else ''
@@ -138,7 +138,7 @@ def issue_choices(version, flags: dict) -> list[dict]:
     """The protocol's condition modules, ticked where their rule matches a coded condition."""
     out = []
     for m in (version.modules if version else []):
-        coded = protocols.rule_matches(m.applies_when, flags)
+        coded = protocols.rule_matches(m.applies_when, protocols.active_only(flags))
         out.append({'key': m.condition_key, 'label': m.label, 'coded': coded, 'module': m,
                     'services': list(m.services or [])})
     return out

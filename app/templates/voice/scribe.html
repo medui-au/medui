@@ -207,6 +207,15 @@
     color: var(--text-secondary);
 }
 
+.scribe-unsaved {
+    padding: 0.5rem 0.75rem;
+    background: var(--danger-light);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    border-radius: 0.3rem;
+    font-size: 0.8rem;
+}
+
 #scribeStatusLabel {
     font-size: 0.68rem;
     color: var(--text-muted);
@@ -472,6 +481,7 @@
      data-save-url="{{ url_for('voice.scribe_save', patient_id=patient_id) }}"
      data-recompose-url="{{ url_for('voice.scribe_recompose', patient_id=patient_id) }}"
      data-pit-url="{{ url_for('voice.scribe_export_pit', patient_id=patient_id) }}"
+     data-token-url="{{ url_for('voice.csrf_token') }}" data-user-id="{{ current_user.id }}"
      data-worklet-url="{{ url_for('static', filename='js/audio-processor.js') }}"
      data-chunk-interval="{{ selected_chunk_interval_ms }}">
 
@@ -571,6 +581,11 @@
 
     <!-- ── Centre: tabbed panels ───────────────────────────────────────── -->
     <div class="scribe-centre">
+
+        <div id="notSavedNotice" class="scribe-unsaved" role="alert" hidden>
+            <b>Not saved.</b> <span id="notSavedWhy"></span> The text is still on this page: don't close or refresh it.
+            <button type="button" id="notSavedRetry" class="btn btn-outline">Try again</button>
+        </div>
 
         <div class="scribe-tabs" role="tablist">
             <button class="scribe-tab active" id="tab-btn-transcript"
@@ -754,16 +769,10 @@ window.exportOutputToBP = function () {
     var pitUrl = root ? root.dataset.pitUrl : null;
     if (!pitUrl) { alert('PIT export URL not configured.'); return; }
 
-    var csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     var btn  = document.querySelector('[onclick="exportOutputToBP()"]');
     if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
 
-    fetch(pitUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-        body: JSON.stringify({ content: content, format: document.getElementById('scribeBpFormat').value, run_id: window._scribeRunDbId || null }),
-    })
-    .then(function (r) { return r.json(); })
+    window.scribePost(pitUrl, { content: content, format: document.getElementById('scribeBpFormat').value, run_id: window._scribeRunDbId || null })
     .then(function (data) {
         if (data.ok) {
             if (btn) { btn.textContent = '✓ Sent'; setTimeout(function () { btn.textContent = 'BP →'; btn.disabled = false; }, 2500); }
@@ -773,7 +782,7 @@ window.exportOutputToBP = function () {
         }
     })
     .catch(function (e) {
-        alert('Export failed: ' + e);
+        alert('Export failed: ' + e.message);
         if (btn) { btn.textContent = 'BP →'; btn.disabled = false; }
     });
 };
@@ -1066,16 +1075,12 @@ window.toggleScribeRight = function () {
 window.clearScribeCache = function () {
     var root = document.getElementById('scribe-root');
     if (!root) return;
-    var csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
-    fetch(root.dataset.clearUrl, {
-        method: 'POST',
-        headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' },
-    }).then(function () {
+    window.scribePost(root.dataset.clearUrl, {}).then(function () {
         var ta = document.getElementById('transcriptTextarea');
         if (ta) { ta.value = ''; ta.dispatchEvent(new Event('input')); }
         var btn = document.querySelector('[onclick="clearScribeCache()"]');
         if (btn) btn.remove();
-    });
+    }).catch(function (e) { alert('Not cleared: ' + e.message); });
 };
 </script>
 <script>

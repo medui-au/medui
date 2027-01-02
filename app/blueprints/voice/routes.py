@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from flask import abort, jsonify, render_template, request, url_for, current_app
 from flask_login import current_user, login_required
+from flask_wtf.csrf import generate_csrf
 
 from app.extensions import db, csrf
 from app.models.ai_provider import AIModel
@@ -45,6 +46,18 @@ def _get_patient(patient_id: int) -> dict:
     if not patient:
         abort(404)
     return patient
+
+
+# ── Fresh security token ──────────────────────────────────────────────────────
+
+@bp.get('/csrf-token')
+@login_required
+def csrf_token():
+    """A new token for a scribe page left open past the token's 12 hours (ADR-269), and whose it is:
+    the page must not save as someone who has since signed in on the same browser."""
+    resp = jsonify({'token': generate_csrf(), 'user_id': current_user.id})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 
 # ── Scribe page ───────────────────────────────────────────────────────────────

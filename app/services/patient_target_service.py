@@ -66,7 +66,7 @@ def why_text(option, flags: dict, version) -> str:
     found = protocols.matching_flags(rule, flags)
     vtag = f'Practice protocol v{version.version}' if version else 'Practice protocol'
     if found:
-        return f'{vtag}: {protocols.flag_words(found, FLAG_LABELS)}'
+        return f'{vtag}: {protocols.flag_words(found, FLAG_LABELS, flags)}'
     if rule.get('always'):
         return f'{vtag}: everyone else'
     return vtag
@@ -127,6 +127,7 @@ def coded_flags(patient_id: int) -> dict:
         current_app.logger.error('patient targets: disease profile error: %s', type(e).__name__)
         profile = {}
     flags = {k: v for k, v in profile.items() if k in FLAG_LABELS and k not in protocols.MEASURED_FLAGS}
+    flags.update({f: protocols.INACTIVE for f in profile.get('only_inactive') or ()})      # ADR-287
     flags.update(colonoscopy.flags(profile.get('colonoscopy')))
     flags.update(screening_register.flags(profile.get('screening_register')))
     flags.update(measured_flags(patient_id))
@@ -192,7 +193,8 @@ def _number(v) -> float | None:
 
 def coded_labels(flags: dict) -> list[str]:
     """The coded conditions that are set, for "Coded:" lines (measured flags left out)."""
-    return [FLAG_LABELS[f] for f, v in flags.items() if v and f in FLAG_LABELS and f not in protocols.MEASURED_FLAGS]
+    return [FLAG_LABELS[f] + (' (inactive)' if v == protocols.INACTIVE else '')
+            for f, v in flags.items() if v and f in FLAG_LABELS and f not in protocols.MEASURED_FLAGS]
 
 
 def measured_labels(flags: dict) -> list[str]:

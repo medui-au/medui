@@ -114,6 +114,16 @@ def validate_rule(rule) -> dict | None:
     return rule
 
 
+# A flag's value where only an inactive history item sets it (ADR-287): true for the targets and the prevention
+# lines, and said to be inactive wherever the reason is shown.
+INACTIVE = 'inactive'
+
+
+def active_only(flags: dict) -> dict:
+    """The flags without those set only by an inactive item: what a care plan's conditions start from."""
+    return {k: 0 if v == INACTIVE else v for k, v in (flags or {}).items()}
+
+
 def rule_matches(rule, flags: dict) -> bool:
     """Does the rule hold for these Disease Profile flags ({flag: 0|1})?"""
     if not rule:
@@ -540,11 +550,14 @@ def rule_text(rule) -> str:
     return '; '.join(parts)
 
 
-def flag_words(flags, labels: dict) -> str:
-    """'IHD, stroke/TIA coded'; measured flags are named without "coded": 'diabetes coded, BMI 25 or over'."""
-    coded = [labels.get(f, f) for f in flags if f not in MEASURED_FLAGS]
+def flag_words(flags, labels: dict, state: dict | None = None) -> str:
+    """'IHD, stroke/TIA coded'; measured flags are named without "coded": 'diabetes coded, BMI 25 or over'.
+    state: the patient's flags, to say which rest on an inactive item: 'stroke/TIA (recorded, inactive)'."""
+    old = [f for f in flags if (state or {}).get(f) == INACTIVE]
+    coded = [labels.get(f, f) for f in flags if f not in MEASURED_FLAGS and f not in old]
     measured = [labels.get(f, f) for f in flags if f in MEASURED_FLAGS]
-    return ', '.join(([f"{', '.join(coded)} coded"] if coded else []) + measured)
+    return ', '.join(([f"{', '.join(coded)} coded"] if coded else [])
+                     + [f'{labels.get(f, f)} (recorded, inactive)' for f in old] + measured)
 
 
 def prevention_rule_text(rule) -> str:

@@ -14,7 +14,7 @@ def record_text(rule, flags: dict) -> str:
     be not known, never "not found"."""
     rule, flags = rule or {}, flags or {}
     wanted, excluded = [*rule.get('any', []), *rule.get('all', [])], rule.get('none', [])
-    words = lambda names: protocols.flag_words(names, FLAG_LABELS)          # noqa: E731
+    words = lambda names: protocols.flag_words(names, FLAG_LABELS, flags)          # noqa: E731
     parts = []
     if wanted:
         found = [f for f in wanted if flags.get(f)]

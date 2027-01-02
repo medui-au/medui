@@ -168,7 +168,7 @@ def _conditions(ctx) -> list[dict]:
     before = {i['key']: i for i in ctx.last.get('conditions') or []}
     out = []
     for m in _modules(ctx.version):
-        coded = protocols.rule_matches(m.applies_when, ctx.flags)
+        coded = protocols.rule_matches(m.applies_when, protocols.active_only(ctx.flags))
         left_out = bool(before) and m.condition_key not in before and coded and m.condition_key in ctx.last_offered
         out.append({'key': m.condition_key, 'label': m.label, 'ticked': (coded and not left_out) or m.condition_key in before,
                     'note': 'left out of the last plan' if left_out else
@@ -366,7 +366,7 @@ def target_rows(patient_id: int, user, flags: dict) -> list[dict]:
         elif cands:
             default = ''
             flag = 'More than one target matches the record: choose one'
-        why = protocols.flag_words(sorted({w for c in cands for w in c['why']}), targets.FLAG_LABELS)
+        why = protocols.flag_words(sorted({w for c in cands for w in c['why']}), targets.FLAG_LABELS, flags)
         rows.append({'id': m.id, 'label': m.label, 'unit': m.unit or '', 'current': cur, 'choices': choices,
                      'default': default, 'layer': layer, 'flag': flag, 'why': why, 'new': not cur,
                      'shown': bool(cur or cands), 'groups': _grouped(choices, offered),

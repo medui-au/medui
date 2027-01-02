@@ -2,7 +2,7 @@
 title: Patient targets
 area: Patients
 roles: [doctor, nurse]
-reviewed: 2026-12-27
+reviewed: 2027-01-02
 related: [decisions, practice-protocols, care-plans, patient-record]
 ---
 
@@ -19,7 +19,13 @@ from Best Practice beside it for reference. A doctor presses **Change** to choos
 MedUI lists the targets the practice has approved beside the conditions coded in the record.
 You choose each one: nothing is chosen for you. An option from the practice protocol (Admin → Practice Protocols)
 whose rule fits the record is marked *For this record*, with the reason, for example *Practice protocol v1: IHD coded*.
-If more than one fits, each is marked. A rule can also use BMI 25 or over, aged 70 or over and recorded as a non-drinker, shown
+If more than one fits, each is marked.
+
+Rules read active history items. Four count even when marked inactive in Best Practice, because they still matter after the event: ischaemic heart disease,
+stroke or TIA, vascular disease, and a stent, bypass or similar. The reason then says *recorded, inactive*: check that the entry is right before you choose. Badges and a
+plan's conditions still use active items only.
+
+A rule can also use BMI 25 or over, aged 70 or over and recorded as a non-drinker, shown
 under *Also from the record*. A figure MedUI works out for this patient, such as the weight at a BMI of 25, is shown *for information* and
 isn't offered as a target: enter your own if you want one. You can:
 

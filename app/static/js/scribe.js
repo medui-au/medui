@@ -40,7 +40,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const SAVE_URL      = root.dataset.saveUrl;
     const RECOMPOSE_URL = root.dataset.recomposeUrl;
     const WORKLET_URL   = root.dataset.workletUrl;
-    const CSRF_TOKEN    = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const TOKEN_URL     = root.dataset.tokenUrl;
+    const USER_ID       = root.dataset.userId;
+    const csrfMeta      = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken     = () => csrfMeta?.content || '';
 
     // The selector is the source of truth (server-rendered from the user's saved preference)
     let chunkDurationMs = parseInt(chunkDurationSel?.value || root.dataset.chunkInterval || '45000');
@@ -130,6 +133,36 @@ document.addEventListener('DOMContentLoaded', function () {
         debouncedSync();
         debouncedDbSave();
     });
+
+    // ── Posting to the server (ADR-269) ───────────────────────────────────────
+    // Resolves to the server's JSON, or throws an Error whose message says what went wrong.
+    // An expired security token is refused with a page, not JSON: nothing was done, so a
+    // fresh token is fetched and the request sent once more.
+    async function scribePost(url, body) {
+        const send = () => fetch(url, {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+            body:    JSON.stringify(body),
+        });
+        const isJson = r => (r.headers.get('content-type') || '').includes('application/json');
+        const reach  = async f => {
+            try { return await f(); } catch (_) { throw new Error("MedUI can't be reached."); }
+        };
+        let resp = await reach(send);
+        if (resp.status === 400 && !isJson(resp)) {
+            const t = await reach(() => fetch(TOKEN_URL, { cache: 'no-store' }));
+            if (t.redirected) throw new Error('You have been signed out. Sign in again in another tab, then come back here.');
+            if (!t.ok || !isJson(t)) throw new Error(`MedUI refused the request (${t.status}).`);
+            const fresh = await t.json();
+            if (String(fresh.user_id) !== USER_ID) throw new Error('Someone else is now signed in to MedUI in this browser. Sign in as yourself in another tab, then come back here.');
+            if (csrfMeta) csrfMeta.content = fresh.token;
+            resp = await reach(send);
+        }
+        if (resp.redirected) throw new Error('You have been signed out. Sign in again in another tab, then come back here.');
+        if (!isJson(resp)) throw new Error(`MedUI refused the request (${resp.status}).`);
+        return resp.json();
+    }
+    window.scribePost = scribePost;       // the page's own Clear Cache and BP buttons
 
     // ── Recording ─────────────────────────────────────────────────────────────
     recordBtn.addEventListener('click', async () => {
@@ -334,31 +367,45 @@ document.addEventListener('DOMContentLoaded', function () {
     // ── DB save (auto on stop + debounced on edit) ────────────────────────────
     let currentTranscriptId = null;
 
+    const notSaved    = document.getElementById('notSavedNotice');
+    const notSavedWhy = document.getElementById('notSavedWhy');
+    let unsaved = false, retryTimer = null;
+
+    // The notice stays until a save works: tried again each minute, on every edit and by its button.
+    function showUnsaved(why) {
+        unsaved = !!why;
+        if (notSavedWhy && why) notSavedWhy.textContent = why;
+        if (notSaved) notSaved.hidden = !unsaved;
+        clearTimeout(retryTimer);
+        if (unsaved) retryTimer = setTimeout(() => saveTranscriptToDb(false), 60000);
+    }
+    document.getElementById('notSavedRetry')?.addEventListener('click', () => saveTranscriptToDb(true));
+    window.addEventListener('beforeunload', e => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+
+    // True once the server says it has the transcript; otherwise false, with the notice showing.
     async function saveTranscriptToDb(isFinal = false) {
         const transcript = transcriptArea.value.trim();
-        if (!transcript) return;
+        if (!transcript) { showUnsaved(''); return true; }
         if (!sessionId) sessionId = generateSessionId();
 
         try {
-            const resp = await fetch(SAVE_URL, {
-                method:  'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
-                body:    JSON.stringify({
-                    transcript: transcript,
-                    session_id: sessionId,
-                    is_final:   isFinal,
-                    extra_data: Object.assign(
-                        { char_count: transcript.length, chunks: currentChunkIndex },
-                        asrFirst ? { asr_model_first: asrFirst, asr_models: asrTally,
-                                     asr_local: asrLocal } : {}),
-                }),
+            const data = await scribePost(SAVE_URL, {
+                transcript: transcript,
+                session_id: sessionId,
+                is_final:   isFinal,
+                extra_data: Object.assign(
+                    { char_count: transcript.length, chunks: currentChunkIndex },
+                    asrFirst ? { asr_model_first: asrFirst, asr_models: asrTally,
+                                 asr_local: asrLocal } : {}),
             });
-            const data = await resp.json();
-            if (data.transcript_id) {
-                currentTranscriptId = data.transcript_id;
-            }
+            if (!data.transcript_id) throw new Error(data.error || 'MedUI gave no reason.');
+            currentTranscriptId = data.transcript_id;
+            showUnsaved('');
+            return true;
         } catch (err) {
-            console.error('Auto-save error:', err);
+            console.error('Save error:', err);
+            showUnsaved(err.message);
+            return false;
         }
     }
 
@@ -415,13 +462,8 @@ document.addEventListener('DOMContentLoaded', function () {
         window.switchScribeTab('output');
 
         try {
-            const resp = await fetch(RECOMPOSE_URL, {
-                method:  'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
-                // review_capable: this page can show the pre-send review (ADR-094)
-                body:    JSON.stringify({ pipeline_id, transcript, verbosity, review_capable: true }),
-            });
-            const data = await resp.json();
+            // review_capable: this page can show the pre-send review (ADR-094)
+            const data = await scribePost(RECOMPOSE_URL, { pipeline_id, transcript, verbosity, review_capable: true });
 
             if (data.error) {
                 showError(data.error);
@@ -492,7 +534,7 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.style.display = '';
             setStatus(d.blocking ? 'Stopped before sending — an identifier was found'
                                  : 'Review what will be sent');
-            window.PresendReview.mountReviewPanel(pane, btn, { runId, data: d, csrf: CSRF_TOKEN });
+            window.PresendReview.mountReviewPanel(pane, btn, { runId, data: d, csrf: csrfToken() });
             window.switchScribeTab('sent');
         });
 
@@ -523,7 +565,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 sentBtn.textContent = 'Sent';
                 sentBtn.style.display = '';
                 window.PresendReview.showSent(sentPane, d.ai_debug.current_prompt, d.review, d.ai_debug.system_prompt,
-                    false, {check: d.sent_check, runId: d.run_db_id, csrf: CSRF_TOKEN});   // ADR-211
+                    false, {check: d.sent_check, runId: d.run_db_id, csrf: csrfToken()});   // ADR-211
             }
             if (document.getElementById('tab-pane-sent')?.classList.contains('active')) {
                 window.switchScribeTab('output');
@@ -642,31 +684,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
         saveBtn.disabled    = true;
         saveBtn.textContent = 'Saving…';
-        try {
-            await saveTranscriptToDb(true);
-            saveBtn.textContent = 'Saved ✓';
-            setTimeout(() => {
-                saveBtn.textContent = '💾 Save to Chart';
-                saveBtn.disabled    = false;
-            }, 2000);
-        } catch (err) {
-            saveBtn.textContent = 'Save failed';
+        const saved = await saveTranscriptToDb(true);
+        saveBtn.textContent = saved ? 'Saved ✓' : 'Not saved';
+        setTimeout(() => {
+            saveBtn.textContent = '💾 Save to Chart';
             saveBtn.disabled    = false;
-        }
+        }, 2000);
     });
 
     // ── Periodic sync (cache) ─────────────────────────────────────────────────
+    let syncAgainAt = 0;                   // after a failure, not before this
     async function syncTranscript(force = false) {
         const content = transcriptArea.value;
-        if (!force && content === lastSyncedContent) return;
+        if (!force && (content === lastSyncedContent || Date.now() < syncAgainAt)) return;
         try {
-            await fetch(SYNC_URL, {
-                method:  'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
-                body:    JSON.stringify({ content }),
-            });
+            await scribePost(SYNC_URL, { content });
             lastSyncedContent = content;
         } catch (err) {
+            syncAgainAt = Date.now() + 60000;
             console.error('Sync error:', err);
         }
     }

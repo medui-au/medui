@@ -105,7 +105,7 @@ def test_chatbots_pass_the_check_and_run(template):
 
 def test_scribe_passes_the_check_and_run():
     src = (ROOT / 'app/static/js/scribe.js').read_text()
-    assert '{check: d.sent_check, runId: d.run_db_id, csrf: CSRF_TOKEN}' in src
+    assert '{check: d.sent_check, runId: d.run_db_id, csrf: csrfToken()}' in src
 
 
 def test_loaded_sent_tab_uses_the_routes_check_and_run():

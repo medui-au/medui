@@ -80,3 +80,10 @@ def test_codes_that_name_another_condition_are_out():
     f = profile_flags([item(9520)], T)
     assert (f['isAF'], f['isVasculopathy']) == (1, 0)
     assert 'iron_deficiency' not in profile_flags([item(6005)], T)['present']
+
+
+def test_a_past_vascular_event_marked_inactive_is_noted_apart_from_the_badges():
+    f = profile_flags([item(677, status=2), item(778, status=2)], T)
+    assert f['isCVA'] == 0 and set(f['only_inactive']) == {'isCVA', 'isVasculopathy'}      # diabetes isn't one of the four
+    f = profile_flags([item(677, status=2), item(677, status=1)], T)
+    assert f['isCVA'] == 1 and f['only_inactive'] == []                                    # an active entry outranks it

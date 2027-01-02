@@ -3,6 +3,16 @@
 MedUI's releases. The version is in `app/version.py`, shown at the foot of every page and in
 `/health`. See [releasing](docs/maintainers/releasing.md).
 
+## 0.83.1 — public pre-release (January 2027)
+
+**Upgrade from 0.83.0**: `./upgrade.sh`. No database change.
+
+- **The scribe page says when a save fails** (upstream ADR-269). It could show "Saved ✓" when MedUI had refused the save, for example on a page left open for more than 12 hours. Now it says saved only
+  once MedUI has the transcript. Otherwise a red **Not saved** notice says why and stays until a save works: MedUI tries again each minute, and **Try again** does it now. An expired page renews itself.
+- **Past heart, stroke and vascular history counts for targets when marked inactive** (upstream ADR-287). Ischaemic heart disease, stroke or TIA, vascular disease, and stents or bypasses now bring up the
+  practice's targets for them even when the entry is inactive in Best Practice, and the reason says "recorded, inactive". The doctor still chooses each target. Where a target is already set, the page may
+  now say the default is different. Badges, and the conditions a plan starts with, still use active entries only.
+
 ## 0.83.0 — public pre-release (January 2027)
 
 **Upgrade from 0.82.2**: `./upgrade.sh`. No database change. The upgrade lists two updated prompts, *Chatbot System Prompt* and *Chatbot Generic*, and asks before it applies them. A prompt your

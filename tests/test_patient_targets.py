@@ -458,3 +458,24 @@ def test_non_drinker_target_comes_before_the_general_one(ctx):
         assert [o.code for o in matched] == [code]
         page = {r['id']: r for r in pages.target_rows(PID, ctx.doc, flags)}[alcohol.id]
         assert page['default'] == '' and not page['flag'] and [w['choice'] for w in page['whys'] if w['offered']] == [f'o{matched[0].id}']
+
+
+@needs_db
+def test_a_past_stroke_marked_inactive_brings_up_its_target_and_says_so(ctx, monkeypatch):
+    """ADR-287."""
+    from app.services import careplan_service, decision_page_service as pages, gpccmp_decision_service as dec, protocol_service as ps
+    from app.services.clinical_service import ClinicalService
+    monkeypatch.setattr(careplan_service, 'fetch_values', _fake_values({}))
+    monkeypatch.setattr(ClinicalService, 'get_disease_profile', staticmethod(
+        lambda pid, **k: {'isIHD': 0, 'isCVA': 0, 'isDiabetes': 1, 'only_inactive': ['isCVA']}))
+    flags = svc.coded_flags(PID)
+    assert flags['isCVA'] == 'inactive' and 'stroke/TIA (inactive)' in svc.coded_labels(flags) and 'diabetes' in svc.coded_labels(flags)
+    ldl = next(r for r in svc.build_rows(PID, flags)['rows'] if r['measure'].key == 'ldl')
+    by = {o.id: o.code for o in ldl['options']}
+    why = {by[i]: w for i, w in ldl['matched'].items()}                        # the starter protocol offers both; diabetes alone, only the second
+    assert set(why) == {'ldl_ascvd', 'ldl_high'} and why['ldl_ascvd'].endswith('stroke/TIA (recorded, inactive)')
+    row = next(r for r in pages.target_rows(PID, ctx.doc, flags) if r['id'] == ldl['measure'].id)
+    assert row['why'] == 'diabetes coded, stroke/TIA (recorded, inactive)' and any('found: stroke/TIA (recorded, inactive)' in (w.get('record') or '') for w in row['whys'])
+    # It never ticks a condition, with its standard goals, in the older plans.
+    on = {i['key'] for i in dec.issue_choices(ps.live_version(), flags) if i['coded']}
+    assert 'chd_stroke' not in on and on == {i['key'] for i in dec.issue_choices(ps.live_version(), {'isDiabetes': 1}) if i['coded']}

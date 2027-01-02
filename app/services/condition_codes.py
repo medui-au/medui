@@ -339,6 +339,9 @@ def _fill_names(rows: list[dict]) -> None:
 
 # PASTHISTORY.STATUSCODE values that count as active (2 is inactive).
 ACTIVE_STATUS = frozenset({0, 1})
+INACTIVE_STATUS = 2
+# Past events that stay relevant to a target after they are marked inactive in Best Practice (ADR-287).
+LASTING = ('isIHD', 'isCVA', 'isVasculopathy', 'isRevascularisation')
 
 
 def profile_flags(items: list[dict], table: dict[str, frozenset] | None = None) -> dict:
@@ -350,6 +353,10 @@ def profile_flags(items: list[dict], table: dict[str, frozenset] | None = None) 
     active = [i for i in items if _int(i.get('STATUSCODE')) in ACTIVE_STATUS]
     active_codes = {_int(i.get('ITEMCODE')) for i in active}
     out = {flag: 1 if active_codes & table.get(cond, frozenset()) else 0 for flag, cond in FLAGS.items()}
+
+    # For the targets only (ADR-287): the badges and everything else stay on active items.
+    inactive_codes = {_int(i.get('ITEMCODE')) for i in items if _int(i.get('STATUSCODE')) == INACTIVE_STATUS}
+    out['only_inactive'] = [f for f in LASTING if not out[f] and inactive_codes & table.get(FLAGS[f], frozenset())]
 
     def latest(cond: str, prefer: str | None = None):
         wanted = table.get(cond, frozenset())
